@@ -7,9 +7,9 @@ Placeholders (`x.xx`) unless noted. Methods are in [`evaluation.md`](evaluation.
 | | |
 |---|---|
 | Retrieval hit@8 (dev) | 0.69 |
-| Top small-model failures | T4 `xx%`, T5 `xx%` |
+| Top small-model failures | `bad_args` `xx%`, `empty_result_answered` `xx%` |
 | Small (8B): baseline → post-trained | `x.xx` → `x.xx` (`xx%` of 27B) |
-| Targeted failure rates | T4 `xx%` → `x%`, T5 `xx%` → `x%` |
+| Targeted failure rates | `bad_args` `xx%` → `x%`, `empty_result_answered` `xx%` → `x%` |
 
 ## 1. Retrieval
 
@@ -39,7 +39,7 @@ Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybri
 
 ## 3. Tool use
 
-| Model | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 |
+| Model | `no_tool_call` | `unknown_tool` | `wrong_tool` | `bad_args` | `empty_result_answered` | `ignored_tool_output` | `step_limit` | `stopped_early` |
 |---|---|---|---|---|---|---|---|---|
 | Qwen3.6-27B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
 | Qwen3.5-9B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
@@ -101,7 +101,7 @@ Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026
 
 ## 8. Post-training
 
-| Stage | Quality | T1–T4 | T5–T6 | Numeric acc. | T7–T8 | pass^5 | % of 27B |
+| Stage | Quality | Tool-call tags | Grounding tags | Numeric acc. | Step tags | pass^5 | % of 27B |
 |---|---|---|---|---|---|---|---|
 | Baseline | `x.xx` | `xx%` | `xx%` | `xx%` | `xx%` | `x.xx` | `xx%` |
 | + SFT | `x.xx` | **`x%`** | `xx%` | `xx%` | `xx%` | `x.xx` | `xx%` |

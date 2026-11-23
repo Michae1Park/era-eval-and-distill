@@ -20,9 +20,9 @@ Train a small model against the failures found in [`evaluation.md`](evaluation.m
 
 | Target failures | Method | Training signal | Model | Success, measured in [`evaluation.md`](evaluation.md) |
 |---|---|---|---|---|
-| T1–T4: tool choice and args | SFT | 27B runs on train that pass tool orchestration | 7–8B LoRA | T1–T4 ↓ |
-| T5–T6: ungrounded answers | DPO | Grounded vs. ungrounded answer pairs, split by [`rules.faithful`](../eval/scoring/rules.py) | 7–8B LoRA | T5–T6 ↓, groundedness ↑ |
-| Numeric errors, T7–T8 | GRPO | Rewards from [`rules.numbers`](../eval/scoring/rules.py) and [`rules.trajectory`](../eval/scoring/rules.py) | 3–4B LoRA | Numeric accuracy ↑, T7–T8 ↓ |
+| `no_tool_call`, `unknown_tool`, `wrong_tool`, `bad_args` | SFT | 27B runs on train that pass tool orchestration | 7–8B LoRA | Those tags ↓ |
+| `empty_result_answered`, `ignored_tool_output` | DPO | Grounded vs. ungrounded answer pairs, split by [`rules.faithful`](../eval/scoring/rules.py) | 7–8B LoRA | Those tags ↓, groundedness ↑ |
+| Numeric errors, `step_limit`, `stopped_early` | GRPO | Rewards from [`rules.numbers`](../eval/scoring/rules.py) and [`rules.trajectory`](../eval/scoring/rules.py) | 3–4B LoRA | Numeric accuracy ↑, those tags ↓ |
 | Forecast misses | GRPO | Backtest error on quarters before 2025Q3 ([`backtest.py`](../eval/forecast/backtest.py)) | 3–4B | MdAPE ↓ |
 
 - **Between stages:** dev, with [`compare.py`](../eval/scoring/compare.py): paired Δ with bootstrap CI, McNemar p, fixed and broken tasks.

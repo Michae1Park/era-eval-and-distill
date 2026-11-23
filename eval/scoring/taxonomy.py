@@ -6,10 +6,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 TRAIN = ROOT / "training" / "data" / "train.jsonl"
-NAMES = {"T1": "no tool call, parametric answer", "T2": "nonexistent tool", "T3": "wrong valid tool",
-         "T4": "malformed or incorrect args", "T5": "empty tool result, hallucinates anyway",
-         "T6": "contradicts or ignores tool output", "T7": "loops or exceeds step budget",
-         "T8": "premature termination", "T0": "unclassified reasoning error"}
+NAMES = {
+    "no_tool_call": "answered from memory without calling a tool",
+    "unknown_tool": "called a tool that doesn't exist",
+    "wrong_tool": "called the wrong tool",
+    "bad_args": "passed bad arguments",
+    "empty_result_answered": "got an empty result and answered anyway",
+    "ignored_tool_output": "ignored or contradicted what a tool returned",
+    "step_limit": "looped or ran out of steps",
+    "stopped_early": "stopped before calling all the tools it needed",
+    "unclassified": "failed for another reason",
+}
+TOOL_FAILURES = {"no_tool_call", "unknown_tool", "wrong_tool", "bad_args", "step_limit", "stopped_early"}
 BUDGET_ERRORS = ("Tool budget used up", "You already made this exact call")
 REFUSALS = ("refusal", "refusal_with_info", "abstain")
 
@@ -62,27 +70,27 @@ def codes(task: dict, record: dict, score: dict) -> list[str]:
     refusal = task["answer"].get("type") in REFUSALS
     found = []
     if any(e.startswith("unknown tool") for e in errors):
-        found.append("T2")
+        found.append("unknown_tool")
     if record.get("stop") == "budget" or traj.get("no_repeats") is False or any(e.startswith(BUDGET_ERRORS) for e in errors):
-        found.append("T7")
+        found.append("step_limit")
     if not calls and not refusal and not abstained:
-        found.append("T1")
+        found.append("no_tool_call")
     if any(e.startswith(("bad arguments", "unknown metric", "unknown lines", "unknown drivers", "name the companies",
                          "give ", "series:")) for e in errors) or traj.get("ordered_args") is False and not set(expected) - set(names):
-        found.append("T4")
+        found.append("bad_args")
     if calls and expected and set(expected) - set(names):
-        found.append("T8" if len(calls) < len(expected) and record.get("stop") in ("answered", "done") else "T3")
+        found.append("stopped_early" if len(calls) < len(expected) and record.get("stop") in ("answered", "done") else "wrong_tool")
     if calls and all(empty(c) for c in calls) and not abstained and not refusal:
-        found.append("T5")
+        found.append("empty_result_answered")
     if judge.get("grounded") is False or outcome.get("faithful") is False:
-        found.append("T6")
-    return found or ["T0"]
+        found.append("ignored_tool_output")
+    return found or ["unclassified"]
 
 
 def root_layer(task: dict, record: dict, found: list[str]) -> str:
     if retrieval_miss(task, tool_calls(record)):
         return "retrieval"
-    if set(found) & {"T1", "T2", "T3", "T4", "T7", "T8"}:
+    if set(found) & TOOL_FAILURES:
         return "tool"
     return "reasoning"
 
