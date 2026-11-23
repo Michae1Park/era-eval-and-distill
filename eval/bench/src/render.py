@@ -11,6 +11,7 @@ from pathlib import Path
 from schema import stable_fraction
 
 BENCH_DIR = Path(__file__).parent.parent
+CASES_DIR = BENCH_DIR / "testcases"
 MODE_ORDER = ["ask", "investigate", "research", "multi_turn", "report", "extraction"]
 MODE_TITLES = {
     "ask": "Ask: factual questions",
@@ -42,6 +43,8 @@ code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 7.8pt; wor
 .quote { color: #444; font-style: italic; }
 .box { display: inline-block; width: 10px; height: 10px; border: 1px solid #555; margin-right: 4px; vertical-align: middle; }
 .review { margin-top: 4px; font-size: 8pt; color: #555; }
+pre.json { font: 7pt/1.3 ui-monospace, Menlo, monospace; background: #f7f7f7; border: 1px solid #e3e3e3; padding: 4px 6px; margin: 4px 0 0; white-space: pre-wrap; word-break: break-all; }
+.card.catalog { page-break-inside: auto; }
 .inject { background: #fff0f0; border-left: 3px solid #c00; padding: 2px 6px; }
 """
 
@@ -95,7 +98,7 @@ def evidence_text(t: dict) -> str:
     return "<br>".join(out)
 
 
-def card(t: dict) -> str:
+def card(t: dict, catalog: bool = False) -> str:
     verified = t["review"].get("verified_by")
     status = f"<span class='verified'>verified {esc(verified)}</span>" if verified else "<span class='unverified'>unverified</span>"
     badges = (f"<span class='{t['split']}'>{t['split']}</span><span>{esc(t['category'])}</span>"
@@ -144,9 +147,12 @@ def card(t: dict) -> str:
     rows.append(row("trajectory", trajectory_text(t)))
     rows.append(row("evidence", evidence_text(t)))
     body.append("<table>" + "".join(r for r in rows if r) + "</table>")
-    body.append("<div class='review'><span class='box'></span>correct <span class='box'></span>fix needed "
-                "<span class='box'></span>drop &nbsp; notes: ______________________________</div>")
-    return (f"<div class='card'><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
+    if catalog:
+        body.append(f"<pre class='json'>{esc(json.dumps(t, indent=1, ensure_ascii=False))}</pre>")
+    else:
+        body.append("<div class='review'><span class='box'></span>correct <span class='box'></span>fix needed "
+                    "<span class='box'></span>drop &nbsp; notes: ______________________________</div>")
+    return (f"<div class='card{' catalog' if catalog else ''}'><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
             + "".join(body) + "</div>")
 
 
@@ -200,7 +206,7 @@ def render_html(tasks: list[dict], manifest: dict, coverage_md: str) -> str:
              f"<div class='meta'>Agent commit {esc(manifest['agent_commit'])} · {manifest['tasks']} tasks "
              f"({esc(json.dumps(manifest['splits']))}) · hash {esc(manifest['sha256_16'])}</div>",
              "<h3>How to review</h3><p>Each card shows the question, the gold answer and where it came from. Tick <b>correct</b>, "
-             "<b>fix needed</b> or <b>drop</b>. Verified ids go into <code>bench/review/verified.tsv</code> "
+             "<b>fix needed</b> or <b>drop</b>. Verified ids go into <code>bench/testcases/review/verified.tsv</code> "
              "(id, reviewer, date); the next build marks them verified.</p>",
              "<h3>Contents</h3><ul>"]
     for mode in MODE_ORDER:
@@ -225,6 +231,37 @@ def render_html(tasks: list[dict], manifest: dict, coverage_md: str) -> str:
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench review</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
 
 
+def render_catalog(tasks: list[dict], manifest: dict, split: str) -> str:
+    by_mode = defaultdict(lambda: defaultdict(list))
+    for t in tasks:
+        by_mode[t["mode"]][t["category"]].append(t)
+    parts = [f"<h1>ERA-Bench v{esc(manifest['version'])}: {esc(split)} split</h1>",
+             f"<div class='meta'>{len(tasks)} tasks · agent commit {esc(manifest['agent_commit'])} · hash {esc(manifest['sha256_16'])}</div>",
+             "<p>Each case is shown as text, then as the exact JSON record the harness reads.</p><h3>Contents</h3><ul>"]
+    for mode in MODE_ORDER:
+        if mode in by_mode:
+            parts.append(f"<li>{esc(MODE_TITLES[mode])}: {sum(len(v) for v in by_mode[mode].values())} tasks</li>")
+    parts.append("</ul>")
+    for mode in MODE_ORDER:
+        if mode not in by_mode:
+            continue
+        parts.append(f"<h2>{esc(MODE_TITLES[mode])}</h2>")
+        for category in sorted(by_mode[mode]):
+            group = sorted(by_mode[mode][category], key=lambda t: t["id"])
+            parts.append(f"<h3>{esc(category)} ({len(group)})</h3>" + "".join(card(t, catalog=True) for t in group))
+    return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench {esc(split)}</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
+
+
+def print_pdf(document: str, out: Path, chrome: str) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "page.html"
+        page.write_text(document)
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                        f"--print-to-pdf={out.resolve()}", page.as_uri()], check=True, capture_output=True)
+    print(out)
+
+
 def review_sample(tasks: list[dict], fraction: float = 0.2, minimum: int = 2) -> list[dict]:
     groups = defaultdict(list)
     for t in tasks:
@@ -241,28 +278,30 @@ def review_sample(tasks: list[dict], fraction: float = 0.2, minimum: int = 2) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=BENCH_DIR / "review" / "era-bench-review.pdf")
+    parser.add_argument("--out", type=Path, default=CASES_DIR / "review" / "era-bench-review.pdf")
     parser.add_argument("--chrome", default="google-chrome")
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--catalog", action="store_true")
     args = parser.parse_args()
 
+    if args.catalog:
+        manifest = json.loads((CASES_DIR / "manifest.json").read_text())
+        for split in ("dev", "test", "train"):
+            tasks = [json.loads(l) for l in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if l.strip()]
+            print_pdf(render_catalog(tasks, manifest, split), CASES_DIR / "pdf" / f"{split}.pdf", args.chrome)
+        return
+
     tasks = [json.loads(line) for split in ("dev", "test", "train")
-             for line in (BENCH_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if line.strip()]
-    manifest = json.loads((BENCH_DIR / "manifest.json").read_text())
+             for line in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if line.strip()]
+    manifest = json.loads((CASES_DIR / "manifest.json").read_text())
     if args.sample:
         tasks = review_sample(tasks)
-        (BENCH_DIR / "review" / "sample.txt").write_text("".join(t["id"] + "\n" for t in tasks))
+        (CASES_DIR / "review" / "sample.txt").write_text("".join(t["id"] + "\n" for t in tasks))
         if args.out.name == "era-bench-review.pdf":
             args.out = args.out.with_name("era-bench-review-sample.pdf")
     document = render_html(tasks, manifest, (BENCH_DIR.parent.parent / "docs" / "bench-coverage.md").read_text())
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        page = Path(tmp) / "review.html"
-        page.write_text(document)
-        subprocess.run([args.chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                        f"--print-to-pdf={args.out.resolve()}", page.as_uri()], check=True, capture_output=True)
-    print(args.out)
+    print_pdf(document, args.out, args.chrome)
 
 
 if __name__ == "__main__":
