@@ -5,6 +5,7 @@ One consolidated benchmark for the equity-research-agent's V4 scope: eight onlin
 ```bash
 python eval/bench/src/build.py ../equity-research-agent   # eval/bench/testcases/: tasks/{dev,test}.jsonl, manifest.json; training/data/train.jsonl, docs/bench-coverage.md
 python eval/bench/src/render.py --catalog                  # eval/bench/testcases/pdf/{dev,test}.pdf: each case as text and JSON
+python eval/bench/src/examples.py                          # eval/bench/testcases/examples/<id>.json for ids in examples/ids.txt
 python eval/bench/src/render.py                      # review/era-bench-review.pdf
 ```
 
