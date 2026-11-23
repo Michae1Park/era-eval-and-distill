@@ -1,6 +1,6 @@
 # Results
 
-Placeholders (`x.xx`) unless noted. Methods are in [`plan.md`](plan.md), in the same order. Test split unless noted.
+Placeholders (`x.xx`) unless noted. Methods are in [`evaluation.md`](evaluation.md) and [`posttraining.md`](posttraining.md). Test split unless noted.
 
 ## 0. Headline
 

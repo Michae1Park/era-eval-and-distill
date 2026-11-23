@@ -1,0 +1,101 @@
+{
+  "id": "investigate-cart-dash-growth-valuation",
+  "suite": "marketplaces",
+  "mode": "investigate",
+  "layers": [
+    "e2e",
+    "trajectory"
+  ],
+  "category": "peer_reasons",
+  "kind": null,
+  "split": "dev",
+  "tags": [
+    "holdout_company"
+  ],
+  "as_of": "2026-09-01",
+  "companies": [
+    "CART",
+    "DASH"
+  ],
+  "question": "Instacart and DoorDash both grew order value in Q2 2026. Whose grew faster year over year, and which is cheaper on our 2027E EV / adjusted EBITDA?",
+  "turns": [],
+  "answer": {
+    "type": "composite",
+    "values": [],
+    "tolerance": 0.005,
+    "should_abstain": false
+  },
+  "required_points": [
+    "Names the faster grower",
+    "Names the cheaper company on 2027E EV / EBITDA"
+  ],
+  "expected_gaps": [
+    "GTV and Marketplace GOV are defined differently"
+  ],
+  "expected_refs": [],
+  "trajectory": {
+    "expected_tools": [],
+    "ordered": [],
+    "forbidden_tools": []
+  },
+  "evidence": {
+    "gold": [],
+    "acceptable": [],
+    "chunk_ids": [],
+    "fact_ids": [],
+    "parent_chunk_ids": []
+  },
+  "parts": [
+    {
+      "mode": "ask",
+      "values": [
+        {
+          "value": 13.99,
+          "unit": "percent",
+          "company": "CART",
+          "label": "gtv growth Q2 2026 y/y",
+          "from": [
+            "kpi:CART:gtv:2025Q2",
+            "kpi:CART:gtv:2026Q2"
+          ]
+        },
+        {
+          "value": 36.44,
+          "unit": "percent",
+          "company": "DASH",
+          "label": "marketplace_gov growth Q2 2026 y/y",
+          "from": [
+            "kpi:DASH:marketplace_gov:2025Q2",
+            "kpi:DASH:marketplace_gov:2026Q2"
+          ]
+        }
+      ],
+      "expected_refs": [],
+      "chunk_ids": []
+    },
+    {
+      "mode": "research",
+      "values": [],
+      "expected_refs": [
+        "model:CART:2026\\-09\\-01:val-base:ev_to_ebitda",
+        "model:DASH:2026\\-09\\-01:val-base:ev_to_ebitda"
+      ],
+      "chunk_ids": []
+    }
+  ],
+  "injection": null,
+  "report": null,
+  "requires_assumptions": true,
+  "failure_mode": null,
+  "review": {
+    "origin": "agent-repo:drafted",
+    "verified_by": null,
+    "verified_on": null
+  },
+  "provenance": {
+    "repo": "equity-research-agent",
+    "commit": "c040b64",
+    "file": "evaluation/gold/investigate-gold.jsonl",
+    "id": "cart-dash-growth-valuation"
+  }
+}
