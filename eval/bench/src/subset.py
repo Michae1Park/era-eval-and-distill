@@ -5,7 +5,7 @@ from pathlib import Path
 
 from schema import stable_fraction
 
-TASKS = Path(__file__).resolve().parents[1] / "tasks"
+TASKS = Path(__file__).resolve().parents[1] / "testcases" / "tasks"
 
 
 def main() -> None:

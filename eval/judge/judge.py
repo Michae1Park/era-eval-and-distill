@@ -12,7 +12,7 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-TASKS = ROOT / "eval" / "bench" / "tasks"
+TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 CACHE = ROOT / "results" / "judge-cache.jsonl"
 PROMPT = (HERE / "prompt.md").read_text()
 BEHAVIOUR = {

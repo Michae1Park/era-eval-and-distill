@@ -9,7 +9,7 @@ import yaml
 from scipy.stats import bootstrap
 
 ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "eval" / "bench" / "tasks"
+TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 RESULTS = ROOT / "results"
 KS = (1, 5, 8)
 

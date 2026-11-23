@@ -16,7 +16,8 @@ from schema import stable_fraction
 
 BENCH_VERSION = "0.3.0"
 BENCH_DIR = Path(__file__).parent.parent
-REVIEW_FILE = BENCH_DIR / "review" / "verified.tsv"
+CASES_DIR = BENCH_DIR / "testcases"
+REVIEW_FILE = CASES_DIR / "review" / "verified.tsv"
 EVAL_CAP_PER_KIND = 24
 
 
@@ -139,7 +140,7 @@ def main() -> None:
     retrieval_stats = attach_retrieval_gold(tasks, ChunkIndex(data))
     reviewed = apply_reviews(tasks)
 
-    out = BENCH_DIR / "tasks"
+    out = CASES_DIR / "tasks"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     for split in ("dev", "test", "train"):
@@ -149,7 +150,7 @@ def main() -> None:
     manifest = {"version": BENCH_VERSION, "agent_commit": commit, "tasks": len(tasks),
                 "splits": dict(Counter(t["split"] for t in tasks)), "retrieval": retrieval_stats,
                 "reviewed": reviewed, "sha256_16": digest}
-    (BENCH_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (CASES_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (BENCH_DIR.parent.parent / "docs" / "bench-coverage.md").write_text(coverage(tasks, commit))
     print(json.dumps(manifest))
 

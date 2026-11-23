@@ -18,7 +18,7 @@ from agents.base import TRACE_SCHEMA, RunContext  # noqa: E402
 from runtime import AGENT_STATUSES, TaskCancelled, cancel_all, execute  # noqa: E402
 
 ROOT = HERE.parent.parent
-TASKS = HERE.parent / "bench" / "tasks"
+TASKS = HERE.parent / "bench" / "testcases" / "tasks"
 RESULTS = ROOT / "results"
 REGISTRY = RESULTS / "runs.jsonl"
 
@@ -79,7 +79,7 @@ def main() -> None:
     agent = AGENTS[config["agent_under_test"]]()
     agent.configure(config)
     version = agent.version()
-    manifest = json.loads((HERE.parent / "bench" / "manifest.json").read_text())
+    manifest = json.loads((HERE.parent / "bench" / "testcases" / "manifest.json").read_text())
     out = RESULTS / args.label / args.split
     out.mkdir(parents=True, exist_ok=True)
     traces = out / "traces.jsonl"

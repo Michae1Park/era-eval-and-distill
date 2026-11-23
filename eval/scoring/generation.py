@@ -11,7 +11,7 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-TASKS = ROOT / "eval" / "bench" / "tasks"
+TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 RESULTS = ROOT / "results"
 PROMPT = """Answer the question using only the context. If the context does not contain the answer, say so.
 
