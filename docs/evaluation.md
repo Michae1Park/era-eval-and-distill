@@ -87,14 +87,15 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Tag | What the agent did |
 |---|---|
-| T1 | Answered from memory without calling a tool |
-| T2 | Called a tool that doesn't exist |
-| T3 | Called the wrong tool |
-| T4 | Passed bad arguments |
-| T5 | Got an empty result and answered anyway |
-| T6 | Ignored or contradicted what a tool returned |
-| T7 | Looped or ran out of steps |
-| T8 | Stopped before calling all the tools it needed |
+| `no_tool_call` | Answered from memory without calling a tool |
+| `unknown_tool` | Called a tool that doesn't exist |
+| `wrong_tool` | Called the wrong tool |
+| `bad_args` | Passed bad arguments |
+| `empty_result_answered` | Got an empty result and answered anyway |
+| `ignored_tool_output` | Ignored or contradicted what a tool returned |
+| `step_limit` | Looped or ran out of steps |
+| `stopped_early` | Stopped before calling all the tools it needed |
+| `unclassified` | Failed for another reason |
 
 ### 3. Final output
 
@@ -150,9 +151,9 @@ Both re-run the core tests and compare runs with [`compare.py`](../eval/scoring/
 | Check | Metric | Test | Cases |
 |---|---|---|---|
 | Root cause | % failures by layer: retrieval, tool, reasoning | [`taxonomy.root_layer`](../eval/scoring/taxonomy.py) | Failed runs |
-| Model size: 27B, Gemma-31B, 9B, 1.7B | Core scores, T1–T8 | [`pipeline.sh`](../eval/pipeline.sh) | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Model size: 27B, Gemma-31B, 9B, 1.7B | Core scores, failure tags | [`pipeline.sh`](../eval/pipeline.sh) | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 | Top-K 4/8/16; reranker on/off | Δ core scores | `run.py --set retrieval_overrides.*` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
-| Max tool calls 8/20 | Δ core scores, T7/T8 | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Max tool calls 8/20 | Δ core scores, `step_limit` and `stopped_early` | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 | Temperature 0/0.7 | Δ pass^k | `run.py --set generation.temperature` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 
 **Train** against those failures: see [`posttraining.md`](posttraining.md).

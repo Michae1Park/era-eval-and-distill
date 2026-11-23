@@ -29,7 +29,7 @@ uv run python eval/report.py                                          # results/
 | `eval/harness/run.py --set a.b=v` | Config overrides; `retrieval_overrides.*` and `generation.temperature` reach the agent |
 | `eval/scoring/retrieval.py` | L1: hit@k, recall@k, MRR, nDCG@8 vs. gold chunks (parent level) |
 | `eval/scoring/generation.py` | L2: answer from gold chunks only, rule-scored |
-| `eval/scoring/taxonomy.py` | T1–T8 codes per failed run (T0 = unclassified) and root layer (retrieval → tool → reasoning) |
+| `eval/scoring/taxonomy.py` | Failure tags per failed run (e.g. `wrong_tool`, `bad_args`; `unclassified` otherwise) and root layer (retrieval → tool → reasoning) |
 
 Judge panel (after `score.py`; open models on :8002):
 
