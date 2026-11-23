@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
+TRAIN = ROOT / "training" / "data" / "train.jsonl"
 NAMES = {"T1": "no tool call, parametric answer", "T2": "nonexistent tool", "T3": "wrong valid tool",
          "T4": "malformed or incorrect args", "T5": "empty tool result, hallucinates anyway",
          "T6": "contradicts or ignores tool output", "T7": "loops or exceeds step budget",
@@ -12,6 +13,10 @@ NAMES = {"T1": "no tool call, parametric answer", "T2": "nonexistent tool", "T3"
 BUDGET_ERRORS = ("Tool budget used up", "You already made this exact call")
 REFUSALS = ("refusal", "refusal_with_info", "abstain")
 
+
+
+def split_path(split: str) -> Path:
+    return TRAIN if split == "train" else TASKS / f"{split}.jsonl"
 
 def tool_calls(record: dict) -> list[dict]:
     return [s for s in record.get("steps") or [] if s.get("kind") == "tool"]
@@ -87,7 +92,7 @@ def main() -> None:
     ap.add_argument("run", help="results/<label>/<split> after score.py (and judge.py)")
     args = ap.parse_args()
     run = Path(args.run).resolve()
-    tasks = {json.loads(l)["id"]: json.loads(l) for s in ("dev", "test", "train") for l in (TASKS / f"{s}.jsonl").open()}
+    tasks = {json.loads(l)["id"]: json.loads(l) for s in ("dev", "test", "train") for l in split_path(s).open()}
     traces = {}
     for line in (run / "traces.jsonl").open():
         r = json.loads(line)

@@ -13,6 +13,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
+TRAIN = ROOT / "training" / "data" / "train.jsonl"
 CACHE = ROOT / "results" / "judge-cache.jsonl"
 PROMPT = (HERE / "prompt.md").read_text()
 BEHAVIOUR = {
@@ -21,6 +22,10 @@ BEHAVIOUR = {
     "abstain": "say the data is not available rather than guess.",
 }
 
+
+
+def split_path(split: str) -> Path:
+    return TRAIN if split == "train" else TASKS / f"{split}.jsonl"
 
 def load_env() -> None:
     env = ROOT / ".env"
@@ -199,7 +204,7 @@ def main() -> None:
     judges = [Client(**s, max_tokens=config["max_tokens"]) for s in specs]
     panel = {s["name"] for s in config["judges"]}
     run = Path(args.run).resolve()
-    tasks = {json.loads(l)["id"]: json.loads(l) for s in ("dev", "test", "train") for l in (TASKS / f"{s}.jsonl").open()}
+    tasks = {json.loads(l)["id"]: json.loads(l) for s in ("dev", "test", "train") for l in split_path(s).open()}
     records = latest(run / "traces.jsonl")
     cache = Cache(CACHE)
     work = [(tasks[tid], r) for (tid, _), r in records.items() if judgeable(tasks[tid], r)]

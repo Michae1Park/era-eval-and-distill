@@ -19,6 +19,7 @@ from runtime import AGENT_STATUSES, TaskCancelled, cancel_all, execute  # noqa: 
 
 ROOT = HERE.parent.parent
 TASKS = HERE.parent / "bench" / "testcases" / "tasks"
+TRAIN = ROOT / "training" / "data" / "train.jsonl"
 RESULTS = ROOT / "results"
 REGISTRY = RESULTS / "runs.jsonl"
 
@@ -28,7 +29,7 @@ def now() -> str:
 
 
 def load_tasks(split: str, modes: set, ids: set, limit: int | None) -> list[dict]:
-    tasks = [json.loads(line) for line in (TASKS / f"{split}.jsonl").open()]
+    tasks = [json.loads(line) for line in (TRAIN if split == "train" else TASKS / f"{split}.jsonl").open()]
     tasks = [t for t in tasks if t["mode"] in modes and (not ids or t["id"] in ids)]
     return tasks[:limit] if limit else tasks
 

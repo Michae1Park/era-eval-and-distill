@@ -11,8 +11,13 @@ from statsmodels.stats.proportion import proportion_confint
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
+TRAIN = ROOT / "training" / "data" / "train.jsonl"
 NOT_SCORED = ("harness_error", "infra_error")
 
+
+
+def split_path(split: str) -> Path:
+    return TRAIN if split == "train" else TASKS / f"{split}.jsonl"
 
 def ci95(task_means: list[float], k: int) -> tuple[float, float]:
     n = len(task_means)
@@ -72,7 +77,7 @@ def main() -> None:
 
     tasks = {}
     for split in ("dev", "test", "train"):
-        for line in (TASKS / f"{split}.jsonl").open():
+        for line in split_path(split).open():
             task = json.loads(line)
             tasks[task["id"]] = task
     rows = []

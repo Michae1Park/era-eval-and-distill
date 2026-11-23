@@ -12,6 +12,7 @@ from schema import stable_fraction
 
 BENCH_DIR = Path(__file__).parent.parent
 CASES_DIR = BENCH_DIR / "testcases"
+TRAIN_FILE = BENCH_DIR.parents[1] / "training" / "data" / "train.jsonl"
 MODE_ORDER = ["ask", "investigate", "research", "multi_turn", "report", "extraction"]
 MODE_TITLES = {
     "ask": "Ask: factual questions",
@@ -286,13 +287,13 @@ def main() -> None:
 
     if args.catalog:
         manifest = json.loads((CASES_DIR / "manifest.json").read_text())
-        for split in ("dev", "test", "train"):
+        for split in ("dev", "test"):
             tasks = [json.loads(l) for l in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if l.strip()]
             print_pdf(render_catalog(tasks, manifest, split), CASES_DIR / "pdf" / f"{split}.pdf", args.chrome)
         return
 
-    tasks = [json.loads(line) for split in ("dev", "test", "train")
-             for line in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if line.strip()]
+    paths = [CASES_DIR / "tasks" / "dev.jsonl", CASES_DIR / "tasks" / "test.jsonl", TRAIN_FILE]
+    tasks = [json.loads(line) for path in paths for line in path.read_text().splitlines() if line.strip()]
     manifest = json.loads((CASES_DIR / "manifest.json").read_text())
     if args.sample:
         tasks = review_sample(tasks)

@@ -3,8 +3,8 @@
 One consolidated benchmark for the equity-research-agent's V4 scope: eight online marketplaces (UBER, LYFT, DASH, CART, BKNG, EXPE, ABNB, TRIP), every task read as of a date. The FY2025 Big Tech sets stay in the agent repo as legacy and are not imported.
 
 ```bash
-python eval/bench/src/build.py ../equity-research-agent   # eval/bench/testcases/: tasks/{dev,test,train}.jsonl, manifest.json, docs/bench-coverage.md
-python eval/bench/src/render.py --catalog                  # eval/bench/testcases/pdf/{dev,test,train}.pdf: each case as text and JSON
+python eval/bench/src/build.py ../equity-research-agent   # eval/bench/testcases/: tasks/{dev,test}.jsonl, manifest.json; training/data/train.jsonl, docs/bench-coverage.md
+python eval/bench/src/render.py --catalog                  # eval/bench/testcases/pdf/{dev,test}.pdf: each case as text and JSON
 python eval/bench/src/render.py                      # review/era-bench-review.pdf
 ```
 
@@ -29,7 +29,7 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 |---|---|
 | `dev` | Fix the agent against it |
 | `test` | Report only; don't look while fixing |
-| `train` | Post-training only. Periods before 2025Q3 (disjoint from dev/test, which are 2025Q3 onwards), and no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev/test) |
+| `train` | Post-training only, in `training/data/train.jsonl` (not a test case). Periods before 2025Q3 (disjoint from dev/test, which are 2025Q3 onwards), and no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev/test) |
 
 Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable as verifiable rewards (GRPO).
 
