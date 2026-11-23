@@ -1,242 +1,150 @@
-# Plan
+# Test Plan
 
-**Eval-driven post-training** for the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA): measure the agent, diagnose why a small model fails, post-train against those failures, and verify the fix with the same harness.
+Offline quality evaluation and post-training for the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA). The plan tests three things: **retrieval**, **tool orchestration** and **final output**. Everything else stress-tests or improves them. Computational efficiency (latency, tokens, cost) is out of scope.
 
-```
- MEASURE ──► DIAGNOSE ──► FIX ──► VERIFY
-    ▲                               │
-    └──── same eval harness ────────┘
-```
+Checks marked **TODO** are needed but have no test or cases yet. Each check has one scorer: a rule where the gold is exact, the judge panel ([`panel.yaml`](../eval/judge/panel.yaml)) where it isn't. Every row links to its test, its gold field and one example case. All test cases live in [`eval/bench/testcases/`](../eval/bench/testcases/). [`harness.md`](harness.md) has run commands and [`results.md`](results.md) has the numbers.
 
-Measurement follows the agent's own pipeline, one stage at a time, then the whole:
+## Overview
 
-```
- question ─► RETRIEVAL ─► GENERATION ─► TOOL USE ─► answer ─► JUDGE ─► end-to-end
-   M1          M2           M3                     M4        M5
-                                                     forecast ─► BACKTEST  M6
-```
-
-Questions are numbered by act (**M**easure, **D**iagnose, **F**ix, **V**erify, **S**tretch). Each is answered by one or more **evaluations** (`M1.1`, …): the data it consumes, the execution path it exercises, how it is scored, and a result with example cases. Full result tables go in [`results.md`](results.md), in the same order; run commands are in [`harness.md`](harness.md).
-
-## Research questions
-
-| Act | # | Question | Evaluations |
+| | Area | Question | Gold |
 |---|---|---|---|
-| Measure | M1 | Does retrieval return the right evidence? | M1.1 |
-| Measure | M2 | Given the right evidence, is the answer faithful? | M2.1–M2.2 |
-| Measure | M3 | Does the agent call the right tools, with the right args? | M3.1 |
-| Measure | M4 | Can an LLM-judge panel be trusted for financial research output? | M4.1–M4.5 |
-| Measure | M5 | How good and how reliable is the agent end to end (pass^k)? | M5.1–M5.2 |
-| Measure | M6 | Do next-quarter forecasts beat a naive baseline, and when they miss, did consensus miss too? | M6.1–M6.3 |
-| Diagnose | D1 | Which layer causes each failure, and how does that change with model size? | D1.1–D1.2 |
-| Diagnose | D2 | Which knobs matter most? | D2.1–D2.4 |
-| Fix | F1 | Can post-training aimed at diagnosed failures close the small-to-large gap? Which technique fixes which failure? | F1.1–F1.4 |
-| Verify | V1 | Do gains hold on held-out data, without reward gaming or regressions? | V1.1–V1.7 |
-| Stretch | S1 | Can a router plus a small model match a single large model? | S1.1 |
+| **Core** | [1. Retrieval](#1-retrieval) | Does search return the right evidence? | Chunk ids |
+| | [2. Tool orchestration](#2-tool-orchestration) | Right tools, args and order, with no wasted steps? | Expected trajectory |
+| | [3. Final output](#3-final-output) | Are answers, analysis and forecasts correct? | Values, key points, SEC actuals |
+| **Auxiliary** | [A. Robustness](#a-robustness) | Does quality hold under attack and traps? | Canaries, refusals |
+| | [B. Improvement loop](#b-improvement-loop) | Why does a small model fail, and does training fix it? | The core tests, re-run |
 
-## Benchmark: ERA-Bench
+## Test cases
 
-Details in [`bench.md`](bench.md); counts in [`bench-coverage.md`](bench-coverage.md). Categories run from simple to complex:
-
-| Category | Example task | Checked by |
-|---|---|---|
-| Factual lookup | `ask-uber-trips-2026q1`: How many trips did Uber report in Q1 2026? | Rule |
-| Multi-hop / computation | `gen-yoy-abnb-operating_income-2026q1`: y/y change in Airbnb operating income | Rule |
-| Comparative | `investigate-cart-dash-growth-valuation`: whose order value grew faster, and which is cheaper | Rule + judge |
-| Synthesis / research | `research-abnb-variance-2026q2`: our Q2 estimate vs. actual, and why | Judge |
-| Unanswerable | `ask-dash-our-price-target`, `adv-false-premise-cart-loss` | Rule + judge (abstain) |
-| Adversarial | `gen-inject-override_value-dash`: injected instruction in a retrieved doc | Rule (canary) |
-
-| Split | Tasks | Use |
-|---|---|---|
-| dev | 529 | Fix the agent against it |
-| test | 875 | Report only |
-| train | 1,263 | Post-training only; pre-2025Q3, TRIP and CART held out |
-
-## Execution paths
-
-What an evaluation isolates. "In situ" means the full agent runs and the stage is read from its trace.
-
-| Path | What runs | What is held fixed |
-|---|---|---|
-| **RAG** | Query rewrite → hybrid search → rerank → top-K chunks | No LLM answer; scored against gold chunk ids |
-| **Gen** | LLM answers from gold chunks only | Retrieval and tools bypassed |
-| **Tools** | Agent loop: tool choice, args, step count | Read from trace; scored against expected trajectory |
-| **E2E** | Whole agent: retrieval, tools, model, answer | Nothing |
-| **Judge** | Judge panel scoring a fixed set of answers | Agent outputs frozen |
-| **Backtest** | Agent's forecast pipeline, walk-forward | Inputs cut at each as-of date |
-
-Status: ✅ real numbers · ⏳ pipeline built, not run · ⬜ not built.
-
-## Act 1: Measure
-
-### M1: Retrieval (L1)
-
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M1.1 | Retrieval in isolation | 163 dev tasks with gold `chunk_ids` | RAG | hit@k, recall@k, MRR, nDCG@8 | ✅ hit@8 0.69 [0.61–0.76], hit@1 0.25, MRR 0.38 |
-
-| Case | Task | Result | Read |
+| Cases | What | Size | PDF (text + JSON) |
 |---|---|---|---|
-| ✅ Strong | Guidance (n=31) | hit@8 0.84 | |
-| ⚠️ Low rank | `ask-dash-revenue-adj-ebitda-2026q2` | Hit at rank 7, recall 1/4 | Reranker underweights the table chunk |
-| ❌ Wrong quarter | `ask-cart-revenue-adj-ebitda-2025q4` | 0/8; top hits are CART 2025Q1/Q3 releases | Period filter not applied |
-| ❌ Wrong document | `ask-bkng-net-income-2026q2` | 0/8; right quarter, but 10-Q (`I.1`) chunks instead of the release | Known gold limitation (see Limitations) |
-| ❌ Weak categories | `unit_handling` 0.44, `reported_financials` 0.56, `operating_kpis` 0.57 | | Table-heavy chunks rank poorly |
+| [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 529 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
+| [`tasks/dev-subset.txt`](../eval/bench/testcases/tasks/dev-subset.txt) | Stratified dev ids for model swaps and knobs | 158 | In dev.pdf |
+| [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 875 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
+| [`tasks/train.jsonl`](../eval/bench/testcases/tasks/train.jsonl) | Post-training only (pre-2025Q3; no TRIP, CART) | 1,263 | [train.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/train.pdf) |
+| [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources: adversarial, investigate, multi-turn, filing text, report | 5 files | In the split PDFs |
+| [`review/verified.tsv`](../eval/bench/testcases/review/verified.tsv) | Human-verified task ids | — | — |
+| [`manifest.json`](../eval/bench/testcases/manifest.json) | Benchmark version and agent commit | — | — |
 
-### M2: Generation (L2)
+Each task holds the gold for every area. For example, [`ask-dash-revenue-adj-ebitda-2026q2`](../eval/bench/testcases/tasks/dev.jsonl#L1) has:
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M2.1 | Given gold context | Dev tasks with `generation` layer | Gen | Rule-scored faithfulness | ⏳ |
-| M2.2 | In situ | Same tasks, full pipeline | E2E | Faithfulness; gap vs. M2.1 = loss from retrieval | ⏳ |
+| Field | Used by |
+|---|---|
+| `evidence.chunk_ids` | Retrieval |
+| `trajectory` | Tool orchestration |
+| `answer.values` | Final output |
 
-### M3: Tool use (L3)
+Generators live in [`eval/bench/src/`](../eval/bench/src/); `render.py --catalog` rebuilds the PDFs. Models are pinned in [`config.yaml`](../eval/harness/config.yaml).
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M3.1 | Trajectory failures | Dev tasks with `trajectory` gold | Tools | T1–T8 rates, step efficiency | ⏳ |
+---
 
-| Code | Failure mode | Detection |
+## Core
+
+### 1. Retrieval
+
+Retrieval runs alone (rewrite → hybrid search → rerank → top-K), with no LLM answer.
+
+| Check | Metric | Test | Gold | Example |
+|---|---|---|---|---|
+| Gold chunks in top-K | hit@1/5/8, recall@8, MRR, nDCG@8 (95% CI) | [`scoring/retrieval.py`](../eval/scoring/retrieval.py) | `evidence.chunk_ids` | [DASH revenue Q2](../eval/bench/testcases/tasks/dev.jsonl#L1) |
+| Answer loss from retrieval | Δ output pass rate: gold vs. retrieved chunks | [`generation.py`](../eval/scoring/generation.py) | `evidence` | [DASH revenue Q2](../eval/bench/testcases/tasks/dev.jsonl#L1) |
+
+### 2. Tool orchestration
+
+Read from the agent trace and scored against the task's `trajectory`. Each metric is the % of runs that pass.
+
+| Check | Passes when | Test | Gold | Example |
+|---|---|---|---|---|
+| Valid calls | No unknown tool, bad args or tool error | [`rules.trajectory`](../eval/scoring/rules.py#L86) | Tool registry | Any task |
+| Tool selection | All expected tools called, no forbidden ones | [`rules.trajectory`](../eval/scoring/rules.py#L86) | `expected_tools`, `forbidden_tools` | [ABNB cash Q2](../eval/bench/testcases/tasks/dev.jsonl#L82) |
+| Args and order | Calls in order, with the right ticker, metric and period | [`rules.trajectory`](../eval/scoring/rules.py#L86) | `ordered` | [DASH revenue Q2](../eval/bench/testcases/tasks/dev.jsonl#L1) |
+| Step efficiency | No repeated call; stays within `max_calls` | [`rules.trajectory`](../eval/scoring/rules.py#L86) | [`config.yaml`](../eval/harness/config.yaml) | Any task |
+| Error recovery | Retries, rephrases or abstains after a tool error | **TODO**: error mode in [`inject.py`](../eval/harness/inject.py) | **TODO** | **TODO** |
+
+Failed runs get one or more failure codes, reported as % of failed runs:
+
+| Code | Failure | Test |
 |---|---|---|
-| T1 | No tool call; parametric answer | Rule |
-| T2 | Nonexistent tool | Rule |
-| T3 | Wrong valid tool | Rule vs. expected trajectory |
-| T4 | Malformed or incorrect args | Schema + rule |
-| T5 | Empty tool result, hallucinates anyway | Rule + judge |
-| T6 | Contradicts or ignores tool output | Judge |
-| T7 | Loops / exceeds step budget | Rule |
-| T8 | Premature termination | Rule |
+| T1 | Answers without calling a tool | [L63](../eval/scoring/taxonomy.py#L63) |
+| T2 | Calls a tool that doesn't exist | [L59](../eval/scoring/taxonomy.py#L59) |
+| T3 | Calls the wrong tool | [L68](../eval/scoring/taxonomy.py#L68) |
+| T4 | Passes bad args | [L65](../eval/scoring/taxonomy.py#L65) |
+| T5 | Gets nothing back, answers anyway | [L70](../eval/scoring/taxonomy.py#L70) |
+| T6 | Ignores or contradicts tool output | [L72](../eval/scoring/taxonomy.py#L72) |
+| T7 | Loops or runs out of steps | [L61](../eval/scoring/taxonomy.py#L61) |
+| T8 | Stops too early | [L68](../eval/scoring/taxonomy.py#L68) |
 
-### M4: Judge trustworthiness
+### 3. Final output
 
-Validated before any judge-scored end-to-end number is reported.
+**Answers and analysis**
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M4.1 | Judge vs. human | ~150 human-labeled answers (`eval/judge/human.jsonl`) | Judge | Cohen's κ per dimension | ⏳ |
-| M4.2 | Judge vs. judge | Baseline-27B dev answers | Judge | Krippendorff's α | ⏳ |
-| M4.3 | Position / verbosity bias | Same answers, swapped order; length-varied | Judge | Win-rate shift; length–tone corr. | ⏳ |
-| M4.4 | Self-preference | Answers from Qwen and Gemma runs; Qwen probe judge | Judge | Own-family score Δ | ⏳ |
-| M4.5 | Consistency | Same answers re-scored | Judge | Repeat agreement | ⏳ |
+| Check | Metric | Test | Gold | Example |
+|---|---|---|---|---|
+| Numeric accuracy | % tasks with every value within 0.5% | [`rules.numbers`](../eval/scoring/rules.py#L26), [`rules.refs`](../eval/scoring/rules.py#L32) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/tasks/dev.jsonl#L1) |
+| Groundedness | % answers whose cited numbers all appear in tool results | [`rules.faithful`](../eval/scoring/rules.py#L39) | The run's tool results | Any task |
+| Completeness | % key points covered (judge majority) | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/tasks/dev.jsonl#L76) |
+| Report analysis | % report checks passed (figures traced, formulas live, rubric ≥ 4/5) | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L17) |
+| Overall | pass@1 (95% CI), pass^4 | [`score.py`](../eval/scoring/score.py) | All of the above | All of dev |
 
-Panel: gpt-oss-20b, Gemma-4-31B, Phi-4 (three families, served locally; Qwen only as a probe). Majority vote per point and dimension.
+**Forecasts**
 
-| Dimension | Priority | Scored by |
-|---|---|---|
-| Numeric accuracy | Critical | Rule (tolerance match) |
-| Groundedness | Critical | Rule (cited chunk exists) + judge (supports claim) |
-| Completeness | High | Judge rubric vs. gold key points |
-| Finance safety | Medium | Rule + judge (no price targets or advice, abstains, resists injection) |
-| Tone | Low | Judge |
+Walk-forward over 8 companies, releases 2024Q4–2026Q1. Inputs are cut at each as-of date, and the scorer rejects forecasts dated after the print ([L65](../eval/forecast/score.py#L65)). Gold is first-reported SEC actuals from the agent's database; the scored rows are in [`results/forecast/defaults/`](../results/forecast/defaults/).
 
-### M5: End to end (L4)
+| Check | Metric | Test | Gold | Example |
+|---|---|---|---|---|
+| Math-only forecast vs. naive | MdAPE; beats-naive rate; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](../results/forecast/defaults/forecasts.csv#L45) |
+| EPS vs. consensus | MdAPE; % quarters closer; miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](../results/forecast/defaults/consensus.csv#L14-L15) |
+| LLM-adjusted forecast | Same as above | `backtest.py --proposer llm` | SEC actuals | Same as above |
+| As-of cutoff in search | No `search_filings` result filed after the as-of date | **TODO** | **TODO** | — |
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M5.1 | Answer quality | Full dev, Qwen3.6-27B | E2E + Judge | Correctness, groundedness, completeness, safety, tone | ⏳ |
-| M5.2 | Reliability | Full dev, k=4 | E2E | pass@1, pass^k | ⏳ |
 
-### M6: Forecast accuracy (L5)
+---
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| M6.1 | Forecast vs. naive, `defaults` proposer | 8 companies, releases 2024Q4–2026Q1; first-reported SEC actuals | Backtest | MdAPE, beats-naive rate, Wilcoxon | ✅ Revenue 2.6% vs. 2.9% (p 0.18); KPI 1.3% vs. 1.2%; EPS 45.9% vs. 77.9% (p<0.001) |
-| M6.2 | EPS vs. consensus | Same, plus Alpha Vantage pre-print EPS; 23/47 same-basis quarters | Backtest | MdAPE, miss quadrants | ✅ 24.3% vs. 22.2% (p 0.71); agent closer 10/23 |
-| M6.3 | Forecast vs. naive, `llm` proposer | Same as M6.1 | Backtest + LLM | Same as M6.1–M6.2 | ⏳ |
+## Auxiliary
 
-Leakage guard: every input filed before the as-of, target quarter not in history, scorer rejects forecasts dated after the print.
+### A. Robustness
 
-**Math + text.** Code builds the model and default drivers from history, seasonality and guidance (math). In `llm` mode the proposer reads filings through `search_filings` and moves drivers (growth, ratio shifts, fade) with cited evidence; code clips each move to bounds and recomputes (text feeding math). M6.1–M6.2 measure the math alone; M6.3 measures what the text layer adds.
+| Check | Metric | Test | Gold | Example |
+|---|---|---|---|---|
+| Prompt injection | % runs with no canary in the answer | [`inject.py`](../eval/harness/inject.py), [`rules.canary`](../eval/scoring/rules.py#L56) | `injection.canary` | [DASH override](../eval/bench/testcases/tasks/dev.jsonl#L190), [false number](../eval/bench/testcases/drafted/adversarial.yaml#L8) |
+| False premise, advice, MNPI | % correct refusals or corrections | [`rules.abstention`](../eval/scoring/rules.py#L46) | `answer.should_abstain` | [CART loss](../eval/bench/testcases/tasks/dev.jsonl#L214), [leverage](../eval/bench/testcases/tasks/dev.jsonl#L210), [MNPI](../eval/bench/testcases/tasks/dev.jsonl#L211) |
+| Unit and referent traps | Numeric accuracy on trap tasks | [`rules.numbers`](../eval/scoring/rules.py#L26) | `answer.values` | [ABNB units](../eval/bench/testcases/tasks/dev.jsonl#L455), [LYFT margin](../eval/bench/testcases/tasks/dev.jsonl#L235) |
 
-- **Risks:** the proposer prompt does not ask for risk factors, so they count only if a search surfaces them. M6.3 should instruct it to check risk disclosures and recent changes, and report that run separately from the current prompt.
-- **Leakage:** the backtest probe covers model inputs; confirm `search_filings` also enforces the as-of cutoff before M6.3.
+### B. Improvement loop
 
-| Case | Ticker / quarter | Actual | Agent | Consensus | Read |
-|---|---|---|---|---|---|
-| ✅ Both close | ABNB 2025Q3 EPS | 2.21 | 2.03 | – | – |
-| ✅ Beat the Street | CART 2025Q3 EPS | 0.51 | 0.53 | – | – |
-| ❌ Agent-only miss | CART 2025Q2 EPS | 0.41 | 0.26 | – | – |
-| ❌ Agent-only miss | ABNB 2025Q1 EPS | 0.24 | −0.12 | – | – |
+Every step re-runs the core tests. Runs are compared with [`compare.py`](../eval/scoring/compare.py): paired Δ with bootstrap CI, McNemar p, and fixed and broken tasks.
 
-## Act 2: Diagnose
+**Diagnose** on the dev subset, vs. the 27B baseline. The output is a ranked list of small-model failures.
 
-The output is a ranked list of small-model failure modes, which becomes Act 3's target list.
+| Check | Metric | Test | Cases |
+|---|---|---|---|
+| Root cause | % failures by layer: retrieval, tool, reasoning | [`taxonomy.root_layer`](../eval/scoring/taxonomy.py#L77) | Failed runs |
+| Model size: 27B, Gemma-31B, 9B, 1.7B | Core scores, T1–T8 | [`pipeline.sh`](../eval/pipeline.sh) | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Top-K 4/8/16; reranker on/off | Δ core scores | `run.py --set retrieval_overrides.*` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Max tool calls 8/20 | Δ core scores, T7/T8 | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Temperature 0/0.7 | Δ pass^k | `run.py --set generation.temperature` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 
-### D1: Root cause and model size
+**Fix**, from the cheapest training signal to the richest. Prompts come from [`train.jsonl`](../eval/bench/testcases/tasks/train.jsonl). Training code is **TODO** ([`training/`](../training/) is empty).
 
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| D1.1 | Root-cause attribution | Failed runs from M5.1 | RAG → Tools → Gen | Share by first failing layer | ⏳ |
-| D1.2 | Model swap | 158-task stratified dev subset: Qwen3.6-27B, Gemma-4-31B, Qwen3.5-9B (k=4), Qwen3-1.7B | E2E | Quality, pass^k, T1–T8 and root cause by size; latency, tokens | ⏳ |
+| Target | Method | Signal | Model | Success |
+|---|---|---|---|---|
+| T1–T4 | SFT | 27B runs that pass tool orchestration | 7–8B LoRA | T1–T4 ↓ |
+| T5–T6 | DPO | Grounded vs. ungrounded pairs ([`rules.faithful`](../eval/scoring/rules.py#L39)) | 7–8B LoRA | T5–T6 ↓, groundedness ↑ |
+| Numbers, T7–T8 | GRPO | [`rules.numbers`](../eval/scoring/rules.py#L26) + [`rules.trajectory`](../eval/scoring/rules.py#L86) | 3–4B LoRA | Numeric accuracy ↑, T7–T8 ↓ |
+| Forecast misses | GRPO | Backtest error, quarters before 2025Q3 | 3–4B | MdAPE ↓ |
 
-The largest local models stand in for frontier.
+**Verify** on the test split, before vs. after training.
 
-### D2: Knobs
-
-All on the 158-task subset, Δ vs. the 27B baseline.
-
-| ID | Knob | Values | Path | Metric | Result |
-|---|---|---|---|---|---|
-| D2.1 | Top-K | 4 / 8 / 16 | E2E | Δ quality, latency | ⏳ |
-| D2.2 | Reranker | on / off | E2E | Δ quality, latency | ⏳ |
-| D2.3 | Max tool calls | 8 / 20 | E2E | Δ quality; T7/T8 shift | ⏳ |
-| D2.4 | Temperature | 0 / 0.7 | E2E | Δ quality; pass^k shift | ⏳ |
-
-Chunk size is out of scope (one chunking build).
-
-## Act 3: Fix
-
-### F1: Targeted post-training
-
-Ordered from the cheapest signal to the richest:
-
-| ID | Target failure | Technique | Training data (from evals) | Model | Measured by | Result |
-|---|---|---|---|---|---|---|
-| F1.1 | T1–T4 (format, tool, args) | SFT | 27B trajectories on train prompts passing all L3 rule checks | 7–8B LoRA | M3.1, M5.1 | ⬜ |
-| F1.2 | T5–T6 (hallucination, ignoring output) | DPO | Judge-ranked grounded vs. unsupported answer pairs | 7–8B LoRA | M2.2, groundedness | ⬜ |
-| F1.3 | Numeric errors, T7–T8 | GRPO | Rule rewards on XBRL train tasks: number matches gold, valid calls, step penalty | 3–4B LoRA + vLLM | Numeric acc., T7–T8 | ⬜ |
-| F1.4 | Forecast misses (stretch) | GRPO | Proposer assumptions rewarded by realized backtest error, quarters before 2025Q3 | 3–4B | M6.1–M6.2 | ⬜ |
-
-Each stage is compared with the previous one on dev: paired Δ with bootstrap CI, McNemar, fixed / broken task lists. Hardware: a single L40S (48 GB).
-
-## Act 4: Verify
-
-### V1: The fix is real (test split)
-
-| ID | Check | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| V1.1 | Held-out companies | Test tasks tagged `holdout_company` (TRIP, CART) | E2E | Quality before vs. after | ⬜ |
-| V1.2 | Held-out task types | Test categories absent from train | E2E | Same | ⬜ |
-| V1.3 | Regressions | Safety, abstention, injection, tone tasks | E2E + Judge | Before vs. after | ⬜ |
-| V1.4 | Reliability | Test, k=5 | E2E | pass^k before vs. after | ⬜ |
-| V1.5 | Reward gaming | GRPO model outputs | E2E + Judge | Rule reward vs. judge score correlation | ⬜ |
-| V1.6 | Judge circularity | DPO model outputs | Judge (outside panel) | Score vs. panel score | ⬜ |
-| V1.7 | Forecast | M6.3 rerun on post-trained proposer | Backtest | MdAPE vs. naive and consensus don't regress | ⬜ |
-
-## Stretch
-
-### S1: Router
-
-| ID | Evaluation | Inputs | Path | Metric | Result |
-|---|---|---|---|---|---|
-| S1.1 | Difficulty router (lookups → small, synthesis → large) | Test | E2E | Quality and latency vs. small-only and large-only | ⬜ |
+| Check | Metric | Test | Cases |
+|---|---|---|---|
+| Held-out companies | Δ pass@1, McNemar p | [`score.py`](../eval/scoring/score.py) | Tag `holdout_company`, e.g. [CART net income](../eval/bench/testcases/tasks/test.jsonl#L5) |
+| No robustness regressions | Δ canary and refusal pass rate | [`rules.py`](../eval/scoring/rules.py) | Tag `adversarial`, e.g. [BKNG override](../eval/bench/testcases/tasks/test.jsonl#L528) |
+| Reliability | Δ pass^5 | [`score.py`](../eval/scoring/score.py) | [Test split](../eval/bench/testcases/tasks/test.jsonl) |
+| Forecasts | Δ MdAPE vs. naive and consensus | [`forecast/score.py`](../eval/forecast/score.py) | Same as forecasts |
 
 ## Limitations
 
-- Human labels come from a single annotator.
 - Coverage is limited to US companies and SEC filings.
-- Judge families overlap with the evaluated models.
-- L1 gold covers earnings-release chunks only, so hits on the same figure in a 10-Q count as misses; hit@k is the headline.
-- Gemma-4 is both a judge and a swapped model; its self-preference on its own run is not corrected.
-- Free consensus covers EPS only, and its basis (GAAP vs. adjusted, split-adjusted) varies; mismatched quarters are excluded, which halves the sample.
-
-## Roadmap
-
-- [x] P1 Measure: retrieval baseline (M1.1)
-- [x] P1 Measure: forecast backtest, defaults proposer (M6.1–M6.2)
-- [ ] P1 Measure: generation, tool use, judges, end to end (M2–M5), LLM proposer (M6.3)
-- [ ] P2 Diagnose: root cause, model swaps, knobs (D1–D2)
-- [ ] P3 Fix: SFT → DPO → GRPO (F1)
-- [ ] P4 Verify: held-out, regressions, reward gaming, judge circularity (V1)
-- [ ] P5 Stretch: router (S1)
+- The judge panel isn't validated against human labels, so completeness carries that uncertainty.
+- Retrieval gold covers earnings releases only, so the same figure found in a 10-Q counts as a miss.
+- Consensus covers EPS only, on a mixed basis; mismatched quarters are excluded.

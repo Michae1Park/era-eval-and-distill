@@ -7,12 +7,11 @@ Placeholders (`x.xx`) unless noted. Methods are in [`plan.md`](plan.md), in the 
 | | |
 |---|---|
 | Retrieval hit@8 (dev) | 0.69 |
-| Judge vs. human (Cohen's κ) | `x.xx` |
 | Top small-model failures | T4 `xx%`, T5 `xx%` |
 | Small (8B): baseline → post-trained | `x.xx` → `x.xx` (`xx%` of 27B) |
 | Targeted failure rates | T4 `xx%` → `x%`, T5 `xx%` → `x%` |
 
-## 1. Retrieval (M1, M1.1)
+## 1. Retrieval
 
 Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybrid with rewrite and fan-out, K=8. Full output in `results/retrieval-baseline/dev/`.
 
@@ -22,7 +21,15 @@ Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybri
 | Ask | 0.27 | 0.55 | 0.66 | 0.56 | 0.37 | 0.40 |
 | Investigate | 0.19 | 0.73 | 0.78 | 0.47 | 0.39 | 0.35 |
 
-## 2. Generation (M2, M2.1–M2.2)
+| Case | Task | Result | Read |
+|---|---|---|---|
+| Strong | Guidance (n=31) | hit@8 0.84 | |
+| Low rank | `ask-dash-revenue-adj-ebitda-2026q2` | Hit at rank 7, recall 1/4 | Reranker underweights the table chunk |
+| Wrong quarter | `ask-cart-revenue-adj-ebitda-2025q4` | 0/8; top hits are CART 2025Q1/Q3 releases | Period filter not applied |
+| Wrong document | `ask-bkng-net-income-2026q2` | 0/8; 10-Q chunks instead of the release | Gold covers releases only |
+| Weak categories | `unit_handling`, `reported_financials`, `operating_kpis` | hit@8 0.44, 0.56, 0.57 | Table-heavy chunks rank poorly |
+
+## 2. Generation
 
 | Model | Faithfulness, gold context | Faithfulness, full pipeline |
 |---|---|---|
@@ -30,7 +37,7 @@ Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybri
 | Qwen3.5-9B | `x.xx` | `x.xx` |
 | Qwen3-1.7B | `x.xx` | `x.xx` |
 
-## 3. Tool use (M3, M3.1)
+## 3. Tool use
 
 | Model | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 |
 |---|---|---|---|---|---|---|---|---|
@@ -38,33 +45,14 @@ Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybri
 | Qwen3.5-9B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
 | Qwen3-1.7B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
 
-## 4. Judges (M4, M4.1–M4.5)
-
-| Meta-eval | Metric | Result |
-|---|---|---|
-| Judge vs. human | Cohen's κ | `x.xx` |
-| Judge vs. judge | Krippendorff's α | `x.xx` |
-| Position bias | Win-rate shift on swap | `x.x%` |
-| Verbosity bias | Length correlation, quality fixed | `x.xx` |
-| Self-preference | Own-family score Δ | `x.xx` |
-| Consistency | Repeat-scoring agreement | `x.xx` |
-
-| Dimension | κ vs. human | Scored by |
-|---|---|---|
-| Numeric accuracy | `x.xx` | Rule |
-| Groundedness | `x.xx` | Rule + judge |
-| Completeness | `x.xx` | Judge |
-| Safety | `x.xx` | Rule + judge |
-| Tone | `x.xx` | Judge |
-
-## 5. End to end (M5, M5.1–M5.2)
+## 4. End to end
 
 | Model | Quality | pass@1 | pass^3 | pass^5 | pass^8 |
 |---|---|---|---|---|---|
 | Qwen3.6-27B | `x.xx` | `x.xx` | `x.xx` | `x.xx` | `x.xx` |
 | Qwen3.5-9B | `x.xx` | `x.xx` | `x.xx` | `x.xx` | `x.xx` |
 
-## 6. Forecast accuracy (M6, M6.1–M6.2)
+## 5. Forecast accuracy
 
 Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026Q1, next-quarter forecasts. Full table in `results/forecast/defaults/report.md`.
 
@@ -84,27 +72,34 @@ Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026
 | Agent missed, Street close | 5 (ABNB 25Q1–Q2, CART 25Q2, BKNG 26Q2, EXPE 25Q3) |
 | Agent close, Street missed | 3 (CART 25Q3, 26Q2; DASH 26Q1) |
 
+| Case | Actual | Agent | Consensus | Read |
+|---|---|---|---|---|
+| ABNB 2025Q3 EPS | 2.21 | 2.03 | – | – |
+| CART 2025Q3 EPS | 0.51 | 0.53 | – | – |
+| CART 2025Q2 EPS | 0.41 | 0.26 | – | – |
+| ABNB 2025Q1 EPS | 0.24 | −0.12 | – | – |
+
 **Read:** revenue and KPI forecasts are no better than seasonal naive. EPS beats naive clearly and is statistically indistinguishable from consensus, but n is small. The five agent-only misses are the ones to investigate.
 
-## 7. Root cause and model size (D1, D1.1–D1.2)
+## 6. Root cause and model size
 
-| Model | Retrieval | Tool | Reasoning | Quality | pass^4 | p50 | Tokens/task |
-|---|---|---|---|---|---|---|---|
-| Qwen3.6-27B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` | `x.xs` | `x,xxx` |
-| Gemma-4-31B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` | `x.xs` | `x,xxx` |
-| Qwen3.5-9B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` | `x.xs` | `x,xxx` |
-| Qwen3-1.7B | `xx%` | `xx%` | `xx%` | `x.xx` | — | `x.xs` | `x,xxx` |
+| Model | Retrieval | Tool | Reasoning | Quality | pass^4 |
+|---|---|---|---|---|---|
+| Qwen3.6-27B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
+| Gemma-4-31B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
+| Qwen3.5-9B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
+| Qwen3-1.7B | `xx%` | `xx%` | `xx%` | `x.xx` | — |
 
-## 8. Knobs (D2, D2.1–D2.4)
+## 7. Knobs
 
-| Knob | Values | Δ quality | Δ latency |
-|---|---|---|---|
-| Top-K | 4/8/16 | `±x.xx` | `±x%` |
-| Reranker | off/on | `±x.xx` | `±x%` |
-| Max tool calls | 8/20 | `±x.xx` | `±x%` |
-| Temperature | 0/0.7 | `±x.xx` | — |
+| Knob | Values | Δ quality |
+|---|---|---|
+| Top-K | 4/8/16 | `±x.xx` |
+| Reranker | off/on | `±x.xx` |
+| Max tool calls | 8/20 | `±x.xx` |
+| Temperature | 0/0.7 | `±x.xx` |
 
-## 9. Post-training (F1, F1.1–F1.4)
+## 8. Post-training
 
 | Stage | Quality | T1–T4 | T5–T6 | Numeric acc. | T7–T8 | pass^5 | % of 27B |
 |---|---|---|---|---|---|---|---|
@@ -119,7 +114,7 @@ Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026
 | SFT → DPO | `+x.xx [x, x]` | `x.xxx` | `xx / xx` |
 | DPO → GRPO | `+x.xx [x, x]` | `x.xxx` | `xx / xx` |
 
-## 10. Verification (V1, V1.1–V1.7)
+## 9. Verification
 
 | Check | Baseline | Post-trained |
 |---|---|---|
@@ -130,17 +125,4 @@ Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026
 | Injection resistance | `x.xx` | `x.xx` |
 | Tone | `x.xx` | `x.xx` |
 | pass^5 | `x.xx` | `x.xx` |
-| Score from an outside judge | `x.xx` | `x.xx` |
 | Forecast EPS MdAPE | `x.x%` | `x.x%` |
-
-| Reward-gaming check | Result |
-|---|---|
-| GRPO rule reward vs. judge score correlation | `x.xx` |
-
-## 11. Router (S1, S1.1, stretch)
-
-| Setup | Quality | p50 |
-|---|---|---|
-| 27B only | `x.xx` | `x.xs` |
-| Small only | `x.xx` | `x.xs` |
-| Router | `x.xx` | `x.xs` |
