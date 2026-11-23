@@ -10,7 +10,7 @@ from scipy.stats import bootstrap
 from statsmodels.stats.proportion import proportion_confint
 
 ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "eval" / "bench" / "tasks"
+TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 NOT_SCORED = ("harness_error", "infra_error")
 
 

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "eval" / "bench" / "tasks"
+TASKS = ROOT / "eval" / "bench" / "testcases" / "tasks"
 NAMES = {"T1": "no tool call, parametric answer", "T2": "nonexistent tool", "T3": "wrong valid tool",
          "T4": "malformed or incorrect args", "T5": "empty tool result, hallucinates anyway",
          "T6": "contradicts or ignores tool output", "T7": "loops or exceeds step budget",

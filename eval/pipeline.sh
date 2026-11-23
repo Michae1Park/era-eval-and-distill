@@ -5,7 +5,7 @@ ROOT=$(pwd)
 AGENT=$ROOT/../equity-research-agent
 LOGS=$ROOT/results/logs
 mkdir -p "$LOGS"
-SUBSET=$(tr '\n' ' ' < eval/bench/tasks/dev-subset.txt)
+SUBSET=$(tr '\n' ' ' < eval/bench/testcases/tasks/dev-subset.txt)
 CPUS=$(sed -n 's/^ERA_CPUSET=//p' "$AGENT/.env" 2>/dev/null || echo 16-31)
 PY=(taskset -c "$CPUS" uv run python)
 ONLY=${ONLY:-all}
