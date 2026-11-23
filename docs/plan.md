@@ -21,7 +21,6 @@ Checks marked **TODO** are needed but have no test or cases yet. Each check has 
 | [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 529 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/dev-subset.txt`](../eval/bench/testcases/tasks/dev-subset.txt) | Stratified dev ids for model swaps and knobs | 158 | In dev.pdf |
 | [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 875 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
-| [`tasks/train.jsonl`](../eval/bench/testcases/tasks/train.jsonl) | Post-training only (pre-2025Q3; no TRIP, CART) | 1,263 | [train.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/train.pdf) |
 | [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources: adversarial, investigate, multi-turn, filing text, report | 5 files | In the split PDFs |
 | [`review/verified.tsv`](../eval/bench/testcases/review/verified.tsv) | Human-verified task ids | — | — |
 | [`manifest.json`](../eval/bench/testcases/manifest.json) | Benchmark version and agent commit | — | — |
@@ -124,7 +123,7 @@ Every step re-runs the core tests. Runs are compared with [`compare.py`](../eval
 | Max tool calls 8/20 | Δ core scores, T7/T8 | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 | Temperature 0/0.7 | Δ pass^k | `run.py --set generation.temperature` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 
-**Fix**, from the cheapest training signal to the richest. Prompts come from [`train.jsonl`](../eval/bench/testcases/tasks/train.jsonl). Training code is **TODO** ([`training/`](../training/) is empty).
+**Fix**, from the cheapest training signal to the richest. Training prompts are in [`training/data/train.jsonl`](../training/data/train.jsonl) (1,263 tasks, no TRIP or CART); they are not test cases and are never scored. Training code is **TODO**.
 
 | Target | Method | Signal | Model | Success |
 |---|---|---|---|---|

@@ -17,6 +17,7 @@ from schema import stable_fraction
 BENCH_VERSION = "0.3.0"
 BENCH_DIR = Path(__file__).parent.parent
 CASES_DIR = BENCH_DIR / "testcases"
+TRAIN_FILE = BENCH_DIR.parents[1] / "training" / "data" / "train.jsonl"
 REVIEW_FILE = CASES_DIR / "review" / "verified.tsv"
 EVAL_CAP_PER_KIND = 24
 
@@ -143,8 +144,10 @@ def main() -> None:
     out = CASES_DIR / "tasks"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
-    for split in ("dev", "test", "train"):
+    for split in ("dev", "test"):
         write_jsonl(out / f"{split}.jsonl", [t for t in tasks if t["split"] == split])
+    TRAIN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    write_jsonl(TRAIN_FILE, [t for t in tasks if t["split"] == "train"])
 
     digest = hashlib.sha256("".join(json.dumps(t, sort_keys=True) for t in tasks).encode()).hexdigest()[:16]
     manifest = {"version": BENCH_VERSION, "agent_commit": commit, "tasks": len(tasks),
