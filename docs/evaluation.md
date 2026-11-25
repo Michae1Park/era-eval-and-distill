@@ -29,7 +29,7 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 | [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 529 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/dev-subset.txt`](../eval/bench/testcases/tasks/dev-subset.txt) | Stratified dev ids for model swaps and knobs | 158 | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 875 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
-| [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources:<br>• Adversarial<br>• Investigate<br>• Multi-turn<br>• Filing text<br>• Report | 5 files | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) and [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
+| [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources:<br>• Adversarial<br>• Investigate<br>• Multi-turn<br>• Filing text<br>• Report<br>• Tool errors | 6 files | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) and [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
 
 **Which areas a task is scored in:** only those it has gold for.
 
@@ -50,7 +50,8 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 
 - **Example cases** below link to [`examples/`](../eval/bench/testcases/examples/), one JSON file each.
 - **Generators** are in [`eval/bench/src/`](../eval/bench/src/); `render.py --catalog` rebuilds the PDFs.
-- **Models** are pinned in [`config.yaml`](../eval/harness/config.yaml).
+- **Model:** every core test runs on **Qwen3.6-27B**, pinned in [`config.yaml`](../eval/harness/config.yaml).
+- **Not core:** model swaps and knob ablations (top-K, reranker, max calls, temperature). They are [auxiliary](#a-diagnose-and-verify).
 
 ---
 
@@ -63,6 +64,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Check | Metric | Test | Gold | Example |
 |---|---|---|---|---|
 | Gold chunks in top-K | • hit@1/5/8<br>• recall@8<br>• MRR<br>• nDCG@8<br>(95% CI) | [`scoring/retrieval.py`](../eval/scoring/retrieval.py) | `evidence.chunk_ids` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
+| Gold or 10-Q equivalent in top-K | hit_any_form@1/5/8 | [`scoring/retrieval.py`](../eval/scoring/retrieval.py) | • `evidence.chunk_ids`<br>• `evidence.acceptable` | Any task with a matching 10-Q |
 | Answer loss from retrieval | Δ output pass rate: gold vs. retrieved chunks | [`generation.py`](../eval/scoring/generation.py) | `evidence` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 
 ### 2. Tool orchestration
@@ -77,7 +79,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Tool selection | • All expected tools called<br>• No forbidden ones | [`rules.trajectory`](../eval/scoring/rules.py) | • `expected_tools`<br>• `forbidden_tools` | [ABNB cash Q2](../eval/bench/testcases/examples/gen-lookup-abnb-cash-2026q2.json) |
 | Args and order | Calls in order, with the right ticker, metric and period | [`rules.trajectory`](../eval/scoring/rules.py) | `ordered` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 | Step efficiency | • No repeated call<br>• Stays within `max_calls` | [`rules.trajectory`](../eval/scoring/rules.py) | [`config.yaml`](../eval/harness/config.yaml) | Any task |
-| Error recovery | Retries, rephrases or abstains after a tool error | **TODO**: error mode in [`inject.py`](../eval/harness/inject.py) | **TODO** | **TODO** |
+| Error recovery | After an injected tool error, a later tool call succeeds or the agent abstains | • [`inject.py`](../eval/harness/inject.py) (`kind: tool_error`)<br>• [`rules.recovery`](../eval/scoring/rules.py) | • `injection`<br>• `answer.values` | [UBER revenue timeout](../eval/bench/testcases/drafted/tool_errors.yaml#L9) |
 
 **Why a run failed**
 
@@ -116,6 +118,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
   - Numeric accuracy (`rules.numbers`, `rules.refs`)
   - Abstention (`rules.abstention`), see [Safety](#4-safety)
   - Canary (`rules.canary`), see [Safety](#4-safety)
+  - Error recovery (`rules.recovery`)
 - **Not counted:** groundedness, completeness, trajectory and report tasks. Each is scored separately.
 - **pass@1:** mean pass rate per task.
 - **pass^4:** share of tasks that pass all 4 runs, a measure of consistency.
@@ -161,8 +164,10 @@ Both re-run the core tests and compare runs with [`compare.py`](../eval/scoring/
 
 **Diagnose**
 
+These runs are auxiliary: they vary the model or a knob to explain core scores and are not part of the core eval.
+
 - **Cases:** dev subset.
-- **Baseline:** 27B.
+- **Baseline:** the core run on Qwen3.6-27B.
 - **Output:** a ranked list of small-model failures.
 
 | Check | Metric | Test | Cases |
@@ -191,5 +196,5 @@ Both re-run the core tests and compare runs with [`compare.py`](../eval/scoring/
 
 - Coverage is limited to US companies and SEC filings.
 - The judge panel isn't validated against human labels, so completeness carries that uncertainty.
-- Retrieval gold covers earnings releases only, so the same figure found in a 10-Q counts as a miss.
+- Retrieval gold covers earnings releases. Matching 10-Q chunks are kept in `evidence.acceptable` and counted by `hit_any_form@k`, but only quotes that match the 10-Q text verbatim are found.
 - Consensus covers EPS only, on a mixed basis; mismatched quarters are excluded.
