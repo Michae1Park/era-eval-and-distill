@@ -32,7 +32,6 @@
         "period": "2026Q2"
       }
     ],
-    "tolerance": 0.005,
     "should_abstain": false
   },
   "required_points": [

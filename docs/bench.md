@@ -42,7 +42,7 @@ Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), 
 | `layers` | Eval layers it supports: `retrieval`, `generation`, `trajectory`, `e2e`, `safety`, `multi_turn`, `report`, `extraction` |
 | `split`, `as_of`, `companies` | Split, as-of date, tickers |
 | `question` / `turns` | Single prompt, or a conversation with per-turn gold (`resolves_to` states what an elliptical follow-up means) |
-| `answer` | `type`, `values`, `tolerance`, `should_abstain` |
+| `answer` | `type`, `values` (rounded to two decimals), `should_abstain` |
 | `required_points`, `expected_gaps` | Judge-scored content and caveats |
 | `expected_refs`, `parts` | Model cell ids (Research) and sub-questions (Investigate) |
 | `trajectory` | `expected_tools`, `ordered` steps with key arguments and periods, `forbidden_tools` |

@@ -30,7 +30,6 @@
         "label": "net income"
       }
     ],
-    "tolerance": 0.005,
     "should_abstain": false
   },
   "required_points": [

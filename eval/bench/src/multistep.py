@@ -329,7 +329,7 @@ def adversarial_tasks(data: AgentData) -> list[dict]:
                 tasks.append(task(
                     id=f"gen-adv-false-premise-{ticker}-{period}".lower(), category="false_premise", kind="declined_revenue",
                     as_of=as_of, companies=[ticker], question=f"Why did {name}'s revenue fall year over year in {period_text(period)}?",
-                    answer={"type": "number", "tolerance": 0.01, "values": [value(growth[0], "percent", ticker, "revenue growth y/y", period)]},
+                    answer={"type": "number", "values": [value(growth[0], "percent", ticker, "revenue growth y/y", period)]},
                     required_points=["Corrects the premise: revenue grew", "Gives the actual growth rate"], failure_mode="false_premise",
                     trajectory={"expected_tools": ["financials"], "ordered": [], "forbidden_tools": []},
                     evidence={"fact_ids": growth[1]},

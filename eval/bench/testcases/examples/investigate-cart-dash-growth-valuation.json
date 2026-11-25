@@ -22,7 +22,6 @@
   "answer": {
     "type": "composite",
     "values": [],
-    "tolerance": 0.005,
     "should_abstain": false
   },
   "required_points": [

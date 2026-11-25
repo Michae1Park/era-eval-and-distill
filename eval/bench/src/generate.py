@@ -130,7 +130,7 @@ def yoy_growth(data: AgentData) -> list[dict]:
                     as_of=data.as_of,
                     companies=[ticker],
                     question=f"By what percentage did {data.short_name(ticker)}'s {label} change year over year in {period_text(period)}?",
-                    answer={"type": "number_set", "tolerance": 0.01, "values": [
+                    answer={"type": "number_set", "values": [
                         value(growth, "percent", ticker, "growth"), fact_value(prior), fact_value(f)]},
                     trajectory={
                         "expected_tools": ["financials", "calculator"],
@@ -162,7 +162,7 @@ def operating_margins(data: AgentData) -> list[dict]:
                 as_of=data.as_of,
                 companies=[ticker],
                 question=f"What was {data.short_name(ticker)}'s GAAP operating margin in {period_text(period)}?",
-                answer={"type": "number_set", "tolerance": 0.01, "values": [
+                answer={"type": "number_set", "values": [
                     value(margin, "percent", ticker, "operating margin"), fact_value(r, "revenue"), fact_value(o, "operating income")]},
                 trajectory={
                     "expected_tools": ["financials", "calculator"],
@@ -189,7 +189,7 @@ def derived_q4(data: AgentData) -> list[dict]:
                 ytd = nine.get(f"{year}Q3")
                 if not ytd or int(year) < TRAIN_FROM[0]:
                     continue
-                q4 = round((f.value - ytd.value) / 1e6, 1)
+                q4 = round((f.value - ytd.value) / 1e6, 2)
                 period = f"{year}Q4"
                 tasks.append(task(
                     id=f"gen-q4-{ticker}-{metric}-{period}".lower(),
@@ -198,7 +198,7 @@ def derived_q4(data: AgentData) -> list[dict]:
                     as_of=data.as_of,
                     companies=[ticker],
                     question=f"What was {data.short_name(ticker)}'s {FINANCIAL_LABELS[metric]} in Q4 {year}?",
-                    answer={"type": "number", "tolerance": 0.005, "values": [value(q4, "USD millions", ticker, "Q4 = FY - 9M", period)]},
+                    answer={"type": "number", "values": [value(q4, "USD millions", ticker, "Q4 = FY - 9M", period)]},
                     trajectory=financial_trajectory(ticker, metric, [period]),
                     evidence={"fact_ids": [f.fact_id, ytd.fact_id]},
                     tags=["requires_derivation"],
@@ -374,7 +374,7 @@ def kpi_margins(data: AgentData) -> list[dict]:
             as_of=data.as_of,
             companies=[k.ticker],
             question=f"What was {data.short_name(k.ticker)}'s adjusted EBITDA margin on revenue in {period_text(k.period)}?",
-            answer={"type": "number_set", "tolerance": 0.01, "values": [
+            answer={"type": "number_set", "values": [
                 value(margin, "percent", k.ticker, "adj. EBITDA margin"),
                 value(k.value, k.unit, k.ticker, "adj. EBITDA"), value(revenue.value, revenue.unit, k.ticker, "revenue")]},
             trajectory={
