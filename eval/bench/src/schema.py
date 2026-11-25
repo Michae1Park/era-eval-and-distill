@@ -12,6 +12,8 @@ TASK_FIELDS = {
     "category": None,
     "kind": None,
     "split": None,
+    "areas": [],
+    "primary_area": None,
     "tags": [],
     "as_of": None,
     "companies": [],

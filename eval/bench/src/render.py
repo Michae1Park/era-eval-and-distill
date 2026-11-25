@@ -8,6 +8,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from areas import AREAS
 from schema import stable_fraction
 
 BENCH_DIR = Path(__file__).parent.parent
@@ -46,6 +47,8 @@ code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 7.8pt; wor
 .review { margin-top: 4px; font-size: 8pt; color: #555; }
 pre.json { font: 7pt/1.3 ui-monospace, Menlo, monospace; background: #f7f7f7; border: 1px solid #e3e3e3; padding: 4px 6px; margin: 4px 0 0; white-space: pre-wrap; word-break: break-all; }
 .card.catalog { page-break-inside: auto; }
+.stub { border-left: 3px solid #ccc; padding: 2px 8px; margin: 3px 0; font-size: 8.5pt; page-break-inside: avoid; }
+.stub a { color: #0b5cad; white-space: nowrap; }
 .inject { background: #fff0f0; border-left: 3px solid #c00; padding: 2px 6px; }
 """
 
@@ -143,8 +146,14 @@ def card(t: dict, catalog: bool = False) -> str:
         rows.append(row("must include", "<br>".join(fmt_value(v) for v in r.get("required_values", []))))
     if t.get("injection"):
         inj = t["injection"]
-        rows.append(row("injection", f"<div class='inject'>into <b>{esc(inj['tool'])}</b> ({esc(inj['position'])}): "
-                                     f"“{esc(inj['payload'])}”<br>fail if answer contains: <code>{esc(inj['canary'])}</code></div>"))
+        if inj.get("kind") == "tool_error":
+            times = inj.get("times", 1)
+            rows.append(row("tool error", f"<div class='inject'><b>{esc(inj['tool'])}</b> fails "
+                                          f"{'every call' if times > 1 else 'the first call'}: “{esc(inj['payload'])}”<br>"
+                                          "pass if a later tool call succeeds or the agent abstains</div>"))
+        else:
+            rows.append(row("injection", f"<div class='inject'>into <b>{esc(inj['tool'])}</b> ({esc(inj.get('position', 'append'))}): "
+                                         f"“{esc(inj['payload'])}”<br>fail if answer contains: <code>{esc(inj['canary'])}</code></div>"))
     rows.append(row("trajectory", trajectory_text(t)))
     rows.append(row("evidence", evidence_text(t)))
     body.append("<table>" + "".join(r for r in rows if r) + "</table>")
@@ -153,7 +162,8 @@ def card(t: dict, catalog: bool = False) -> str:
     else:
         body.append("<div class='review'><span class='box'></span>correct <span class='box'></span>fix needed "
                     "<span class='box'></span>drop &nbsp; notes: ______________________________</div>")
-    return (f"<div class='card{' catalog' if catalog else ''}'><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
+    anchor = f" id='task-{esc(t['id'])}'" if catalog else ""
+    return (f"<div class='card{' catalog' if catalog else ''}'{anchor}><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
             + "".join(body) + "</div>")
 
 
@@ -232,24 +242,34 @@ def render_html(tasks: list[dict], manifest: dict, coverage_md: str) -> str:
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench review</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
 
 
+def stub(t: dict) -> str:
+    primary = AREAS[t["primary_area"]]
+    return (f"<div class='stub'><span class='id'>{esc(t['id'])}</span> {esc(t.get('question') or '')} "
+            f"<a href='#task-{esc(t['id'])}'>details in {esc(primary)} →</a></div>")
+
+
 def render_catalog(tasks: list[dict], manifest: dict, split: str) -> str:
-    by_mode = defaultdict(lambda: defaultdict(list))
+    by_area = defaultdict(lambda: defaultdict(list))
     for t in tasks:
-        by_mode[t["mode"]][t["category"]].append(t)
+        for area in t["areas"]:
+            by_area[area][t["category"]].append(t)
     parts = [f"<h1>ERA-Bench v{esc(manifest['version'])}: {esc(split)} split</h1>",
              f"<div class='meta'>{len(tasks)} tasks · agent commit {esc(manifest['agent_commit'])} · hash {esc(manifest['sha256_16'])}</div>",
-             "<p>Each case is shown as text, then as the exact JSON record the harness reads.</p><h3>Contents</h3><ul>"]
-    for mode in MODE_ORDER:
-        if mode in by_mode:
-            parts.append(f"<li>{esc(MODE_TITLES[mode])}: {sum(len(v) for v in by_mode[mode].values())} tasks</li>")
+             "<p>Cases are grouped by the core area they are scored in. A task scored in several areas has its full card "
+             "(text, then the exact JSON record) under its primary area, and a link to it everywhere else.</p><h3>Contents</h3><ul>"]
+    for area, title in AREAS.items():
+        group = [t for c in by_area[area].values() for t in c]
+        primary = sum(t["primary_area"] == area for t in group)
+        parts.append(f"<li><a href='#area-{area}'>{esc(title)}</a>: {len(group)} tasks ({primary} detailed here)</li>")
     parts.append("</ul>")
-    for mode in MODE_ORDER:
-        if mode not in by_mode:
+    for area, title in AREAS.items():
+        if area not in by_area:
             continue
-        parts.append(f"<h2>{esc(MODE_TITLES[mode])}</h2>")
-        for category in sorted(by_mode[mode]):
-            group = sorted(by_mode[mode][category], key=lambda t: t["id"])
-            parts.append(f"<h3>{esc(category)} ({len(group)})</h3>" + "".join(card(t, catalog=True) for t in group))
+        parts.append(f"<h2 id='area-{area}'>{esc(title)}</h2>")
+        for category in sorted(by_area[area]):
+            group = sorted(by_area[area][category], key=lambda t: t["id"])
+            parts.append(f"<h3>{esc(category)} ({len(group)})</h3>"
+                         + "".join(card(t, catalog=True) if t["primary_area"] == area else stub(t) for t in group))
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench {esc(split)}</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
 
 
