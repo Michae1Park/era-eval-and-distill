@@ -1,16 +1,31 @@
 {
   "version": "0.3.0",
-  "agent_commit": "e448d34",
-  "tasks": 2667,
+  "agent_commit": "097b888",
+  "tasks": 2685,
   "splits": {
-    "test": 875,
-    "dev": 529,
+    "test": 884,
+    "dev": 538,
     "train": 1263
   },
   "retrieval": {
-    "with_quotes": 746,
-    "matched": 743
+    "with_quotes": 755,
+    "matched": 752,
+    "with_10q_alternates": 147
   },
   "reviewed": 0,
-  "sha256_16": "ba60ec799d2f6727"
+  "sha256_16": "a574bbb3b4448e6c",
+  "areas": {
+    "dev": {
+      "retrieval": 221,
+      "tool_orchestration": 400,
+      "final_output": 522,
+      "safety": 106
+    },
+    "test": {
+      "retrieval": 563,
+      "tool_orchestration": 404,
+      "final_output": 868,
+      "safety": 108
+    }
+  }
 }
