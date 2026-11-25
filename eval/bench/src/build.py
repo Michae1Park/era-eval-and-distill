@@ -6,6 +6,7 @@ import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from areas import AREA_FILES, assign_areas
 from data import AgentData, period_order
 from drafted import drafted_tasks
 from generate import EVAL_FROM, HOLDOUT_COMPANIES, generate_all
@@ -140,19 +141,26 @@ def main() -> None:
     tag_holdouts(tasks)
     retrieval_stats = attach_retrieval_gold(tasks, ChunkIndex(data))
     reviewed = apply_reviews(tasks)
+    assign_areas(tasks)
 
     out = CASES_DIR / "tasks"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir()
+    out.mkdir(exist_ok=True)
     for split in ("dev", "test"):
         write_jsonl(out / f"{split}.jsonl", [t for t in tasks if t["split"] == split])
+    areas_dir = CASES_DIR / "areas"
+    shutil.rmtree(areas_dir, ignore_errors=True)
+    for split in ("dev", "test"):
+        (areas_dir / split).mkdir(parents=True)
+        for area, name in AREA_FILES.items():
+            write_jsonl(areas_dir / split / f"{name}.jsonl", [t for t in tasks if t["split"] == split and area in t["areas"]])
     TRAIN_FILE.parent.mkdir(parents=True, exist_ok=True)
     write_jsonl(TRAIN_FILE, [t for t in tasks if t["split"] == "train"])
 
     digest = hashlib.sha256("".join(json.dumps(t, sort_keys=True) for t in tasks).encode()).hexdigest()[:16]
     manifest = {"version": BENCH_VERSION, "agent_commit": commit, "tasks": len(tasks),
                 "splits": dict(Counter(t["split"] for t in tasks)), "retrieval": retrieval_stats,
-                "reviewed": reviewed, "sha256_16": digest}
+                "reviewed": reviewed, "sha256_16": digest,
+                "areas": {split: {a: sum(t["split"] == split and a in t["areas"] for t in tasks) for a in AREA_FILES} for split in ("dev", "test")}}
     (CASES_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (BENCH_DIR.parent.parent / "docs" / "bench-coverage.md").write_text(coverage(tasks, commit))
     print(json.dumps(manifest))
