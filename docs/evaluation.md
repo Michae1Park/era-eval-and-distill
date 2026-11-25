@@ -133,6 +133,10 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
 | As-of cutoff in search | No `search_filings` result is filed after the as-of date | **TODO** | **TODO** | — |
 
+**Naive baseline:** same quarter last year, scaled by the latest year-over-year growth:
+
+$$\text{naive}_{t} = x_{t-4} \cdot \frac{x_{\text{latest}}}{x_{\text{latest}-4}}, \quad x_{\text{latest}} = x_{t-1}$$
+
 
 ---
 
