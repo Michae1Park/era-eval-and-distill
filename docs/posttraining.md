@@ -1,6 +1,6 @@
 # Post-training
 
-Train a small model against the failures found in [`evaluation.md`](evaluation.md#b-diagnose-and-verify), then measure it with the same tests.
+Train a small model against the failures found in [`evaluation.md`](evaluation.md#a-diagnose-and-verify), then measure it with the same tests.
 
 - **Order:** cheapest training signal first, richest last.
 - **Check:** each stage vs. the previous one on dev.
@@ -26,7 +26,7 @@ Train a small model against the failures found in [`evaluation.md`](evaluation.m
 | Forecast misses | GRPO | Backtest error on quarters before 2025Q3 ([`backtest.py`](../eval/forecast/backtest.py)) | 3–4B | MdAPE ↓ |
 
 - **Between stages:** dev, with [`compare.py`](../eval/scoring/compare.py): paired Δ with bootstrap CI, McNemar p, fixed and broken tasks.
-- **Final model:** test ([Verify](evaluation.md#b-diagnose-and-verify)).
+- **Final model:** test ([Verify](evaluation.md#a-diagnose-and-verify)).
 
 ## Status
 
