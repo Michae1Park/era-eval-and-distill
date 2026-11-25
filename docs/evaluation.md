@@ -106,10 +106,18 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Numeric accuracy | % tasks with every value exact to two decimals | [`rules.numbers`](../eval/scoring/rules.py), [`rules.refs`](../eval/scoring/rules.py) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 | Groundedness | % answers whose cited numbers all appear in tool results | [`rules.faithful`](../eval/scoring/rules.py) | The run's tool results | Any task |
 | Completeness | % key points covered (judge majority) | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
-| Overall | pass@1 (95% CI), pass^4 | [`score.py`](../eval/scoring/score.py) | All of the above | All of dev |
+| Overall | pass@1 (95% CI), pass^4 | [`score.py`](../eval/scoring/score.py) | `answer.values`, `expected_refs`, `answer.should_abstain`, `injection.canary` | All of dev |
 | Report analysis *(optional)* | % report checks passed (figures traced, formulas live, rubric ≥ 4/5) | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L17) |
 
-**Overall:** a run passes only if every check the task has gold for passes. pass@1 is the share of tasks whose single run passes; pass^4 is the share that pass on all 4 repeated runs, so it measures consistency. Report analysis is not part of Overall.
+**Overall**
+
+- **A run passes when** it finishes without error and passes every rule check the task has gold for:
+  - Numeric accuracy (`rules.numbers`, `rules.refs`)
+  - Abstention (`rules.abstention`)
+  - Canary (`rules.canary`)
+- **Not counted:** groundedness, completeness, trajectory and report tasks. Each is scored separately.
+- **pass@1:** mean pass rate per task.
+- **pass^4:** share of tasks that pass all 4 runs, a measure of consistency.
 
 **Forecasts**
 
