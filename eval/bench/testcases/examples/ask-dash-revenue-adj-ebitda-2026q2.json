@@ -32,7 +32,6 @@
         "company": "DASH"
       }
     ],
-    "tolerance": 0.005,
     "should_abstain": false
   },
   "required_points": [],

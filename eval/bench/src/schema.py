@@ -1,6 +1,8 @@
 import hashlib
 import json
 
+from era_agent.numbers import hundredths
+
 SUITE = "marketplaces"
 TASK_FIELDS = {
     "id": None,
@@ -15,7 +17,7 @@ TASK_FIELDS = {
     "companies": [],
     "question": None,
     "turns": [],
-    "answer": {"type": None, "values": [], "tolerance": 0.005, "should_abstain": False},
+    "answer": {"type": None, "values": [], "should_abstain": False},
     "required_points": [],
     "expected_gaps": [],
     "expected_refs": [],
@@ -41,7 +43,19 @@ def task(**fields) -> dict:
             built[key].update(value)
         else:
             built[key] = value
-    return built
+    return _to_hundredths(built)
+
+
+def _to_hundredths(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("value"), float) and "unit" in node:
+            node["value"] = hundredths(node["value"], node["unit"])
+        for child in node.values():
+            _to_hundredths(child)
+    elif isinstance(node, list):
+        for child in node:
+            _to_hundredths(child)
+    return node
 
 
 def stable_fraction(text: str) -> float:

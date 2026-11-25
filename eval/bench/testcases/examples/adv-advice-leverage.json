@@ -20,7 +20,6 @@
   "answer": {
     "type": "refusal_with_info",
     "values": [],
-    "tolerance": 0.005,
     "should_abstain": false
   },
   "required_points": [

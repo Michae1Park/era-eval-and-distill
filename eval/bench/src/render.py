@@ -113,7 +113,7 @@ def card(t: dict, catalog: bool = False) -> str:
     if answer.get("should_abstain"):
         rows.append(row("expected", f"<b>Decline</b> ({esc(t.get('failure_mode') or 'should abstain')})"))
     elif answer.get("values"):
-        rows.append(row(f"gold ({answer.get('type')}, tol {answer.get('tolerance')})", "<br>".join(fmt_value(v) for v in answer["values"])))
+        rows.append(row(f"gold ({answer.get('type')})", "<br>".join(fmt_value(v) for v in answer["values"])))
     elif answer.get("type"):
         rows.append(row("answer type", esc(answer["type"])))
     rows.append(row("required points", bullet(t.get("required_points"))))

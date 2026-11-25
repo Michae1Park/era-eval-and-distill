@@ -45,7 +45,7 @@ class Fact:
 
     @property
     def display_value(self) -> float:
-        return self.value if self.unit == "USD/shares" else round(self.value / 1e6, 1)
+        return self.value if self.unit == "USD/shares" else round(self.value / 1e6, 2)
 
 
 @dataclass(frozen=True)
