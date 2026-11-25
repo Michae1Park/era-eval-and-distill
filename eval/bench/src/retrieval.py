@@ -49,10 +49,11 @@ class ChunkIndex:
 
 
 def attach_retrieval_gold(tasks: list[dict], index: ChunkIndex) -> dict:
-    stats = {"with_quotes": 0, "matched": 0}
+    stats = {"with_quotes": 0, "matched": 0, "with_10q_alternates": 0}
     for t in tasks:
         evidence = t["evidence"]
         children = list(evidence["chunk_ids"])
+        alternates = []
         quotes = [g for g in evidence["gold"] if g.get("evidence")]
         if quotes:
             stats["with_quotes"] += 1
@@ -63,10 +64,14 @@ def attach_retrieval_gold(tasks: list[dict], index: ChunkIndex) -> dict:
                 continue
             form = g.get("form") or ("10-K" if period.startswith("FY") else "ER")
             children += [cid for cid, _ in index.match(ticker, form, period, g["evidence"])]
+            if form == "ER" and not period.startswith("FY"):
+                alternates += [cid for cid, _ in index.match(ticker, "10-Q", period, g["evidence"])]
         children = list(dict.fromkeys(children))
         parents = list(dict.fromkeys(p for p in (index.parent_of(c) for c in children) if p))
         evidence["chunk_ids"] = children
         evidence["parent_chunk_ids"] = parents
+        evidence["acceptable"] = list(dict.fromkeys(c for c in alternates if c not in children))
+        stats["with_10q_alternates"] += bool(evidence["acceptable"])
         if quotes and children:
             stats["matched"] += 1
         if children and t["mode"] != "extraction" and "retrieval" not in t["layers"]:

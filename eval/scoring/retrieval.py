@@ -23,9 +23,14 @@ def gold_of(task: dict) -> set[str]:
     return {parent(i) for i in ids}
 
 
-def metrics(retrieved: list[str], gold: set[str]) -> dict:
+def acceptable_of(task: dict) -> set[str]:
+    return {parent(i) for i in task["evidence"].get("acceptable") or []}
+
+
+def metrics(retrieved: list[str], gold: set[str], acceptable: set[str] = frozenset()) -> dict:
     out = {f"recall@{k}": len(gold & set(retrieved[:k])) / len(gold) for k in KS}
     out |= {f"hit@{k}": float(bool(gold & set(retrieved[:k]))) for k in KS}
+    out |= {f"hit_any_form@{k}": float(bool((gold | acceptable) & set(retrieved[:k]))) for k in KS}
     rank = next((i for i, cid in enumerate(retrieved, 1) if cid in gold), None)
     out["mrr"] = 1 / rank if rank else 0.0
     k = max(KS)
@@ -75,7 +80,7 @@ def main() -> None:
                                                   tickers=task["companies"] or None)
         retrieved = [c.id for c in result.chunks]
         rows.append({"task_id": task["id"], "mode": task["mode"], "category": task["category"],
-                     "gold": sorted(gold_of(task)), "retrieved": retrieved} | metrics(retrieved, gold_of(task)))
+                     "gold": sorted(gold_of(task)), "retrieved": retrieved} | metrics(retrieved, gold_of(task), acceptable_of(task)))
         if i % 25 == 0:
             print(f"{i}/{len(tasks)}", flush=True)
     out = RESULTS / args.label / args.split
@@ -83,7 +88,7 @@ def main() -> None:
     with (out / "retrieval.jsonl").open("w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
-    names = [f"hit@{k}" for k in KS] + [f"recall@{k}" for k in KS] + ["mrr", f"ndcg@{max(KS)}"]
+    names = [f"hit@{k}" for k in KS] + [f"hit_any_form@{k}" for k in KS] + [f"recall@{k}" for k in KS] + ["mrr", f"ndcg@{max(KS)}"]
     summary = {"queries": len(rows), "settings": settings,
                "overall": {n: {"mean": round(sum(r[n] for r in rows) / len(rows), 3), "ci95": ci([r[n] for r in rows])} for n in names},
                "by_mode": {m: {n: round(sum(r[n] for r in rows if r["mode"] == m) / sum(r["mode"] == m for r in rows), 3) for n in names}
