@@ -26,19 +26,21 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 
 | Cases | What | Size | PDF (text + JSON) |
 |---|---|---|---|
-| [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 529 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
+| [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 538 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/dev-subset.txt`](../eval/bench/testcases/tasks/dev-subset.txt) | Stratified dev ids for model swaps and knobs | 158 | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
-| [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 875 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
+| [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 884 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
+| [`areas/dev/`](../eval/bench/testcases/areas/dev/) | Dev tasks per core area: `1-retrieval`, `2-tool-orchestration`, `3-final-output`, `4-safety`. A task is in every area it is scored in | 221 / 400 / 522 / 106 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf), grouped by area; full card under `primary_area`, links elsewhere |
 | [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources:<br>• Adversarial<br>• Investigate<br>• Multi-turn<br>• Filing text<br>• Report<br>• Tool errors | 6 files | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) and [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
 
 **Which areas a task is scored in:** only those it has gold for.
 
 | Dev tasks with gold for | Count |
 |---|---|
-| Retrieval | 216 |
-| Tool orchestration | 395 |
-| Final output | 520 |
-| All three | 135 |
+| Retrieval | 221 |
+| Tool orchestration | 400 |
+| Final output | 522 |
+| Safety | 106 |
+| All three of retrieval, tool, output | 140 |
 
 **Example with all three:** [`ask-dash-revenue-adj-ebitda-2026q2`](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json), *"What was DoorDash's revenue and adjusted EBITDA in Q2 2026?"*
 
