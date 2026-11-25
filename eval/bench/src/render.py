@@ -49,6 +49,16 @@ pre.json { font: 7pt/1.3 ui-monospace, Menlo, monospace; background: #f7f7f7; bo
 .card.catalog { page-break-inside: auto; }
 .stub { border-left: 3px solid #ccc; padding: 2px 8px; margin: 3px 0; font-size: 8.5pt; page-break-inside: avoid; }
 .stub a { color: #0b5cad; white-space: nowrap; }
+h2.contents { page-break-before: auto; }
+ul.toc { list-style: none; padding: 0; margin: 4px 0; }
+ul.toc li a { display: flex; align-items: baseline; gap: 6px; color: inherit; text-decoration: none; padding: 1px 0; }
+ul.toc li.area { margin-top: 8px; font-size: 10.5pt; }
+ul.toc li.category { padding-left: 16px; }
+ul.toc .note { color: #666; font-size: 8pt; }
+ul.toc .dots { flex: 1; border-bottom: 1px dotted #999; }
+ul.toc .page { min-width: 24px; text-align: right; color: #0b5cad; }
+@page { @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; color: #666; } }
+a.top { font-size: 7.5pt; font-weight: normal; color: #0b5cad; float: right; }
 .inject { background: #fff0f0; border-left: 3px solid #c00; padding: 2px 6px; }
 """
 
@@ -242,13 +252,23 @@ def render_html(tasks: list[dict], manifest: dict, coverage_md: str) -> str:
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench review</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
 
 
-def stub(t: dict) -> str:
+def page_ref(pages: dict, anchor: str) -> str:
+    return str(pages.get(anchor, "")) if pages else ""
+
+
+def stub(t: dict, pages: dict) -> str:
     primary = AREAS[t["primary_area"]]
+    page = page_ref(pages, f"task-{t['id']}")
     return (f"<div class='stub'><span class='id'>{esc(t['id'])}</span> {esc(t.get('question') or '')} "
-            f"<a href='#task-{esc(t['id'])}'>details in {esc(primary)} →</a></div>")
+            f"<a href='#task-{esc(t['id'])}'>details in {esc(primary)}{f', p. {page}' if page else ''} →</a></div>")
 
 
-def render_catalog(tasks: list[dict], manifest: dict, split: str) -> str:
+def toc_line(anchor: str, label: str, note: str, pages: dict, cls: str = "") -> str:
+    return (f"<li class='{cls}'><a href='#{esc(anchor)}'><span class='label'>{label}</span>"
+            f"<span class='note'>{note}</span><span class='dots'></span><span class='page'>{page_ref(pages, anchor)}</span></a></li>")
+
+
+def render_catalog(tasks: list[dict], manifest: dict, split: str, pages: dict | None = None) -> str:
     by_area = defaultdict(lambda: defaultdict(list))
     for t in tasks:
         for area in t["areas"]:
@@ -256,21 +276,46 @@ def render_catalog(tasks: list[dict], manifest: dict, split: str) -> str:
     parts = [f"<h1>ERA-Bench v{esc(manifest['version'])}: {esc(split)} split</h1>",
              f"<div class='meta'>{len(tasks)} tasks · agent commit {esc(manifest['agent_commit'])} · hash {esc(manifest['sha256_16'])}</div>",
              "<p>Cases are grouped by the core area they are scored in. A task scored in several areas has its full card "
-             "(text, then the exact JSON record) under its primary area, and a link to it everywhere else.</p><h3>Contents</h3><ul>"]
+             "(text, then the exact JSON record) under its primary area, and a link to it everywhere else. "
+             "Every heading links back here.</p><h2 id='contents' class='contents'>Contents</h2><ul class='toc'>"]
     for area, title in AREAS.items():
         group = [t for c in by_area[area].values() for t in c]
         primary = sum(t["primary_area"] == area for t in group)
-        parts.append(f"<li><a href='#area-{area}'>{esc(title)}</a>: {len(group)} tasks ({primary} detailed here)</li>")
+        parts.append(toc_line(f"area-{area}", f"<b>{esc(title)}</b>", f"{len(group)} tasks, {primary} detailed", pages, "area"))
+        for category in sorted(by_area[area]):
+            cases = by_area[area][category]
+            detailed = sum(t["primary_area"] == area for t in cases)
+            parts.append(toc_line(f"{area}-{category}", esc(category), f"{len(cases)} tasks, {detailed} detailed", pages, "category"))
     parts.append("</ul>")
     for area, title in AREAS.items():
         if area not in by_area:
             continue
-        parts.append(f"<h2 id='area-{area}'>{esc(title)}</h2>")
+        parts.append(f"<h2 id='area-{area}'>{esc(title)} <a class='top' href='#contents'>↑ contents</a></h2>")
         for category in sorted(by_area[area]):
             group = sorted(by_area[area][category], key=lambda t: t["id"])
-            parts.append(f"<h3>{esc(category)} ({len(group)})</h3>"
-                         + "".join(card(t, catalog=True) if t["primary_area"] == area else stub(t) for t in group))
+            parts.append(f"<h3 id='{area}-{esc(category)}'>{esc(category)} ({len(group)}) <a class='top' href='#contents'>↑ contents</a></h3>"
+                         + "".join(card(t, catalog=True) if t["primary_area"] == area else stub(t, pages) for t in group))
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench {esc(split)}</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
+
+
+def destination_pages(pdf: Path) -> dict:
+    listing = subprocess.run(["pdfinfo", "-dests", str(pdf)], check=True, capture_output=True, text=True).stdout
+    pages = {}
+    for line in listing.splitlines()[1:]:
+        match = re.match(r'\s*(\d+)\s+\[.*\]\s+"(.+)"$', line)
+        if match:
+            pages[match.group(2)] = int(match.group(1))
+    return pages
+
+
+def print_catalog(tasks: list[dict], manifest: dict, split: str, out: Path, chrome: str) -> None:
+    pages = None
+    for _ in range(3):
+        print_pdf(render_catalog(tasks, manifest, split, pages), out, chrome)
+        found = destination_pages(out)
+        if found == pages:
+            return
+        pages = found
 
 
 def print_pdf(document: str, out: Path, chrome: str) -> None:
@@ -278,7 +323,7 @@ def print_pdf(document: str, out: Path, chrome: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "page.html"
         page.write_text(document)
-        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--generate-pdf-document-outline",
                         f"--print-to-pdf={out.resolve()}", page.as_uri()], check=True, capture_output=True)
     print(out)
 
@@ -309,7 +354,7 @@ def main() -> None:
         manifest = json.loads((CASES_DIR / "manifest.json").read_text())
         for split in ("dev", "test"):
             tasks = [json.loads(l) for l in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if l.strip()]
-            print_pdf(render_catalog(tasks, manifest, split), CASES_DIR / "pdf" / f"{split}.pdf", args.chrome)
+            print_catalog(tasks, manifest, split, CASES_DIR / "pdf" / f"{split}.pdf", args.chrome)
         return
 
     paths = [CASES_DIR / "tasks" / "dev.jsonl", CASES_DIR / "tasks" / "test.jsonl", TRAIN_FILE]
