@@ -128,8 +128,8 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Reported as | Test | Gold | Example |
 |---|---|---|---|---|
-| Math-only forecast vs. naive | Median % error (MdAPE); % of quarters beating naive; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](../results/forecast/defaults/forecasts.csv?plain=1#L45) |
-| EPS vs. consensus | Median % error (MdAPE); % of quarters closer than consensus; hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](../results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
+| Math-only forecast vs. naive | Median % error (MdAPE); % of quarters beating naive; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/forecasts.csv?plain=1#L45) |
+| EPS vs. consensus | Median % error (MdAPE); % of quarters closer than consensus; hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
 | LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
 | As-of cutoff in search | No `search_filings` result is filed after the as-of date | **TODO** | **TODO** | — |
 
