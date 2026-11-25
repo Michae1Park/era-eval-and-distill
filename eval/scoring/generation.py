@@ -70,7 +70,7 @@ def main() -> None:
             answer = json.loads(match.group(0)) if match else {"answer": text}
         except json.JSONDecodeError:
             answer = {"answer": text}
-        ok = numbers(task["answer"]["values"], answer, task["answer"].get("tolerance") or 0.005)
+        ok = numbers(task["answer"]["values"], answer)
         return {"task_id": task["id"], "mode": task["mode"], "category": task["category"], "answer": answer, "pass": ok}
 
     with ThreadPoolExecutor(args.workers) as pool:

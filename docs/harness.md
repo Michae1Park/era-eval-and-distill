@@ -68,6 +68,6 @@ uv run python eval/forecast/score.py --label defaults
 | Errors | `agent_error`, `timeout` count against the agent; `harness_error`, `infra_error` are rerun on resume and never scored |
 | Traces | One JSON trace per run (turns, tool calls, args, results, tokens, timing, agent commit, bench hash); registry in `results/runs.jsonl` |
 | Injection | Tools are wrapped to plant the payload |
-| Rule checks | Numbers within tolerance, model-cell refs, abstention, canaries, cited-number faithfulness, required, ordered and forbidden tools, repeats, tool errors, budget |
+| Rule checks | Numbers exact to two decimals, model-cell refs, abstention, canaries, cited-number faithfulness, required, ordered and forbidden tools, repeats, tool errors, budget |
 | Stats | pass@1 with 95% CI (Wilson for k=1, task bootstrap for k>1); pass^k by mode, category, held-out company |
 | Compare | Paired delta with bootstrap CI, McNemar exact test, fixed and broken task lists |
