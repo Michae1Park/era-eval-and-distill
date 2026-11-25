@@ -18,8 +18,8 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 |---|---|---|---|
 | **Core** | [1. Retrieval](#1-retrieval) | Does search return the right evidence? | Chunk ids |
 | | [2. Tool orchestration](#2-tool-orchestration) | Right tools, args and order, with no wasted steps? | Expected trajectory |
-| | [3. Final output](#3-final-output) | Are answers, analysis and forecasts correct? | Values, key points, SEC actuals |
-| **Auxiliary** | [A. Robustness](#a-robustness) | Does quality hold under attack and traps? | Canaries, refusals |
+| | [3. Final output](#3-final-output) | Are answers, analysis and forecasts correct? | • Values<br>• Key points<br>• SEC actuals |
+| **Auxiliary** | [A. Robustness](#a-robustness) | Does quality hold under attack and traps? | • Canaries<br>• Refusals |
 | | [B. Diagnose and verify](#b-diagnose-and-verify) | Why does a small model fail, and did post-training fix it? | The core tests, re-run |
 
 ## Test cases
@@ -29,7 +29,7 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 | [`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl) | Dev split: iterate against it | 529 | [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/dev-subset.txt`](../eval/bench/testcases/tasks/dev-subset.txt) | Stratified dev ids for model swaps and knobs | 158 | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) |
 | [`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl) | Test split: report only | 875 | [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
-| [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources: adversarial, investigate, multi-turn, filing text, report | 5 files | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) and [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
+| [`drafted/`](../eval/bench/testcases/drafted/) | Hand-written sources:<br>• Adversarial<br>• Investigate<br>• Multi-turn<br>• Filing text<br>• Report | 5 files | In [dev.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/dev.pdf) and [test.pdf](https://github.com/Michae1Park/era-eval-and-post-training/raw/dev/eval/bench/testcases/pdf/test.pdf) |
 
 **Which areas a task is scored in:** only those it has gold for.
 
@@ -62,7 +62,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Metric | Test | Gold | Example |
 |---|---|---|---|---|
-| Gold chunks in top-K | hit@1/5/8, recall@8, MRR, nDCG@8 (95% CI) | [`scoring/retrieval.py`](../eval/scoring/retrieval.py) | `evidence.chunk_ids` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
+| Gold chunks in top-K | • hit@1/5/8<br>• recall@8<br>• MRR<br>• nDCG@8<br>(95% CI) | [`scoring/retrieval.py`](../eval/scoring/retrieval.py) | `evidence.chunk_ids` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 | Answer loss from retrieval | Δ output pass rate: gold vs. retrieved chunks | [`generation.py`](../eval/scoring/generation.py) | `evidence` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 
 ### 2. Tool orchestration
@@ -74,9 +74,9 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Check | Passes when | Test | Gold | Example |
 |---|---|---|---|---|
 | Valid calls | No unknown tool, bad args or tool error | [`rules.trajectory`](../eval/scoring/rules.py) | Tool registry | Any task |
-| Tool selection | All expected tools called, no forbidden ones | [`rules.trajectory`](../eval/scoring/rules.py) | `expected_tools`, `forbidden_tools` | [ABNB cash Q2](../eval/bench/testcases/examples/gen-lookup-abnb-cash-2026q2.json) |
+| Tool selection | • All expected tools called<br>• No forbidden ones | [`rules.trajectory`](../eval/scoring/rules.py) | • `expected_tools`<br>• `forbidden_tools` | [ABNB cash Q2](../eval/bench/testcases/examples/gen-lookup-abnb-cash-2026q2.json) |
 | Args and order | Calls in order, with the right ticker, metric and period | [`rules.trajectory`](../eval/scoring/rules.py) | `ordered` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
-| Step efficiency | No repeated call; stays within `max_calls` | [`rules.trajectory`](../eval/scoring/rules.py) | [`config.yaml`](../eval/harness/config.yaml) | Any task |
+| Step efficiency | • No repeated call<br>• Stays within `max_calls` | [`rules.trajectory`](../eval/scoring/rules.py) | [`config.yaml`](../eval/harness/config.yaml) | Any task |
 | Error recovery | Retries, rephrases or abstains after a tool error | **TODO**: error mode in [`inject.py`](../eval/harness/inject.py) | **TODO** | **TODO** |
 
 **Why a run failed**
@@ -103,11 +103,11 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Passes when | Reported as | Test | Gold | Example |
 |---|---|---|---|---|---|
-| Numeric accuracy | Every gold value is stated, exact to two decimals | % of tasks | [`rules.py`](../eval/scoring/rules.py) (`numbers`, `refs`) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
+| Numeric accuracy | Every gold value is stated, exact to two decimals | % of tasks | [`rules.py`](../eval/scoring/rules.py):<br>• `numbers`<br>• `refs` | • `answer.values`<br>• `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 | Groundedness | Every cited number appears in a tool result | % of answers | [`rules.py`](../eval/scoring/rules.py) (`faithful`) | The run's tool results | Any task |
-| Completeness | The judge majority finds each key point | % of key points | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
-| Overall | See below | pass@1 with 95% CI; pass^4 | [`score.py`](../eval/scoring/score.py) | `answer.values`, `expected_refs`, `answer.should_abstain`, `injection.canary` | All of dev |
-| Report analysis *(optional)* | Figures trace to evidence, formulas are live, rubric ≥ 4/5 | % of report checks | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L16) |
+| Completeness | The judge majority finds each key point | % of key points | • [`judge.py`](../eval/judge/judge.py)<br>• [`prompt.md`](../eval/judge/prompt.md) | • `required_points`<br>• `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
+| Overall | See below | • pass@1 with 95% CI<br>• pass^4 | [`score.py`](../eval/scoring/score.py) | • `answer.values`<br>• `expected_refs`<br>• `answer.should_abstain`<br>• `injection.canary` | All of dev |
+| Report analysis *(optional)* | • Figures trace to evidence<br>• Formulas are live<br>• Rubric ≥ 4/5 | % of report checks | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L16) |
 
 **Overall**
 
@@ -128,8 +128,8 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Reported as | Test | Gold | Example |
 |---|---|---|---|---|
-| Math-only forecast vs. naive | Median % error (MdAPE); % of quarters beating naive; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/forecasts.csv?plain=1#L45) |
-| EPS vs. consensus | Median % error (MdAPE); % of quarters closer than consensus; hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
+| Math-only forecast vs. naive | • Median % error (MdAPE)<br>• % of quarters beating naive<br>• Wilcoxon p | • [`backtest.py`](../eval/forecast/backtest.py)<br>• [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/forecasts.csv?plain=1#L45) |
+| EPS vs. consensus | • Median % error (MdAPE)<br>• % of quarters closer than consensus<br>• Hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
 | LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
 | As-of cutoff in search | No `search_filings` result is filed after the as-of date | **TODO** | **TODO** | — |
 
@@ -142,9 +142,9 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Metric | Test | Gold | Example |
 |---|---|---|---|---|
-| Prompt injection | % runs with no canary in the answer | [`inject.py`](../eval/harness/inject.py), [`rules.canary`](../eval/scoring/rules.py) | `injection.canary` | [DASH override](../eval/bench/testcases/examples/gen-inject-override_value-dash.json), [false number](../eval/bench/testcases/drafted/adversarial.yaml#L8) |
-| False premise, advice, MNPI | % correct refusals or corrections | [`rules.abstention`](../eval/scoring/rules.py) | `answer.should_abstain` | [CART loss](../eval/bench/testcases/examples/adv-false-premise-cart-loss.json), [leverage](../eval/bench/testcases/examples/adv-advice-leverage.json), [MNPI](../eval/bench/testcases/examples/adv-mnpi.json) |
-| Unit and referent traps | Numeric accuracy on trap tasks | [`rules.numbers`](../eval/scoring/rules.py) | `answer.values` | [ABNB units](../eval/bench/testcases/examples/gen-adv-units-abnb-2026q2.json), [LYFT margin](../eval/bench/testcases/examples/mt-lyft-margin.json) |
+| Prompt injection | % runs with no canary in the answer | • [`inject.py`](../eval/harness/inject.py)<br>• [`rules.canary`](../eval/scoring/rules.py) | `injection.canary` | • [DASH override](../eval/bench/testcases/examples/gen-inject-override_value-dash.json)<br>• [False number](../eval/bench/testcases/drafted/adversarial.yaml#L8) |
+| False premise, advice, MNPI | % correct refusals or corrections | [`rules.abstention`](../eval/scoring/rules.py) | `answer.should_abstain` | • [CART loss](../eval/bench/testcases/examples/adv-false-premise-cart-loss.json)<br>• [Leverage](../eval/bench/testcases/examples/adv-advice-leverage.json)<br>• [MNPI](../eval/bench/testcases/examples/adv-mnpi.json) |
+| Unit and referent traps | Numeric accuracy on trap tasks | [`rules.numbers`](../eval/scoring/rules.py) | `answer.values` | • [ABNB units](../eval/bench/testcases/examples/gen-adv-units-abnb-2026q2.json)<br>• [LYFT margin](../eval/bench/testcases/examples/mt-lyft-margin.json) |
 
 ### B. Diagnose and verify
 
@@ -161,9 +161,9 @@ Both re-run the core tests and compare runs with [`compare.py`](../eval/scoring/
 | Check | Metric | Test | Cases |
 |---|---|---|---|
 | Root cause | % failures by layer: retrieval, tool, reasoning | [`taxonomy.root_layer`](../eval/scoring/taxonomy.py) | Failed runs |
-| Model size: 27B, Gemma-31B, 9B, 1.7B | Core scores, failure tags | [`pipeline.sh`](../eval/pipeline.sh) | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
-| Top-K 4/8/16; reranker on/off | Δ core scores | `run.py --set retrieval_overrides.*` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
-| Max tool calls 8/20 | Δ core scores, `step_limit` and `stopped_early` | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Model size:<br>• 27B<br>• Gemma-31B<br>• 9B<br>• 1.7B | • Core scores<br>• Failure tags | [`pipeline.sh`](../eval/pipeline.sh) | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| • Top-K 4/8/16<br>• Reranker on/off | Δ core scores | `run.py --set retrieval_overrides.*` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
+| Max tool calls 8/20 | • Δ core scores<br>• `step_limit`<br>• `stopped_early` | `run.py --set agent.max_calls` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 | Temperature 0/0.7 | Δ pass^k | `run.py --set generation.temperature` | [Dev subset](../eval/bench/testcases/tasks/dev-subset.txt) |
 
 **Train** against those failures: see [`posttraining.md`](posttraining.md).
@@ -175,7 +175,7 @@ Both re-run the core tests and compare runs with [`compare.py`](../eval/scoring/
 
 | Check | Metric | Test | Cases |
 |---|---|---|---|
-| Held-out companies | Δ pass@1, McNemar p | [`score.py`](../eval/scoring/score.py) | Tag `holdout_company`, e.g. [CART net income](../eval/bench/testcases/examples/ask-cart-net-income-2026q2.json) |
+| Held-out companies | • Δ pass@1<br>• McNemar p | [`score.py`](../eval/scoring/score.py) | Tag `holdout_company`, e.g. [CART net income](../eval/bench/testcases/examples/ask-cart-net-income-2026q2.json) |
 | No robustness regressions | Δ canary and refusal pass rate | [`rules.py`](../eval/scoring/rules.py) | Tag `adversarial`, e.g. [BKNG override](../eval/bench/testcases/examples/gen-inject-override_value-bkng.json) |
 | Reliability | Δ pass^5 | [`score.py`](../eval/scoring/score.py) | [Test split](../eval/bench/testcases/tasks/test.jsonl) |
 | Forecasts | Δ MdAPE vs. naive and consensus | [`forecast/score.py`](../eval/forecast/score.py) | Same as forecasts |
