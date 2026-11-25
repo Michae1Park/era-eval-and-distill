@@ -46,7 +46,7 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 |---|---|---|
 | `evidence.chunk_ids` | 5 release chunks holding the two figures | Retrieval |
 | `trajectory` | Call `financials`, then `company_kpis` | Tool orchestration |
-| `answer.values` | Revenue $4,454M, adj. EBITDA $914M (±0.5%) | Final output |
+| `answer.values` | Revenue $4,454.00M, adj. EBITDA $914.00M (exact to two decimals) | Final output |
 
 - **Example cases** below link to [`examples/`](../eval/bench/testcases/examples/), one JSON file each.
 - **Generators** are in [`eval/bench/src/`](../eval/bench/src/); `render.py --catalog` rebuilds the PDFs.
@@ -103,7 +103,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 | Check | Metric | Test | Gold | Example |
 |---|---|---|---|---|
-| Numeric accuracy | % tasks with every value within 0.5% | [`rules.numbers`](../eval/scoring/rules.py), [`rules.refs`](../eval/scoring/rules.py) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
+| Numeric accuracy | % tasks with every value exact to two decimals | [`rules.numbers`](../eval/scoring/rules.py), [`rules.refs`](../eval/scoring/rules.py) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
 | Groundedness | % answers whose cited numbers all appear in tool results | [`rules.faithful`](../eval/scoring/rules.py) | The run's tool results | Any task |
 | Completeness | % key points covered (judge majority) | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
 | Overall | pass@1 (95% CI), pass^4 | [`score.py`](../eval/scoring/score.py) | All of the above | All of dev |

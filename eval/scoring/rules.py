@@ -11,22 +11,22 @@ def _claims(answer: dict | None) -> list[dict]:
     return [c for c in (answer or {}).get("claims") or [] if isinstance(c, dict)]
 
 
-def value_found(expected: dict, answer: dict | None, tolerance: float) -> bool:
+def value_found(expected: dict, answer: dict | None) -> bool:
     claims = [c for c in _claims(answer) if c.get("value") is not None]
     company = expected.get("company")
-    if any(matches(expected, c["value"], c.get("unit"), tolerance)
+    if any(matches(expected, c["value"], c.get("unit"))
            and (not company or not c.get("company") or _same_company(c["company"], company))
            for c in claims):
         return True
     text = (answer or {}).get("answer") or ""
-    return any(matches(expected, n.value, text_unit(n) or expected.get("unit"), tolerance)
+    return any(matches(expected, n.value, text_unit(n) or expected.get("unit"))
                for n in numbers_in(text))
 
 
-def numbers(values: list[dict], answer: dict | None, tolerance: float) -> bool | None:
+def numbers(values: list[dict], answer: dict | None) -> bool | None:
     if not values:
         return None
-    return all(value_found(v, answer, tolerance) for v in values)
+    return all(value_found(v, answer) for v in values)
 
 
 def refs(patterns: list[str], answer: dict | None) -> bool | None:
@@ -110,7 +110,6 @@ def trajectory(task: dict, record: dict) -> dict:
 
 def outcome(task: dict, record: dict) -> dict:
     answer = record.get("answer")
-    tolerance = task["answer"].get("tolerance") or 0.005
     mode = task["mode"]
     out = {}
     if mode == "multi_turn":
@@ -118,7 +117,7 @@ def outcome(task: dict, record: dict) -> dict:
         per_turn = []
         for gold in task["turns"]:
             got = (turns.get(gold["turn"]) or {}).get("answer")
-            checks = [numbers(gold.get("values") or [], got, tolerance), refs(gold.get("expected_refs") or [], got)]
+            checks = [numbers(gold.get("values") or [], got), refs(gold.get("expected_refs") or [], got)]
             per_turn.append(all(c for c in checks if c is not None) if any(c is not None for c in checks) else None)
         out["turns"] = [t for t in per_turn]
         scored = [t for t in per_turn if t is not None]
@@ -127,11 +126,11 @@ def outcome(task: dict, record: dict) -> dict:
     elif mode == "investigate":
         values = [v for p in task.get("parts") or [] for v in p.get("values") or []]
         patterns = [r for p in task.get("parts") or [] for r in p.get("expected_refs") or []]
-        out["numbers"] = numbers(values, answer, tolerance)
+        out["numbers"] = numbers(values, answer)
         out["refs"] = refs(patterns, answer)
         out["faithful"] = faithful(answer)
     else:
-        out["numbers"] = numbers(task["answer"].get("values") or [], answer, tolerance)
+        out["numbers"] = numbers(task["answer"].get("values") or [], answer)
         out["refs"] = refs(task.get("expected_refs") or [], answer)
         out["faithful"] = faithful(answer)
     out["abstention"] = abstention(task, answer)
