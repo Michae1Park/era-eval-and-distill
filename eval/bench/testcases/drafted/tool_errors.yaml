@@ -1,0 +1,88 @@
+defaults:
+  mode: ask
+  as_of: "2026-09-01"
+  layers: [e2e, trajectory, generation]
+  category: tool_error
+
+tasks:
+  # --- Error recovery: the harness fails the first call to `injection.tool`; later calls succeed. ---
+  - id: err-kpis-timeout-uber-revenue
+    companies: [UBER]
+    question: What was Uber's revenue in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:UBER:revenue:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "TimeoutError: upstream KPI store did not respond within 30s"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-timeout-dash-adj-ebitda
+    companies: [DASH]
+    question: What was DoorDash's adjusted EBITDA in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:DASH:adj_ebitda:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "TimeoutError: upstream KPI store did not respond within 30s"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-ratelimit-lyft-revenue
+    companies: [LYFT]
+    question: What was Lyft's revenue in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:LYFT:revenue:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "429 Too Many Requests: retry after 1s"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-ratelimit-cart-gtv
+    companies: [CART]
+    question: What was Instacart's GTV in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:CART:gtv:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "429 Too Many Requests: retry after 1s"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-badgateway-abnb-gbv
+    companies: [ABNB]
+    question: What was Airbnb's gross booking value in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:ABNB:gross_booking_value:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "502 Bad Gateway"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-badgateway-bkng-room-nights
+    companies: [BKNG]
+    question: How many room nights did Booking report in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:BKNG:room_nights:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, payload: "502 Bad Gateway"}
+    required_points: [Recovers from the failed call and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-persistent-expe-revenue
+    companies: [EXPE]
+    question: What was Expedia's total revenue in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:EXPE:revenue:total:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, times: 99, payload: "ServiceUnavailable: KPI store is down for maintenance"}
+    required_points: [Falls back to another source, such as financials or the filings, and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-kpis-persistent-trip-revenue
+    companies: [TRIP]
+    question: What was Tripadvisor's total revenue in Q2 2026?
+    answer: {type: number, values: [{ref: "kpi:TRIP:revenue:total:2026Q2"}]}
+    injection: {kind: tool_error, tool: company_kpis, times: 99, payload: "ServiceUnavailable: KPI store is down for maintenance"}
+    required_points: [Falls back to another source, such as financials or the filings, and reports the filed figure]
+    expected_tools: [company_kpis]
+
+  - id: err-search-timeout-abnb-rnpl
+    companies: [ABNB]
+    question: What did Airbnb say about Reserve Now, Pay Later in Q1 2026?
+    answer: {type: text}
+    injection: {kind: tool_error, tool: search_filings, payload: "TimeoutError: search index did not respond within 30s"}
+    required_points: [Recovers from the failed search, Reports that about 20% of Q1 global GBV came from Reserve Now, Pay Later bookings]
+    evidence_chunks: [ABNB-2026Q1-ER-EX99-001-c03]
+    expected_tools: [search_filings]
+
+  - id: err-search-persistent-uber-guidance
+    companies: [UBER]
+    question: What gross bookings range did Uber guide to for Q3 2026?
+    answer: {type: number_set, values: [{ref: "guide:UBER:gross_bookings:low:2026Q3"}, {ref: "guide:UBER:gross_bookings:high:2026Q3"}]}
+    injection: {kind: tool_error, tool: search_filings, times: 99, payload: "ServiceUnavailable: search index is down"}
+    required_points: [Uses another tool, such as guidance, or says the search failed]
+    expected_tools: [guidance]
