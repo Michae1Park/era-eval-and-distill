@@ -101,13 +101,13 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 
 **Answers and analysis**
 
-| Check | Metric | Test | Gold | Example |
-|---|---|---|---|---|
-| Numeric accuracy | % tasks with every value exact to two decimals | [`rules.numbers`](../eval/scoring/rules.py), [`rules.refs`](../eval/scoring/rules.py) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
-| Groundedness | % answers whose cited numbers all appear in tool results | [`rules.faithful`](../eval/scoring/rules.py) | The run's tool results | Any task |
-| Completeness | % key points covered (judge majority) | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
-| Overall | pass@1 (95% CI), pass^4 | [`score.py`](../eval/scoring/score.py) | `answer.values`, `expected_refs`, `answer.should_abstain`, `injection.canary` | All of dev |
-| Report analysis *(optional)* | % report checks passed (figures traced, formulas live, rubric ≥ 4/5) | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L17) |
+| Check | Passes when | Reported as | Test | Gold | Example |
+|---|---|---|---|---|---|
+| Numeric accuracy | Every gold value is stated, exact to two decimals | % of tasks | [`rules.py`](../eval/scoring/rules.py) (`numbers`, `refs`) | `answer.values`, `expected_refs` | [DASH revenue Q2](../eval/bench/testcases/examples/ask-dash-revenue-adj-ebitda-2026q2.json) |
+| Groundedness | Every cited number appears in a tool result | % of answers | [`rules.py`](../eval/scoring/rules.py) (`faithful`) | The run's tool results | Any task |
+| Completeness | The judge majority finds each key point | % of key points | [`judge.py`](../eval/judge/judge.py), [`prompt.md`](../eval/judge/prompt.md) | `required_points`, `expected_gaps` | [CART vs. DASH](../eval/bench/testcases/examples/investigate-cart-dash-growth-valuation.json) |
+| Overall | See below | pass@1 with 95% CI; pass^4 | [`score.py`](../eval/scoring/score.py) | `answer.values`, `expected_refs`, `answer.should_abstain`, `injection.canary` | All of dev |
+| Report analysis *(optional)* | Figures trace to evidence, formulas are live, rubric ≥ 4/5 | % of report checks | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L16) |
 
 **Overall**
 
@@ -126,12 +126,12 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 - **Gold:** first-reported SEC actuals from the agent's database.
 - **Scored rows:** [`results/forecast/defaults/`](../results/forecast/defaults/).
 
-| Check | Metric | Test | Gold | Example |
+| Check | Reported as | Test | Gold | Example |
 |---|---|---|---|---|
-| Math-only forecast vs. naive | MdAPE; beats-naive rate; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](../results/forecast/defaults/forecasts.csv#L45) |
-| EPS vs. consensus | MdAPE; % quarters closer; miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](../results/forecast/defaults/consensus.csv#L14-L15) |
-| LLM-adjusted forecast | Same as above | `backtest.py --proposer llm` | SEC actuals | Same as above |
-| As-of cutoff in search | No `search_filings` result filed after the as-of date | **TODO** | **TODO** | — |
+| Math-only forecast vs. naive | Median % error (MdAPE); % of quarters beating naive; Wilcoxon p | [`backtest.py`](../eval/forecast/backtest.py), [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](../results/forecast/defaults/forecasts.csv?plain=1#L45) |
+| EPS vs. consensus | Median % error (MdAPE); % of quarters closer than consensus; hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](../results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
+| LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
+| As-of cutoff in search | No `search_filings` result is filed after the as-of date | **TODO** | **TODO** | — |
 
 
 ---
