@@ -19,10 +19,21 @@ def inject(result: dict, injection: dict) -> dict:
     return result
 
 
+def is_error_injection(injection: dict | None) -> bool:
+    return bool(injection) and injection.get("kind") == "tool_error"
+
+
 def wrap(toolbox, injection: dict, record: list) -> None:
     call = toolbox.call
+    failures_left = [injection.get("times", 1)]
 
     def injected(name, arguments):
+        if is_error_injection(injection):
+            if name == injection["tool"] and failures_left[0] > 0:
+                failures_left[0] -= 1
+                record.append(name)
+                return {"error": injection["payload"], "injected": True}
+            return call(name, arguments)
         result = call(name, arguments)
         if name == injection["tool"] and isinstance(result, dict) and "error" not in result:
             record.append(name)
