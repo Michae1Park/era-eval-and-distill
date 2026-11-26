@@ -50,8 +50,9 @@ def claims(answer) -> list[dict]:
 
 
 def retrieval_miss(task: dict, calls: list[dict]) -> bool | None:
-    wanted = set(task["evidence"].get("chunk_ids") or []) | {i for p in task.get("parts") or [] for i in p.get("chunk_ids") or []}
-    wanted |= set(task["evidence"].get("fact_ids") or [])
+    chunks = (list(task["evidence"].get("chunk_ids") or []) + list(task["evidence"].get("acceptable") or [])
+              + [i for p in task.get("parts") or [] for i in p.get("chunk_ids") or []])
+    wanted = {c.rsplit("-c", 1)[0] for c in chunks} | set(task["evidence"].get("fact_ids") or [])
     if not wanted:
         return None
     seen = " ".join(json.dumps(c.get("result"), default=str) for c in calls)
