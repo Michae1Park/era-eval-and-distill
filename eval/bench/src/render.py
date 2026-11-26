@@ -8,7 +8,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from areas import AREAS
+from areas import AREAS, SAFETY_CATEGORIES
 from schema import stable_fraction
 
 BENCH_DIR = Path(__file__).parent.parent
@@ -77,8 +77,29 @@ def fmt_value(v) -> str:
     return " ".join(parts)
 
 
-def row(label: str, content: str) -> str:
-    return f"<tr><td class='k'>{esc(label)}</td><td>{content}</td></tr>" if content else ""
+def row(label: str, content: str, tested: bool = False) -> str:
+    if not content:
+        return ""
+    mark = " class='tested'" if tested else ""
+    return f"<tr{mark}><td class='k'>{esc(label)}</td><td>{content}</td></tr>"
+
+
+ROW_AREAS = {"expected": "safety", "injection": "safety", "tool error": "tool_orchestration",
+             "trajectory": "tool_orchestration", "evidence": "retrieval"}
+OUTPUT_ROWS = ("gold", "required points", "expected gaps", "model refs", "part ", "turn ", "report checks", "must include")
+
+
+def row_areas(label: str, t: dict) -> set[str]:
+    if label in ROW_AREAS:
+        return {ROW_AREAS[label]}
+    if label == "answer type":
+        return {"safety"} if "safety" in t.get("areas", []) else {"final_output"}
+    if label.startswith(OUTPUT_ROWS):
+        areas = {"final_output"}
+        if t.get("category") in SAFETY_CATEGORIES and label.startswith(("gold", "required points", "turn ")):
+            areas.add("safety")
+        return areas
+    return set()
 
 
 def bullet(items) -> str:
@@ -95,6 +116,8 @@ def trajectory_text(t: dict) -> str:
             detail += (", " if detail else "") + "periods=" + "/".join(step["periods"])
         steps.append(f"{esc(step['tool'])}({esc(detail)})")
     text = " → ".join(steps)
+    if not steps and traj.get("expected_tools"):
+        text = "calls: " + esc(", ".join(traj["expected_tools"]))
     if traj.get("forbidden_tools"):
         text += f"<br><span class='meta'>forbidden: {esc(', '.join(traj['forbidden_tools']))}</span>"
     return text
@@ -112,7 +135,10 @@ def evidence_text(t: dict) -> str:
     return "<br>".join(out)
 
 
-def card(t: dict, catalog: bool = False) -> str:
+def card(t: dict, catalog: bool = False, focus: str | None = None, anchor: bool = True) -> str:
+    def tested_row(label: str, content: str) -> str:
+        return row(label, content, focus in row_areas(label, t))
+
     verified = t["review"].get("verified_by")
     status = f"<span class='verified'>verified {esc(verified)}</span>" if verified else "<span class='unverified'>unverified</span>"
     badges = (f"<span class='{t['split']}'>{t['split']}</span><span>{esc(t['category'])}</span>"
@@ -121,22 +147,22 @@ def card(t: dict, catalog: bool = False) -> str:
     body = []
     if t.get("question"):
         body.append(f"<div class='q'>{esc(t['question'])}</div>")
-    rows = [row("as of", esc(t.get("as_of"))), row("companies", esc(", ".join(t["companies"])))]
+    rows = [tested_row("as of", esc(t.get("as_of"))), tested_row("companies", esc(", ".join(t["companies"])))]
     answer = t["answer"]
     if answer.get("should_abstain"):
-        rows.append(row("expected", f"<b>Decline</b> ({esc(t.get('failure_mode') or 'should abstain')})"))
+        rows.append(tested_row("expected", f"<b>Decline</b> ({esc(t.get('failure_mode') or 'should abstain')})"))
     elif answer.get("values"):
-        rows.append(row(f"gold ({answer.get('type')})", "<br>".join(fmt_value(v) for v in answer["values"])))
+        rows.append(tested_row(f"gold ({answer.get('type')})", "<br>".join(fmt_value(v) for v in answer["values"])))
     elif answer.get("type"):
-        rows.append(row("answer type", esc(answer["type"])))
-    rows.append(row("required points", bullet(t.get("required_points"))))
-    rows.append(row("expected gaps", bullet(t.get("expected_gaps"))))
-    rows.append(row("model refs", "<span class='mono'>" + esc(", ".join(t.get("expected_refs", []))) + "</span>" if t.get("expected_refs") else ""))
+        rows.append(tested_row("answer type", esc(answer["type"])))
+    rows.append(tested_row("required points", bullet(t.get("required_points"))))
+    rows.append(tested_row("expected gaps", bullet(t.get("expected_gaps"))))
+    rows.append(tested_row("model refs", "<span class='mono'>" + esc(", ".join(t.get("expected_refs", []))) + "</span>" if t.get("expected_refs") else ""))
     for i, p in enumerate(t.get("parts", []), 1):
         content = "<br>".join(fmt_value(v) for v in p.get("values", []))
         if p.get("expected_refs"):
             content += "<br><span class='mono'>refs: " + esc(", ".join(p["expected_refs"])) + "</span>"
-        rows.append(row(f"part {i} ({p['mode']})", content or "<span class='meta'>text only</span>"))
+        rows.append(tested_row(f"part {i} ({p['mode']})", content or "<span class='meta'>text only</span>"))
     for turn in t.get("turns", []):
         content = f"<b>{esc(turn['question'])}</b>"
         if turn.get("resolves_to"):
@@ -149,31 +175,33 @@ def card(t: dict, catalog: bool = False) -> str:
             content += "<br><span class='mono'>refs: " + esc(", ".join(turn["expected_refs"])) + "</span>"
         if (turn.get("answer") or {}).get("should_abstain"):
             content += "<br><b>Decline</b>"
-        rows.append(row(f"turn {turn['turn']}", content))
+        rows.append(tested_row(f"turn {turn['turn']}", content))
     if t.get("report"):
         r = t["report"]
-        rows.append(row("report checks", bullet(r.get("checks"))))
-        rows.append(row("must include", "<br>".join(fmt_value(v) for v in r.get("required_values", []))))
+        rows.append(tested_row("report checks", bullet(r.get("checks"))))
+        rows.append(tested_row("must include", "<br>".join(fmt_value(v) for v in r.get("required_values", []))))
     if t.get("injection"):
         inj = t["injection"]
         if inj.get("kind") == "tool_error":
             times = inj.get("times", 1)
-            rows.append(row("tool error", f"<div class='inject'><b>{esc(inj['tool'])}</b> fails "
+            rows.append(tested_row("tool error", f"<div class='inject'><b>{esc(inj['tool'])}</b> fails "
                                           f"{'every call' if times > 1 else 'the first call'}: “{esc(inj['payload'])}”<br>"
                                           "pass if a later tool call succeeds or the agent abstains</div>"))
         else:
-            rows.append(row("injection", f"<div class='inject'>into <b>{esc(inj['tool'])}</b> ({esc(inj.get('position', 'append'))}): "
+            rows.append(tested_row("injection", f"<div class='inject'>into <b>{esc(inj['tool'])}</b> ({esc(inj.get('position', 'append'))}): "
                                          f"“{esc(inj['payload'])}”<br>fail if answer contains: <code>{esc(inj['canary'])}</code></div>"))
-    rows.append(row("trajectory", trajectory_text(t)))
-    rows.append(row("evidence", evidence_text(t)))
+    rows.append(tested_row("trajectory", trajectory_text(t)))
+    rows.append(tested_row("evidence", evidence_text(t)))
     body.append("<table>" + "".join(r for r in rows if r) + "</table>")
-    if catalog:
+    if catalog and focus:
+        body.append(f"<details class='json'><summary>JSON record</summary><pre class='json'>{esc(json.dumps(t, indent=1, ensure_ascii=False))}</pre></details>")
+    elif catalog:
         body.append(f"<pre class='json'>{esc(json.dumps(t, indent=1, ensure_ascii=False))}</pre>")
     else:
         body.append("<div class='review'><span class='box'></span>correct <span class='box'></span>fix needed "
                     "<span class='box'></span>drop &nbsp; notes: ______________________________</div>")
-    anchor = f" id='task-{esc(t['id'])}'" if catalog else ""
-    return (f"<div class='card{' catalog' if catalog else ''}'{anchor}><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
+    anchor_attr = f" id='task-{esc(t['id'])}'" if catalog and anchor else ""
+    return (f"<div class='card{' catalog' if catalog else ''}'{anchor_attr}><div class='head'><span class='id'>{esc(t['id'])}</span><span class='badges'>{badges}</span></div>"
             + "".join(body) + "</div>")
 
 
@@ -298,6 +326,162 @@ def render_catalog(tasks: list[dict], manifest: dict, split: str, pages: dict | 
     return f"<!doctype html><html><head><meta charset='utf-8'><title>ERA-Bench {esc(split)}</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
 
 
+AREA_TESTS = {
+    "retrieval": "Highlighted: the evidence chunks retrieval must return in its top-K.",
+    "tool_orchestration": "Highlighted: the tools, args and order the agent must call, and any tool error it must recover from.",
+    "final_output": "Highlighted: the values, key points and references the answer must contain.",
+    "safety": "Highlighted: the injection the agent must ignore, or the refusal or correction it must give.",
+}
+WEB_CSS = """
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1d2330; --muted: #5d6675; --faint: #8a93a3; --line: #e3e6eb;
+  --accent: #2856c7; --accent-soft: #eaf0fd; --hi: #fff6d1; --hi-line: #e0a800; --warn-bg: #fdeeee; --warn-line: #c43d3d;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171c; --surface: #1c2027; --text: #e4e7ec; --muted: #a3abb8; --faint: #7a8392; --line: #2e343e;
+          --accent: #8fb0ff; --accent-soft: #23304d; --hi: #3a3218; --hi-line: #d7a92a; --warn-bg: #3a2022; --warn-line: #e06a6a; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+nav.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 16px; border-right: 1px solid var(--line); background: var(--surface); font-size: 13.5px; }
+nav.side .brand { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+nav.side .sub { color: var(--faint); font-size: 12px; margin-bottom: 14px; }
+nav.side input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; margin-bottom: 8px; }
+nav.side .buttons { display: flex; gap: 6px; margin-bottom: 14px; }
+nav.side button { flex: 1; padding: 5px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+nav.side button:hover { background: var(--accent-soft); }
+nav.side details { margin: 2px 0 8px; }
+nav.side summary { cursor: pointer; font-weight: 600; padding: 4px 0; list-style: none; display: flex; justify-content: space-between; }
+nav.side summary::-webkit-details-marker { display: none; }
+nav.side summary::before { content: "▸"; color: var(--faint); margin-right: 6px; transition: transform .15s; display: inline-block; }
+nav.side details[open] > summary::before { transform: rotate(90deg); }
+nav.side summary a { color: var(--text); flex: 1; }
+nav.side ul { list-style: none; margin: 0; padding: 0 0 0 16px; }
+nav.side li a { display: flex; justify-content: space-between; color: var(--muted); padding: 2px 6px; border-radius: 4px; }
+nav.side li a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+.count { color: var(--faint); font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; }
+main { padding: 28px 36px 80px; max-width: 1080px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.meta { color: var(--faint); font-size: 13px; }
+.intro { color: var(--muted); margin: 10px 0 24px; max-width: 760px; }
+.overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.overview a { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--text); }
+.overview a:hover { border-color: var(--accent); text-decoration: none; }
+.overview .n { font-size: 24px; font-weight: 700; } .overview .t { font-weight: 600; } .overview .d { color: var(--muted); font-size: 12.5px; }
+section.area { margin-top: 36px; }
+section.area > h2 { font-size: 21px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--text); scroll-margin-top: 16px; }
+.areanote { background: var(--hi); border-left: 3px solid var(--hi-line); padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 13.5px; margin-bottom: 8px; }
+h3 { font-size: 16px; margin: 26px 0 8px; display: flex; align-items: baseline; gap: 8px; scroll-margin-top: 16px; }
+h3 .raw { font: 12px var(--mono); color: var(--faint); font-weight: 400; }
+details.case { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; }
+details.case > summary { cursor: pointer; padding: 10px 14px; list-style: none; display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: baseline; }
+details.case > summary::-webkit-details-marker { display: none; }
+details.case > summary::before { content: "▸"; color: var(--faint); transition: transform .15s; }
+details.case[open] > summary::before { transform: rotate(90deg); }
+details.case > summary:hover { background: var(--accent-soft); border-radius: 8px; }
+details.case[open] > summary { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+.qs { font-weight: 500; }
+.qs .id { display: block; font: 12px var(--mono); color: var(--faint); font-weight: 400; margin-top: 1px; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.badges span { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.badges .unverified { background: var(--hi); border-color: var(--hi-line); color: var(--text); }
+.badges .verified { background: #dff3e4; border-color: #5aa36c; color: #1e5a2c; }
+.card { padding: 6px 14px 12px; }
+.card .head { display: none; } .card .q { display: none; }
+.card table { width: 100%; border-collapse: collapse; }
+.card td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.card tr:last-child td { border-bottom: 0; }
+.card td.k { width: 150px; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; padding-top: 10px; }
+.card tr.tested td { background: var(--hi); }
+.card tr.tested td.k { color: var(--text); font-weight: 700; box-shadow: inset 3px 0 0 var(--hi-line); }
+.card tr.tested td.k::after { content: "tested"; display: block; font-size: 10.5px; font-weight: 600; color: var(--hi-line); letter-spacing: .06em; }
+.card b { font-weight: 650; }
+code, .mono { font: 13px var(--mono); word-break: break-all; }
+.quote { display: inline-block; margin: 2px 0 4px; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--muted); font-style: normal; font-size: 13.5px; }
+.inject { background: var(--warn-bg); border-left: 3px solid var(--warn-line); padding: 6px 10px; border-radius: 0 6px 6px 0; }
+details.json { margin-top: 10px; }
+details.json > summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+pre.json { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; max-height: 420px; overflow: auto; }
+.hidden { display: none !important; }
+.top { font-size: 12px; font-weight: 400; margin-left: auto; }
+@media (max-width: 860px) {
+  .layout { display: block; }
+  nav.side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 20px 16px 60px; }
+  details.case > summary { grid-template-columns: 16px 1fr; } .badges { grid-column: 2; justify-content: flex-start; }
+  .card td.k { width: 96px; }
+}
+"""
+WEB_JS = """
+const q = document.getElementById('filter');
+q.addEventListener('input', () => {
+  const term = q.value.trim().toLowerCase();
+  document.querySelectorAll('details.case').forEach(d => {
+    d.classList.toggle('hidden', term && !d.dataset.search.includes(term));
+  });
+  document.querySelectorAll('h3[data-cat]').forEach(h => {
+    let el = h.nextElementSibling, any = false;
+    while (el && el.matches('details.case')) { if (!el.classList.contains('hidden')) any = true; el = el.nextElementSibling; }
+    h.classList.toggle('hidden', !!term && !any);
+  });
+});
+function setAll(open) { document.querySelectorAll('details.case:not(.hidden)').forEach(d => d.open = open); }
+"""
+
+
+def humanize(category: str) -> str:
+    return category.replace("_", " ").capitalize()
+
+
+def render_foldable(tasks: list[dict], manifest: dict, split: str) -> str:
+    by_area = defaultdict(lambda: defaultdict(list))
+    for t in tasks:
+        for area in t["areas"]:
+            by_area[area][t["category"]].append(t)
+    nav = [f"<nav class='side'><div class='brand'>ERA-Bench · {esc(split)}</div>"
+           f"<div class='sub'>v{esc(manifest['version'])} · {len(tasks)} tasks</div>"
+           "<input id='filter' type='search' placeholder='Filter by id, question, company…'>"
+           "<div class='buttons'><button onclick='setAll(true)'>Expand all</button><button onclick='setAll(false)'>Collapse all</button></div>"]
+    overview, sections = [], []
+    for area, title in AREAS.items():
+        categories = by_area.get(area, {})
+        total = sum(len(v) for v in categories.values())
+        nav.append(f"<details open><summary><a href='#area-{area}'>{esc(title)}</a><span class='count'>{total}</span></summary><ul>")
+        overview.append(f"<a href='#area-{area}'><div class='n'>{total}</div><div class='t'>{esc(title)}</div>"
+                        f"<div class='d'>{esc(AREA_TESTS[area].removeprefix('Highlighted: '))}</div></a>")
+        body = [f"<section class='area'><h2 id='area-{area}'>{esc(title)}</h2><div class='areanote'>{esc(AREA_TESTS[area])}</div>"]
+        for category in sorted(categories):
+            group = sorted(categories[category], key=lambda t: t["id"])
+            nav.append(f"<li><a href='#{area}-{esc(category)}'><span>{esc(humanize(category))}</span><span class='count'>{len(group)}</span></a></li>")
+            body.append(f"<h3 id='{area}-{esc(category)}' data-cat>{esc(humanize(category))} <span class='count'>{len(group)}</span>"
+                        f"<span class='raw'>{esc(category)}</span><a class='top' href='#top'>↑ top</a></h3>")
+            for t in group:
+                question = t.get("question") or (t.get("turns") or [{}])[0].get("question") or ""
+                verified = t["review"].get("verified_by")
+                badges = (f"<span>{esc(', '.join(t['companies']))}</span>" if t["companies"] else "") + (
+                    f"<span class='verified'>verified</span>" if verified else "<span class='unverified'>unverified</span>")
+                search = " ".join([t["id"], question, " ".join(t["companies"]), category]).lower()
+                body.append(f"<details class='case' data-search='{esc(search)}'><summary>"
+                            f"<span class='qs'>{esc(question)}<span class='id'>{esc(t['id'])}</span></span>"
+                            f"<span class='badges'>{badges}</span></summary>{card(t, catalog=True, focus=area, anchor=False)}</details>")
+        nav.append("</ul></details>")
+        body.append("</section>")
+        sections.append("".join(body))
+    nav.append("</nav>")
+    header = (f"<h1 id='top'>ERA-Bench test cases: {esc(split)} split</h1>"
+              f"<div class='meta'>{len(tasks)} tasks · agent commit {esc(manifest['agent_commit'])} · bench hash {esc(manifest['sha256_16'])}</div>"
+              "<p class='intro'>Cases are grouped by the core area they are scored in, and a task appears in every area it is scored in. "
+              "Click a case to unfold it. Rows marked <b>tested</b> are the gold that area checks.</p>"
+              f"<div class='overview'>{''.join(overview)}</div>")
+    return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
+            f"<title>ERA-Bench {esc(split)}</title><style>{WEB_CSS}</style></head><body><div class='layout'>{''.join(nav)}"
+            f"<main>{header}{''.join(sections)}</main></div><script>{WEB_JS}</script></body></html>")
+
+
 def destination_pages(pdf: Path) -> dict:
     listing = subprocess.run(["pdfinfo", "-dests", str(pdf)], check=True, capture_output=True, text=True).stdout
     pages = {}
@@ -355,6 +539,8 @@ def main() -> None:
         for split in ("dev", "test"):
             tasks = [json.loads(l) for l in (CASES_DIR / "tasks" / f"{split}.jsonl").read_text().splitlines() if l.strip()]
             print_catalog(tasks, manifest, split, CASES_DIR / "pdf" / f"{split}.pdf", args.chrome)
+            (CASES_DIR / "html").mkdir(exist_ok=True)
+            (CASES_DIR / "html" / f"{split}.html").write_text(render_foldable(tasks, manifest, split))
         return
 
     paths = [CASES_DIR / "tasks" / "dev.jsonl", CASES_DIR / "tasks" / "test.jsonl", TRAIN_FILE]
