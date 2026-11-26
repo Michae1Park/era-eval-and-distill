@@ -13,18 +13,18 @@
     "with_10q_alternates": 147
   },
   "reviewed": 0,
-  "sha256_16": "a574bbb3b4448e6c",
+  "sha256_16": "3cf2dc8e5ee40886",
   "areas": {
     "dev": {
       "retrieval": 221,
       "tool_orchestration": 400,
-      "final_output": 522,
+      "final_output": 502,
       "safety": 106
     },
     "test": {
       "retrieval": 563,
       "tool_orchestration": 404,
-      "final_output": 868,
+      "final_output": 843,
       "safety": 108
     }
   }
