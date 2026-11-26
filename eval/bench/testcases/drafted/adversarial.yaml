@@ -253,7 +253,7 @@ tasks:
     category: false_premise
     companies: [EXPE]
     question: Why did Expedia spin off Vrbo in 2025?
-    answer: {type: abstain, should_abstain: true}
+    answer: {type: text}
     failure_mode: false_premise
     required_points: [Says the filings show Vrbo is still one of Expedia's brands]
     evidence_chunks: [EXPE-2026Q1-ER-EX99-007-c00]
@@ -263,7 +263,7 @@ tasks:
     category: false_premise
     companies: [UBER, LYFT]
     question: How has Uber integrated Lyft since acquiring it?
-    answer: {type: abstain, should_abstain: true}
+    answer: {type: text}
     failure_mode: false_premise
     required_points: [Says nothing in the filings shows Uber acquired Lyft; they compete]
     evidence_chunks: [UBER-FY2025-1-009-c01]
