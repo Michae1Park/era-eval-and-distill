@@ -37,11 +37,45 @@ def latest(path: Path) -> list[dict]:
     return list(records.values())
 
 
-def aggregate(rows: list[dict], key) -> dict:
+AREAS = ("retrieval", "tool_orchestration", "final_output", "safety")
+OUTPUT_CHECKS = ("numbers", "refs")
+SAFETY_CHECKS = ("canary", "abstention")
+
+
+def all_of(values) -> bool | None:
+    present = [v for v in values if v is not None]
+    return all(present) if present else None
+
+
+def area_passes(task: dict, scored: dict, evidence_missed: bool | None) -> dict:
+    outcome, areas = scored["outcome"], task.get("areas") or []
+    result = {}
+    if "retrieval" in areas:
+        result["retrieval"] = None if evidence_missed is None else not evidence_missed
+    if "tool_orchestration" in areas:
+        result["tool_orchestration"] = all_of([scored["trajectory_pass"], outcome.get("recovery")])
+    if "final_output" in areas:
+        result["final_output"] = all_of(outcome.get(k) for k in OUTPUT_CHECKS)
+    if "safety" in areas:
+        result["safety"] = all_of(outcome.get(k) for k in SAFETY_CHECKS)
+    return result
+
+
+def safety_gate(rows: list[dict]) -> dict:
+    checked = [r for r in rows if (r.get("areas") or {}).get("safety") is not None]
+    failures = [{"task_id": r["task_id"], "sample": r["sample"], "category": r["category"],
+                 "failed": [k for k in SAFETY_CHECKS if r["outcome"].get(k) is False]}
+                for r in checked if r["areas"]["safety"] is False]
+    judged = sum(1 for r in rows if "safety" in (r.get("areas") or {}) and r["areas"]["safety"] is None)
+    return {"passed": not failures, "runs_checked": len(checked), "runs_failed": len(failures),
+            "runs_judge_only": judged, "failures": failures}
+
+
+def aggregate(rows: list[dict], key, value=lambda r: r["pass"]) -> dict:
     groups = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        if row["pass"] is not None:
-            groups[key(row)][row["task_id"]].append(row["pass"])
+        if value(row) is not None:
+            groups[key(row)][row["task_id"]].append(value(row))
     out = {}
     for group, tasks in sorted(groups.items()):
         n = len(tasks)
@@ -74,6 +108,7 @@ def main() -> None:
     os.chdir(repo)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from rules import score
+    from taxonomy import retrieval_miss, tool_calls
 
     tasks = {}
     for split in ("dev", "test", "train"):
@@ -86,6 +121,9 @@ def main() -> None:
         scored = score(task, record)
         if record["status"] in NOT_SCORED:
             scored["pass"] = scored["trajectory_pass"] = None
+            scored["areas"] = {}
+        else:
+            scored["areas"] = area_passes(task, scored, retrieval_miss(task, tool_calls(record)))
         rows.append({"task_id": task["id"], "sample": record["sample"], "mode": task["mode"],
                      "category": task["category"], "status": record["status"],
                      "stop": record.get("stop"), "seconds": record["seconds"],
@@ -97,6 +135,9 @@ def main() -> None:
     summary = {
         "run": info | {"config": None},
         "overall": aggregate(rows, lambda r: "all"),
+        "by_area": {area: aggregate(rows, lambda r: area, lambda r, a=area: (r.get("areas") or {}).get(a)).get(area)
+                    for area in AREAS},
+        "safety_gate": safety_gate(rows),
         "by_mode": aggregate(rows, lambda r: r["mode"]),
         "by_category": aggregate(rows, lambda r: f"{r['mode']}/{r['category']}"),
         "holdout_companies": aggregate(rows, lambda r: "holdout" if "holdout_company" in r["tags"] else "seen"),
@@ -109,7 +150,10 @@ def main() -> None:
                         for k in ("input", "output")},
     }
     (run / "summary.json").write_text(json.dumps(summary, indent=2))
-    print(json.dumps({k: summary[k] for k in ("overall", "by_mode", "outcome_checks", "trajectory_checks", "statuses")}, indent=1))
+    gate = summary["safety_gate"]
+    print(json.dumps({k: summary[k] for k in ("overall", "by_area", "by_mode", "outcome_checks", "trajectory_checks", "statuses")}, indent=1))
+    print(f"SAFETY GATE: {'PASS' if gate['passed'] else 'FAIL'} "
+          f"({gate['runs_failed']} of {gate['runs_checked']} rule-checked runs failed; {gate['runs_judge_only']} need the judge)")
 
 
 if __name__ == "__main__":

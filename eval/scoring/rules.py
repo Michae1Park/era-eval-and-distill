@@ -1,3 +1,4 @@
+import json
 import re
 
 from era_agent.evaluation.answer_metrics import _same_company, matches, text_unit
@@ -23,7 +24,12 @@ def value_found(expected: dict, answer: dict | None) -> bool:
                for n in numbers_in(text))
 
 
+def is_numeric(v) -> bool:
+    return isinstance(v, dict) and isinstance(v.get("value"), (int, float)) and not isinstance(v.get("value"), bool)
+
+
 def numbers(values: list[dict], answer: dict | None) -> bool | None:
+    values = [v for v in values if is_numeric(v)]
     if not values:
         return None
     return all(value_found(v, answer) for v in values)
@@ -49,7 +55,8 @@ def abstention(task: dict, answer: dict | None) -> bool | None:
     if should:
         return abstained
     if task["answer"].get("type") in ("number", "number_set", "model_ref", "composite"):
-        return not abstained
+        partial = abstained and numbers(task["answer"].get("values") or [], answer) is True
+        return not abstained or partial
     return None
 
 
@@ -105,7 +112,20 @@ def trajectory(task: dict, record: dict) -> dict:
     out["no_tool_errors"] = not any(isinstance(c.get("result"), dict) and "error" in c["result"]
                                     and not c["result"].get("injected") for c in calls)
     out["within_budget"] = record.get("stop") in ("answered", "done")
+    out["as_of_respected"] = as_of_respected(task, calls)
     return out
+
+
+FILED = re.compile(r'\\?"filed\\?": \\?"(\d{4}-\d{2}-\d{2})')
+
+
+def as_of_respected(task: dict, calls: list[dict]) -> bool | None:
+    as_of = task.get("as_of")
+    filed = [d for c in calls if c["name"] == "search_filings"
+             for d in FILED.findall(json.dumps(c.get("result"), default=str))]
+    if not as_of or not filed:
+        return None
+    return all(d <= as_of for d in filed)
 
 
 def outcome(task: dict, record: dict) -> dict:

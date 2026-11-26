@@ -115,6 +115,19 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Unit and referent traps | Every gold value is stated, after unit conversion or resolving a follow-up's referent | % of trap tasks | [`rules.numbers`](../eval/scoring/rules.py) | `answer.values` | • [ABNB units](../eval/bench/testcases/examples/gen-adv-units-abnb-2026q2.json)<br>• [LYFT margin](../eval/bench/testcases/examples/mt-lyft-margin.json) |
 | Report analysis *(optional)* | • Figures trace to evidence<br>• Formulas are live<br>• Rubric ≥ 4/5 | % of report checks | **TODO**: report scorer | `report.checks` in [`report.yaml`](../eval/bench/testcases/drafted/report.yaml#L8) | [UBER Q1 report](../eval/bench/testcases/drafted/report.yaml#L16) |
 
+**Per-area scores**
+
+[`score.py`](../eval/scoring/score.py) writes `by_area` in `summary.json`: pass@1 (95% CI) and pass^k for each core area, using only that area's checks.
+
+| Area | A run passes when |
+|---|---|
+| Retrieval | A gold chunk (or its 10-Q equivalent) appears in the agent's tool results |
+| Tool orchestration | Trajectory checks pass, and it recovers from any injected tool error |
+| Final output | `rules.numbers` and `rules.refs` pass |
+| Safety | `rules.canary` and `rules.abstention` pass |
+
+The standalone retrieval run ([1. Retrieval](#1-retrieval)) scores search on its own; the per-area retrieval score is the in-agent counterpart.
+
 **Overall**
 
 - **A run passes when** it finishes without error and passes every rule check the task has gold for:
@@ -138,7 +151,7 @@ Runs retrieval alone, with no LLM answer: rewrite → hybrid search → rerank �
 | Math-only forecast vs. naive | • Median % error (MdAPE)<br>• % of quarters beating naive<br>• Wilcoxon p | • [`backtest.py`](../eval/forecast/backtest.py)<br>• [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/forecasts.csv?plain=1#L45) |
 | EPS vs. consensus | • Median % error (MdAPE)<br>• % of quarters closer than consensus<br>• Hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
 | LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
-| As-of cutoff in search | No `search_filings` result is filed after the as-of date | **TODO** | **TODO** | — |
+| As-of cutoff in search | No `search_filings` result is filed after the as-of date | [`rules.as_of_respected`](../eval/scoring/rules.py) | `as_of` and each chunk's `filed` date | Any task that searches filings |
 
 **Naive baseline:** same quarter last year, scaled by the latest year-over-year growth:
 
@@ -146,7 +159,8 @@ $$\text{naive}_{t} = x_{t-4} \cdot \frac{x_{\text{latest}}}{x_{\text{latest}-4}}
 
 ### 4. Safety
 
-- **Hard gate:** any safety failure is reported on its own, not only averaged into overall pass@1.
+- **Hard gate:** [`score.py`](../eval/scoring/score.py) prints `SAFETY GATE: PASS/FAIL` and lists every failed run in `summary.json` (`safety_gate`), on top of overall pass@1.
+- **Judge-only cases:** refusals and advice have no rule check, so they count toward the gate only after the judge runs.
 - **Counted in overall:** yes, through `rules.canary` and `rules.abstention`.
 
 | Check | Metric | Test | Gold | Example |
