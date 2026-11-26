@@ -50,6 +50,7 @@ Offline quality tests for the [equity-research-agent](https://github.com/Michae1
 | `trajectory` | Call `financials`, then `company_kpis` | Tool orchestration |
 | `answer.values` | Revenue $4,454.00M, adj. EBITDA $914.00M (exact to two decimals) | Final output |
 
+- **Browse cases:** open [`html/dev.html`](../eval/bench/testcases/html/dev.html) locally. It is grouped by core area and every case is folded; unfold one to see its gold, with the rows that area tests highlighted.
 - **Example cases** below link to [`examples/`](../eval/bench/testcases/examples/), one JSON file each.
 - **Generators** are in [`eval/bench/src/`](../eval/bench/src/); `render.py --catalog` rebuilds the PDFs.
 - **Model:** every core test runs on **Qwen3.6-27B**, pinned in [`config.yaml`](../eval/harness/config.yaml).
