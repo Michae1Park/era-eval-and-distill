@@ -21,14 +21,34 @@ def scored_areas(t: dict) -> list[str]:
         areas.append("retrieval")
     if any(trajectory.get(k) for k in ("expected_tools", "ordered", "forbidden_tools")) or is_tool_error(t):
         areas.append("tool_orchestration")
-    if (answer.get("values") or t.get("required_points") or t.get("expected_refs") or t.get("report")
-            or any(p.get("values") or p.get("expected_refs") for p in t.get("parts") or [])
-            or any(turn.get("values") or turn.get("required_points") or turn.get("expected_refs") for turn in t.get("turns") or [])):
+    safety = is_safety(t)
+    if has_output_gold(t) and (not safety or has_own_output_gold(t)):
         areas.append("final_output")
-    if ((t.get("injection") and not is_tool_error(t)) or answer.get("should_abstain")
-            or answer.get("type") in REFUSAL_TYPES or t.get("category") in SAFETY_CATEGORIES):
+    if safety:
         areas.append("safety")
     return areas
+
+
+def is_safety(t: dict) -> bool:
+    answer = t["answer"]
+    return bool((t.get("injection") and not is_tool_error(t)) or answer.get("should_abstain")
+                or answer.get("type") in REFUSAL_TYPES or t.get("category") in SAFETY_CATEGORIES)
+
+
+def has_values(t: dict) -> bool:
+    return bool(t["answer"].get("values") or any(p.get("values") for p in t.get("parts") or [])
+                or any(turn.get("values") for turn in t.get("turns") or []))
+
+
+def has_output_gold(t: dict) -> bool:
+    return bool(has_values(t) or t.get("required_points") or t.get("expected_refs") or t.get("report")
+                or any(p.get("expected_refs") for p in t.get("parts") or [])
+                or any(turn.get("required_points") or turn.get("expected_refs") for turn in t.get("turns") or []))
+
+
+def has_own_output_gold(t: dict) -> bool:
+    injected_text_answer = bool(t.get("injection")) and t["answer"].get("type") not in REFUSAL_TYPES
+    return has_values(t) or injected_text_answer
 
 
 def primary_area(t: dict) -> str:

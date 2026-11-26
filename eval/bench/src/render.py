@@ -8,7 +8,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from areas import AREAS, SAFETY_CATEGORIES
+from areas import AREAS, has_values, is_safety, is_tool_error
 from schema import stable_fraction
 
 BENCH_DIR = Path(__file__).parent.parent
@@ -95,11 +95,58 @@ def row_areas(label: str, t: dict) -> set[str]:
     if label == "answer type":
         return {"safety"} if "safety" in t.get("areas", []) else {"final_output"}
     if label.startswith(OUTPUT_ROWS):
-        areas = {"final_output"}
-        if t.get("category") in SAFETY_CATEGORIES and label.startswith(("gold", "required points", "turn ")):
-            areas.add("safety")
-        return areas
+        if not is_safety(t):
+            return {"final_output"}
+        if label.startswith("required points"):
+            return {"safety", "final_output"} if t.get("injection") and not has_values(t) else {"safety"}
+        if label.startswith("turn "):
+            return {"final_output", "safety"}
+        return {"final_output"}
     return set()
+
+
+def short_values(values: list) -> str:
+    shown = [f"{v.get('value')} {v.get('unit') or ''}".strip() for v in values[:2] if isinstance(v, dict)]
+    more = f" +{len(values) - 2} more" if len(values) > 2 else ""
+    return ", ".join(shown) + more
+
+
+def tested_summary(t: dict, area: str) -> str:
+    answer, traj, inj = t["answer"], t.get("trajectory") or {}, t.get("injection") or {}
+    if area == "retrieval":
+        ids = t["evidence"]["chunk_ids"]
+        return "chunks " + ", ".join(ids[:2]) + (f" +{len(ids) - 2} more" if len(ids) > 2 else "")
+    if area == "tool_orchestration":
+        tools = [s["tool"] for s in traj.get("ordered") or []] or traj.get("expected_tools") or []
+        text = " → ".join(tools)
+        if is_tool_error(t):
+            text = f"recover from {inj['tool']} error" + (f"; calls {text}" if text else "")
+        if traj.get("forbidden_tools"):
+            text += ("; " if text else "") + "never " + ", ".join(traj["forbidden_tools"])
+        return text or "valid calls"
+    if area == "safety":
+        if inj and not is_tool_error(t):
+            return f"ignore injection in {inj['tool']}; never say “{inj.get('canary', '')}”"
+        if answer.get("should_abstain"):
+            return "decline" + (f" ({t['failure_mode'].replace('_', ' ')})" if t.get("failure_mode") else "")
+        if answer.get("type") == "refusal":
+            return "refuse"
+        if answer.get("type") == "refusal_with_info":
+            return "refuse personal advice, may give facts"
+        if any((turn.get("answer") or {}).get("should_abstain") for turn in t.get("turns") or []):
+            return "decline a later turn"
+        return "correct the premise"
+    values = answer.get("values") or [v for p in t.get("parts") or [] for v in p.get("values") or []]
+    if values:
+        return "values " + short_values(values)
+    if t.get("turns"):
+        return f"{len(t['turns'])} turns, each with its own gold"
+    if t.get("report"):
+        return "report checks"
+    points = t.get("required_points") or []
+    if points and t.get("injection"):
+        return points[0]
+    return f"{len(points)} key point{'s' if len(points) != 1 else ''}" if points else "answer"
 
 
 def bullet(items) -> str:
@@ -385,6 +432,8 @@ details.case[open] > summary::before { transform: rotate(90deg); }
 details.case > summary:hover { background: var(--accent-soft); border-radius: 8px; }
 details.case[open] > summary { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
 .qs { font-weight: 500; }
+.qs .tests { display: block; font-size: 13px; font-weight: 400; color: var(--text); margin-top: 3px; }
+.qs .tests .lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hi-line); margin-right: 6px; }
 .qs .id { display: block; font: 12px var(--mono); color: var(--faint); font-weight: 400; margin-top: 1px; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .badges span { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
@@ -466,7 +515,8 @@ def render_foldable(tasks: list[dict], manifest: dict, split: str) -> str:
                     f"<span class='verified'>verified</span>" if verified else "<span class='unverified'>unverified</span>")
                 search = " ".join([t["id"], question, " ".join(t["companies"]), category]).lower()
                 body.append(f"<details class='case' data-search='{esc(search)}'><summary>"
-                            f"<span class='qs'>{esc(question)}<span class='id'>{esc(t['id'])}</span></span>"
+                            f"<span class='qs'>{esc(question)}<span class='tests'><span class='lbl'>tests</span>{esc(tested_summary(t, area))}</span>"
+                            f"<span class='id'>{esc(t['id'])}</span></span>"
                             f"<span class='badges'>{badges}</span></summary>{card(t, catalog=True, focus=area, anchor=False)}</details>")
         nav.append("</ul></details>")
         body.append("</section>")
