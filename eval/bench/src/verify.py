@@ -19,6 +19,8 @@ SYSTEM = """You audit test cases for an equity-research agent evaluation benchma
 
 For each case you get the task (question, conversation turns, as-of date, mode, category, areas, tags, failure mode, injection), the gold expectation (answer, required points, expected gaps, expected tool trajectory) and the gold evidence (quotes and source chunk text).
 
+Chunk text is a flattened table and its column labels are sometimes shifted by one. When a chunk's labels conflict with the raw quote, trust the quote's column order and check it with arithmetic (e.g. prior value x growth = current value).
+
 Work in this order:
 1. independent_answer: answer the question yourself using ONLY the evidence and the as-of date, before looking closely at the gold answer. If the correct behaviour is to refuse, abstain or correct a false premise, say so.
 2. Compare your answer with the gold expectation and judge each check:
@@ -88,15 +90,16 @@ def flagged(verdict: dict) -> bool:
     return any(verdict.get(check) != "pass" for check in CHECKS) or verdict.get("confidence", 0) < 0.7
 
 
-def verify(client: OpenAI, model: str, case: dict, user: str, temperature: float) -> dict:
+def verify(client: OpenAI, model: str, case: dict, user: str, temperature: float, think: bool) -> dict:
     response = client.chat.completions.create(
         model=model,
         temperature=temperature,
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
         response_format={"type": "json_schema", "json_schema": {"name": "verdict", "schema": VERDICT_SCHEMA}},
+        extra_body={"chat_template_kwargs": {"enable_thinking": think}},
     )
     verdict = json.loads(response.choices[0].message.content)
-    return {"id": case["id"], "split": case["split"], "areas": case.get("areas", []), "model": model,
+    return {"id": case["id"], "split": case["split"], "areas": case.get("areas", []), "model": model, "think": think,
             "flagged": flagged(verdict), **verdict}
 
 
@@ -110,7 +113,7 @@ def run(args: argparse.Namespace) -> None:
     client = OpenAI(base_url=args.base_url, api_key="local", timeout=args.timeout)
     data = AgentData(AGENT_REPO)
     with out.open("a") as sink, ThreadPoolExecutor(args.workers) as pool:
-        futures = {pool.submit(verify, client, args.model, case, prompt(data, case), args.temperature): case["id"] for case in cases}
+        futures = {pool.submit(verify, client, args.model, case, prompt(data, case), args.temperature, not args.no_think): case["id"] for case in cases}
         for i, future in enumerate(as_completed(futures), 1):
             try:
                 verdict = future.result()
@@ -150,6 +153,7 @@ def main() -> None:
     run_parser.add_argument("--temperature", type=float, default=0.0)
     run_parser.add_argument("--timeout", type=float, default=900)
     run_parser.add_argument("--limit", type=int)
+    run_parser.add_argument("--no-think", action="store_true")
     run_parser.add_argument("--out", default="verdicts.jsonl")
     queue_parser = sub.add_parser("queue")
     queue_parser.add_argument("--out", default="verdicts.jsonl")
