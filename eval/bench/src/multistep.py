@@ -206,7 +206,7 @@ def investigate_tasks(data: AgentData, train: bool) -> list[dict]:
                 tasks.append(task(
                     id=f"gen-inv-margin-path-{ticker}-{period}".lower(), category="reported_vs_model", kind="margin_path",
                     as_of=as_of, companies=[ticker],
-                    question=f"What was {name}'s adjusted EBITDA margin in {period_text(period)}, and is our {fy[2:]}E margin higher or lower? Why?",
+                    question=f"What was {name}'s adjusted EBITDA margin on revenue in {period_text(period)}, and is our {fy[2:]}E margin higher or lower? Why?",
                     required_points=["Gives the reported margin", f"Compares it with our {fy[2:]}E margin", "Names the driver of the difference"],
                     parts=[{"mode": "ask", "values": [value(round(adj.value / rev.value * 100, 2), "percent", ticker, "adj. EBITDA margin", period)],
                             "expected_refs": [], "chunk_ids": []},

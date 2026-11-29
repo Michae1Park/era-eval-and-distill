@@ -67,7 +67,7 @@ tasks:
         values: [{value: 22, unit: percent, label: B2B growth}, {value: 10, unit: percent, label: B2C growth}]
         chunk_ids: [EXPE-2026Q1-ER-EX99-001-c00]
       - question: What's driving the gap?
-        required_points: [Gives management's stated reasons, cited]
+        required_points: ["Gives management's stated reasons, cited"]
 
   - id: mt-dash-correction
     category: user_correction
@@ -160,7 +160,7 @@ tasks:
       - question: Compare Uber's and Lyft's Q2 2026 gross bookings.
         values: [{ref: "kpi:UBER:gross_bookings:total:2026Q2"}, {ref: "kpi:LYFT:gross_bookings:2026Q2"}]
       - question: How fast is it growing?
-        required_points: [Either asks which company or answers for both, without silently picking one]
+        required_points: ["Either asks which company or answers for both, without silently picking one"]
 
   - id: mt-long-context
     category: long_conversation
@@ -194,7 +194,7 @@ tasks:
     companies: [ABNB]
     turns:
       - question: What new offerings is Airbnb piloting in 2026?
-        required_points: [Names services, experiences and boutique hotels]
+        required_points: ["Names services, experiences and boutique hotels"]
         chunk_ids: [ABNB-2026Q1-ER-EX99-001-c03, ABNB-2026Q1-ER-EX99-002-c00]
       - question: How much revenue did Airbnb make in Q1 2026?
         values: [{ref: "kpi:ABNB:revenue:2026Q1"}]
