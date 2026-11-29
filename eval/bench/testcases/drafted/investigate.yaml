@@ -242,7 +242,7 @@ tasks:
     required_points:
       - Computes both margins on gross bookings
       - Explains the gap (scale, Delivery mix, international footprint), citing filings where possible
-    expected_gaps: [Uber's gross bookings include Delivery and Freight, so the bases differ]
+    expected_gaps: ["Uber's gross bookings include Delivery and Freight, so the bases differ"]
     expected_tools: [company_kpis, calculator, search_filings]
 
   - id: inv-delivery-sector

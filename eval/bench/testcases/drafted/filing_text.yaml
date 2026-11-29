@@ -28,7 +28,7 @@ tasks:
   - id: txt-uber-gross-bookings-definition
     companies: [UBER]
     question: How does Uber define gross bookings, and what does the measure exclude?
-    required_points: [Total dollar value including taxes, tolls and fees of Mobility rides, Delivery orders and Freight revenue, Excludes tips earned by drivers]
+    required_points: ["Total dollar value including taxes, tolls and fees of Mobility rides, Delivery orders and Freight revenue", "Excludes tips earned by drivers"]
     evidence_chunks: [UBER-2026Q1-ER-EX99-018-c00]
 
   - id: txt-uber-one-members
@@ -40,13 +40,13 @@ tasks:
   - id: txt-lyft-acquisitions
     companies: [LYFT]
     question: Which acquisitions took Lyft outside North America in 2025?
-    required_points: [Freenow (Intelligent Apps GmbH) in July 2025, nine new countries and 180+ cities, TBR Global Chauffeuring in October 2025]
+    required_points: ["Freenow (Intelligent Apps GmbH) in July 2025, nine new countries and 180+ cities", "TBR Global Chauffeuring in October 2025"]
     evidence_chunks: [LYFT-FY2025-1-000-c01, LYFT-FY2025-1A-002-c00]
 
   - id: txt-dash-marketplaces
     companies: [DASH]
     question: What marketplaces and membership programs does DoorDash list in its 2025 10-K?
-    required_points: [DoorDash, Wolt and Deliveroo Marketplaces, DashPass, Wolt+ and Deliveroo Plus, Over 35 million members as of December 31 2025]
+    required_points: ["DoorDash, Wolt and Deliveroo Marketplaces", "DashPass, Wolt+ and Deliveroo Plus", "Over 35 million members as of December 31 2025"]
     evidence_chunks: [DASH-FY2025-1-000-c00, DASH-FY2025-1-000-c01]
 
   - id: txt-dash-q2-commentary
