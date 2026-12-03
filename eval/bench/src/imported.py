@@ -58,6 +58,17 @@ def ask(repo: Path, commit: str) -> list[dict]:
     return out
 
 
+REVENUE_GUIDERS = {"ABNB", "BKNG", "EXPE"}
+
+
+def guidance_points(row: dict) -> list[str]:
+    if "compare with the company's guidance" not in row["question"] or "revenue" not in row["question"]:
+        return []
+    if set(companies(row)) <= REVENUE_GUIDERS:
+        return []
+    return ["Gives our revenue forecast", "Says the company does not guide revenue, or compares with the guided metric closest to it"]
+
+
 def research(repo: Path, commit: str) -> list[dict]:
     file = "research-gold.jsonl"
     return [task(
@@ -70,6 +81,7 @@ def research(repo: Path, commit: str) -> list[dict]:
         question=row["question"],
         answer={"type": "model_ref"},
         expected_refs=row.get("expected_refs", []),
+        required_points=guidance_points(row),
         trajectory={"expected_tools": row.get("expected_tools", []), "ordered": ordered(row.get("expected_tools", []))},
         requires_assumptions=row.get("requires_assumptions", False),
         review=review(row),

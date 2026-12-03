@@ -67,11 +67,23 @@ def default_as_of(data: AgentData, period: str) -> str:
     return data.as_of
 
 
-def financial_trajectory(company: str, metric: str, periods: list[str]) -> dict:
+TOOL_METRICS = {"diluted_eps": "eps_diluted", "stock_based_compensation": "sbc", "share_repurchases": "buybacks"}
+MAX_MEANINGFUL_GROWTH = 500
+FILING_ONLY_METRICS = {"sales_and_marketing", "research_and_development"}
+
+
+def financial_step(company: str, metric: str, periods: list[str]) -> dict:
+    if metric in FILING_ONLY_METRICS:
+        return {"tool": "search_filings", "args": {"company": company}, "periods": periods}
+    return {"tool": "financials", "args": {"company": company, "metric": TOOL_METRICS.get(metric, metric)}, "periods": periods}
+
+
+def financial_trajectory(company: str, metric: str, periods: list[str], extra: list[str] = ()) -> dict:
+    step = financial_step(company, metric, periods)
     return {
-        "expected_tools": ["financials"],
-        "ordered": [{"tool": "financials", "args": {"company": company, "metric": metric}, "periods": periods}],
-        "forbidden_tools": ["model_view", "run_scenario"],
+        "expected_tools": [step["tool"], *extra],
+        "ordered": [step, *({"tool": tool} for tool in extra)],
+        "forbidden_tools": ["model_view", "run_scenario"] if not extra else ["model_view"],
     }
 
 
@@ -122,6 +134,8 @@ def yoy_growth(data: AgentData) -> list[dict]:
                 if not prior or period_order(period) < TRAIN_FROM or prior.value <= 0:
                     continue
                 growth = round((f.value / prior.value - 1) * 100, 2)
+                if abs(growth) > MAX_MEANINGFUL_GROWTH:
+                    continue
                 label = FINANCIAL_LABELS[metric]
                 tasks.append(task(
                     id=f"gen-yoy-{ticker}-{metric}-{period}".lower(),
@@ -132,12 +146,7 @@ def yoy_growth(data: AgentData) -> list[dict]:
                     question=f"By what percentage did {data.short_name(ticker)}'s {label} change year over year in {period_text(period)}?",
                     answer={"type": "number_set", "values": [
                         value(growth, "percent", ticker, "growth"), fact_value(prior), fact_value(f)]},
-                    trajectory={
-                        "expected_tools": ["financials", "calculator"],
-                        "ordered": [{"tool": "financials", "args": {"company": ticker, "metric": metric}, "periods": [prior.period, period]},
-                                    {"tool": "calculator"}],
-                        "forbidden_tools": ["model_view"],
-                    },
+                    trajectory=financial_trajectory(ticker, metric, [prior.period, period], ["calculator"]),
                     evidence={"fact_ids": [prior.fact_id, f.fact_id]},
                     review={"origin": "generated:xbrl"},
                     provenance=provenance("yoy_growth"),

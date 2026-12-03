@@ -134,7 +134,7 @@ def research_tasks(data: AgentData, train: bool) -> list[dict]:
                               [ref(ticker, as_of, "scratch-\\d+", f"adj_ebitda.{fy}"),
                                ref(ticker, as_of, "val-scratch-\\d+", "price_target")], ["run_scenario"]))
             else:
-                specs.append(("scenario", "growth", f"If {name}'s revenue grows 2 points slower than we assume, what happens to {year}E revenue and EPS?",
+                specs.append(("scenario", "growth", f"If {name}'s revenue grows 2 points slower than we assume in every forecast year, what happens to {year}E revenue and EPS?",
                               [ref(ticker, as_of, "scratch-\\d+", f"revenue.{fy}"), ref(ticker, as_of, "scratch-\\d+", f"eps_diluted.{fy}")],
                               ["run_scenario"]))
             for category, kind, question, refs, tools in specs:
@@ -194,7 +194,7 @@ def investigate_tasks(data: AgentData, train: bool) -> list[dict]:
                 tasks.append(task(
                     id=f"gen-inv-growth-scenario-{ticker}-{period}".lower(), category="reported_vs_model", kind="growth_scenario",
                     as_of=as_of, companies=[ticker],
-                    question=f"How fast did {name}'s revenue grow year over year in {period_text(period)}, and what would 2 points slower revenue growth do to our price target?",
+                    question=f"How fast did {name}'s revenue grow year over year in {period_text(period)}, and what would 2 points slower revenue growth in every forecast year do to our price target?",
                     required_points=["Gives the reported y/y revenue growth", "Gives the base and scenario price targets"],
                     parts=[{"mode": "ask", "values": [value(pct, "percent", ticker, "revenue growth y/y", period)], "expected_refs": [], "chunk_ids": []},
                            {"mode": "research", "values": [], "expected_refs": [ref(ticker, as_of, "val-base", "price_target"),

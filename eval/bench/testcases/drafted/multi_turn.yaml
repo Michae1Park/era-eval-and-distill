@@ -112,7 +112,7 @@ tasks:
     companies: [LYFT]
     turns:
       - question: What's our 2027 adjusted EBITDA estimate for Lyft?
-        expected_refs: ["model:LYFT:2026\\-09\\-01:base:"]
+        expected_refs: ["model:LYFT:2026\\-09\\-01:base:adj_ebitda\\.FY2027"]
       - question: What if take rate is 50 bps lower?
         required_points: [Runs a scenario with a -0.005 take-rate delta and reports the change]
         expected_tools: [run_scenario]
