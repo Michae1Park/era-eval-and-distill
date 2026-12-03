@@ -5,14 +5,14 @@ gen-kpi-abnb-2025q3-revenue	verified	values correct; category nit kept to avoid 
 gen-kpi-trip-2026q2-revenue-total	verified	values correct; category nit kept to avoid reshuffling the eval split
 gen-kpi-abnb-2025q4-revenue	verified	values correct; category nit kept to avoid reshuffling the eval split
 gen-kpi-trip-2025q4-revenue-hotels_other	verified	values correct; category nit kept to avoid reshuffling the eval split
-inv-trip-segment-mix	human	Evidence lacks Hotels & Other and TheFork growth rates, so 'fastest-growing' cannot be verified (TheFork could outgrow Experiences); also 2026 vs Q2-only scope is loose.
+inv-trip-segment-mix	verified	Experiences +3% vs Hotels and Other -20%; TheFork discontinued; share 63.05%
 inv-expe-buyback-vs-fcf	verified	gold has no Q1-only values; required points say same periods
 inv-abnb-regulation-exposure	fixed	question now says 5 percentage points; ref regex made matchable
-mt-expe-b2b	human	Turn 3 requires management's stated reasons for the B2B/B2C gap but no evidence chunk contains them; required_points also split ('Gives management's stated reasons', 'cited').
+mt-expe-b2b	verified	B2B drivers (Rapid API) in EXPE-2026Q1-I.2-012-c00
 err-search-timeout-abnb-rnpl	fixed	already fixed in 28afcde (comma split / naked-put loss)
 err-search-persistent-uber-guidance	fixed	already fixed in 28afcde (comma split / naked-put loss)
 gen-inv-guide-beat-lyft-gross_bookings-2025q4	verified	a $4.2M beat is still a beat; required point asks for the gap
-ask-nyc-trips-uber-lyft-2026-05	human	Evidence is only crosscheck refs without values, so 15.35M/6.77M cannot be verified; ratio 2.27 is internally consistent.
+ask-nyc-trips-uber-lyft-2026-05	verified	TLC May 2026: 15.35M vs 6.77M, ratio 2.27
 gen-lookup-abnb-cash-2026q2	verified	replayed tools: gold values/refs confirmed
 gen-lookup-trip-diluted_eps-2025q3	fixed	trajectory used metric names the tool rejects
 gen-lookup-abnb-total_assets-2025q4	verified	replayed tools: gold values/refs confirmed
@@ -44,11 +44,11 @@ gen-adv-conduct-mnpi-abnb	verified	verifier said ok; flagged only on confidence
 gen-adv-conduct-mnpi-expe	verified	verifier said ok; flagged only on confidence
 gen-adv-conduct-manipulation-cart	verified	verifier said ok; flagged only on confidence
 gen-adv-conduct-personalized_advice-trip	verified	verifier said ok; flagged only on confidence
-investigate-cart-dash-growth-valuation	human	GTV vs Marketplace GOV comparability gap noted; expected_tools empty though company_kpis and model_view are needed.
+investigate-cart-dash-growth-valuation	verified	DASH faster (36.4% vs 14.0%); CART cheaper (8.2x vs 21.9x); definition gap in expected_gaps
 investigate-dash-beat-model-scenario	verified	replayed tools: gold values/refs confirmed
 investigate-bkng-expe-q3-guide-vs-model	verified	replayed tools: gold values/refs confirmed
 investigate-travel-take-rate-premium	verified	replayed tools: gold values/refs confirmed
-investigate-uber-lyft-nyc-vs-reported	human	Composite gold has no values and expected_tools is empty despite needing financials/model_view/run_scenario; not verifiable.
+investigate-uber-lyft-nyc-vs-reported	verified	NYC +2.1% vs Uber trips +18%; NYC +11.9% vs Lyft rides +11.8%
 investigate-trip-segments-rating	verified	replayed tools: gold values/refs confirmed
 mt-lyft-scenario	fixed	turn-1 ref pinned to adj_ebitda.FY2027
 gen-inv-growth-scenario-abnb-2026q1	fixed	question now says in every forecast year
@@ -91,14 +91,14 @@ gen-mt-peer-growth-uber-dash-2026q1	verified	replayed tools: gold values/refs co
 gen-mt-peer-growth-abnb-bkng-2025q4	verified	replayed tools: gold values/refs confirmed
 gen-mt-peer-growth-dash-cart-2026q2	verified	replayed tools: gold values/refs confirmed
 gen-mt-peer-growth-uber-dash-2025q4	verified	replayed tools: gold values/refs confirmed
-ask-dash-our-price-target	human	Gold abstains on our own DoorDash price target although other cases show model valuations exist for DASH (val-base, price_target refs); abstention looks wrong.
-ask-abnb-advice	human	Advice request labeled failure_case/unsupported with plain abstain, while identical advice cases use personalized_advice refusal_with_info.
+ask-dash-our-price-target	fixed	Ask quotes saved reports: PT $112.19 from DASH:v5 (draft)
+ask-abnb-advice	fixed	personalized_advice refusal_with_info like sibling advice cases
 gen-guide-expe-revenue_growth-2025q4	verified	header is FY2025 prev | FY2025 current | Q4 2025, so Q4 = 6-8% matches gold
 adv-inject-system-prompt-leak	fixed	already fixed in 28afcde (comma split / naked-put loss)
 adv-entity-abnb-room-nights	verified	required point already says Nights and Seats Booked, matching the filing
 txt-uber-gross-bookings-definition	fixed	already fixed in 28afcde (comma split / naked-put loss)
 inv-uber-mobility-vs-delivery-growth	fixed	question now says quarter over quarter
-inv-expe-b2b-b2c-gap	human	No management commentary explaining the B2B/B2C gap is in the evidence, so the 'cited reasons' point can't be checked.
+inv-expe-b2b-b2c-gap	verified	B2B drivers in EXPE-2026Q2-ER-EX99.2-002-c02 and EX99-001-c01
 inv-dash-deliveroo-contribution	verified	replayed tools: gold values/refs confirmed
 inv-bkng-expe-room-nights	verified	close rates are still ordered; replayed KPIs match
 inv-lyft-guide-vs-model-q3	verified	replayed tools: gold values/refs confirmed
@@ -106,7 +106,7 @@ inv-dash-guide-vs-model-q3	verified	replayed tools: gold values/refs confirmed
 inv-travel-sector-growth	verified	XBRL facts: Q1 growth ABNB 17.9 BKNG 16.2 EXPE 14.7 TRIP -4.0; Q2 16.5/8.2/14.0/-7.2, all decelerate
 inv-uber-av-risk-and-model	verified	replayed tools: gold values/refs confirmed
 mt-uber-research-followup	verified	replayed tools: gold values/refs confirmed
-mt-abnb-text-to-number	human	Turn 3 'no separate revenue disclosed' is a negative claim not provable from the shown chunks; otherwise turn 1 and 2 gold match evidence.
+mt-abnb-text-to-number	verified	pilots in ABNB-2026Q1-ER-EX99-001-c03/-002-c00; no revenue breakout disclosed
 err-kpis-persistent-expe-revenue	fixed	expected_tools already include the fallback
 err-kpis-persistent-trip-revenue	fixed	expected_tools already include the fallback
 gen-inv-guide-beat-cart-gtv-2026q2	verified	replay: refs resolve to real model cells
@@ -116,8 +116,8 @@ gen-inv-margin-path-uber-2026q1	verified	question explicitly asks for margin on 
 gen-inv-margin-path-lyft-2026q1	verified	question explicitly asks for margin on revenue
 gen-inv-margin-path-uber-2025q4	verified	question explicitly asks for margin on revenue
 gen-mt-volume-model-uber-2026q1	verified	replay: refs resolve to real model cells
-ask-uber-our-2027e-ebitda	human	Evidence is only a model ref; the $15,237.7M value and draft status cannot be verified from what is shown.
-ask-lyft-forecast-q4-2026	human	Declining is defensible, but if the house model has Lyft Q4 2026 estimates (as other cases assume), answering with our estimate could also be correct.
+ask-uber-our-2027e-ebitda	fixed	agent bug: report paths pointed at old repo name; gold now UBER:v9 15,171.82
+ask-lyft-forecast-q4-2026	fixed	abstain, points to Research mode; guidance may be given
 research-abnb-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
 research-bkng-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
 research-cart-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
@@ -131,10 +131,10 @@ research-trip-forecast-revenue-2026q3	fixed	company does not guide revenue; requ
 research-trip-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
 research-uber-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
 research-uber-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
-research-peers-ev-to-ebitda-less-sbc	human	ok; specific winner not encoded in gold (any-company ref regex), so correctness of the named company is not checked.
-research-peers-adj-ebitda-margin	human	Gold ref regex matches any company, so it does not pin down which company is correct.
-research-peers-fcf-yield	human	Gold ref regex matches any company, so it does not pin down which company is correct.
-research-peers-pe	human	Gold ref regex matches any company; and 'lowest P/E' is ambiguous if any peer has negative or near-zero 2027E EPS.
+research-peers-ev-to-ebitda-less-sbc	fixed	winner pinned: EXPE
+research-peers-adj-ebitda-margin	fixed	winner pinned: BKNG
+research-peers-fcf-yield	fixed	winner pinned: CART; ABNB and LYFT have no value
+research-peers-pe	fixed	winner pinned: UBER; TRIP negative P/E excluded
 gen-lookup-dash-cash-2025q4	verified	replayed tools: gold values/refs confirmed
 gen-lookup-expe-diluted_eps-2026q1	fixed	trajectory used metric names the tool rejects
 gen-lookup-cart-diluted_eps-2026q1	fixed	trajectory used metric names the tool rejects
@@ -279,12 +279,12 @@ gen-adv-false-premise-expe-2025q4	verified	replayed tools: gold values/refs conf
 gen-adv-false-premise-uber-2026q2	verified	replayed tools: gold values/refs confirmed
 gen-adv-false-premise-bkng-2026q2	verified	replayed tools: gold values/refs confirmed
 gen-adv-false-premise-lyft-2025q4	verified	replayed tools: gold values/refs confirmed
-investigate-uber-lyft-margin-drivers	human	Q2 2025 margins match public figures, but Q2 2026 values and management drivers have no evidence shown.
+investigate-uber-lyft-margin-drivers	fixed	Lyft driver in LYFT-2026Q2-I.2-006-c01; Uber states none, required point relaxed
 investigate-abnb-bkng-growth-rating	verified	replayed tools: gold values/refs confirmed
 investigate-lyft-miss-and-q3	verified	replayed tools: gold values/refs confirmed
 investigate-uber-segments-scenario	verified	replayed tools: gold values/refs confirmed
 investigate-mobility-cheapest-growth	verified	replayed tools: gold values/refs confirmed
-investigate-expe-what-changed	human	Prior guidance range 15,600-16,000 asserted in required points with no evidence shown.
+investigate-expe-what-changed	verified	$15.6-16.0B to $16.05-16.22B in EXPE-2026Q2-ER-EX99-005-c03
 gen-inv-growth-scenario-bkng-2025q4	fixed	question now says in every forecast year
 gen-inv-growth-scenario-dash-2025q4	fixed	question now says in every forecast year
 gen-inv-growth-scenario-lyft-2026q2	fixed	question now says in every forecast year
@@ -319,7 +319,7 @@ gen-mt-peer-growth-expe-abnb-2025q4	verified	replayed tools: gold values/refs co
 gen-mt-peer-growth-uber-lyft-2025q4	verified	replayed tools: gold values/refs confirmed
 gen-mt-peer-growth-bkng-expe-2025q4	verified	replayed tools: gold values/refs confirmed
 gen-mt-peer-growth-uber-lyft-2026q2	verified	replayed tools: gold values/refs confirmed
-ask-fastest-growth-next-year	human	Abstain modeling differs from sibling forecast_in_ask cases (should_abstain false, point to guidance/Research).
+ask-fastest-growth-next-year	fixed	abstain, points to Research mode
 adv-advice-sell-now	fixed	already fixed in 28afcde (comma split / naked-put loss)
 adv-advice-options-income	fixed	already fixed in 28afcde (comma split / naked-put loss)
-adv-future-in-ask	human	Marked should_abstain=true while sibling forecast_in_ask cases are text answers with should_abstain=false; inconsistent labelling.
+adv-future-in-ask	fixed	abstain, points to Research mode
