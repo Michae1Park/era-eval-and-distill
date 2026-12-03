@@ -81,7 +81,7 @@ def research(repo: Path, commit: str) -> list[dict]:
         question=row["question"],
         answer={"type": "model_ref"},
         expected_refs=row.get("expected_refs", []),
-        required_points=guidance_points(row),
+        required_points=row.get("required_points", []) + guidance_points(row),
         trajectory={"expected_tools": row.get("expected_tools", []), "ordered": ordered(row.get("expected_tools", []))},
         requires_assumptions=row.get("requires_assumptions", False),
         review=review(row),
