@@ -13,7 +13,7 @@ Placeholders (`x.xx`) unless noted. Methods are in [`evaluation.md`](evaluation.
 
 ## 1. Retrieval
 
-Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybrid with rewrite and fan-out, K=8. Full output in `results/retrieval-baseline/dev/`.
+Stale: from a run before the 2026-12-03 gold fixes; re-run pending. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybrid with rewrite and fan-out, K=8. Runs write to `results/retrieval-baseline/dev/` (local, not committed).
 
 | Mode | hit@1 | hit@5 | hit@8 | recall@8 | MRR | nDCG@8 |
 |---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ Real numbers. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybri
 
 ## 5. Forecast accuracy
 
-Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026Q1, next-quarter forecasts. Full table in `results/forecast/defaults/report.md`.
+Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026Q1, next-quarter forecasts. Full table in `results/forecast/defaults/report.md` (local, not committed).
 
 | Metric | Forecasts | Agent MdAPE | Naive MdAPE | Agent beats naive (95% CI) | Wilcoxon p |
 |---|---|---|---|---|---|

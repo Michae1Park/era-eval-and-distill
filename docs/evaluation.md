@@ -144,12 +144,12 @@ The standalone retrieval run ([1. Retrieval](#1-retrieval)) scores search on its
 - **Scope:** walk-forward over 8 companies, releases 2024Q4–2026Q1.
 - **No leakage:** inputs are cut at each as-of date; the scorer rejects forecasts dated after the print ([`forecast/score.py`](../eval/forecast/score.py)).
 - **Gold:** first-reported SEC actuals from the agent's database.
-- **Scored rows:** [`results/forecast/defaults/`](../results/forecast/defaults/).
+- **Scored rows:** `results/forecast/defaults/` (local, not committed).
 
 | Check | Reported as | Test | Gold | Example |
 |---|---|---|---|---|
-| Math-only forecast vs. naive | • Median % error (MdAPE)<br>• % of quarters beating naive<br>• Wilcoxon p | • [`backtest.py`](../eval/forecast/backtest.py)<br>• [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | [CART EPS Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/forecasts.csv?plain=1#L45) |
-| EPS vs. consensus | • Median % error (MdAPE)<br>• % of quarters closer than consensus<br>• Hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | [CART EPS Q2–Q3](https://github.com/Michae1Park/era-eval-and-post-training/blob/dev/results/forecast/defaults/consensus.csv?plain=1#L14-L15) |
+| Math-only forecast vs. naive | • Median % error (MdAPE)<br>• % of quarters beating naive<br>• Wilcoxon p | • [`backtest.py`](../eval/forecast/backtest.py)<br>• [`forecast/score.py`](../eval/forecast/score.py) | SEC actuals | CART EPS Q3 in `forecasts.csv` |
+| EPS vs. consensus | • Median % error (MdAPE)<br>• % of quarters closer than consensus<br>• Hit/miss quadrants | [`consensus.py`](../eval/forecast/consensus.py) | Pre-print consensus | CART EPS Q2–Q3 in `consensus.csv` |
 | LLM-adjusted forecast | Same as math-only | `backtest.py --proposer llm` | SEC actuals | Same as math-only |
 | As-of cutoff in search | No `search_filings` result is filed after the as-of date | [`rules.as_of_respected`](../eval/scoring/rules.py) | `as_of` and each chunk's `filed` date | Any task that searches filings |
 

@@ -220,10 +220,6 @@ __marimo__/
 .streamlit/secrets.toml
 __pycache__/
 eval/bench/testcases/review/*.pdf
-results/**/traces.jsonl
-results/**/reports/
-results/smoke/
 .venv
 eval/forecast/consensus/
-results/judge-cache.jsonl
-results/logs/
+results/
