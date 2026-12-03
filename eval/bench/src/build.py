@@ -130,7 +130,7 @@ def main() -> None:
     drafted, errors = drafted_tasks(data)
     if errors:
         raise SystemExit("\n".join(errors))
-    tasks = imported_tasks(args.agent_repo, commit) + split_generated(generate_all(data)) + split_drafted(drafted) + multistep_tasks(data)
+    tasks = imported_tasks() + split_generated(generate_all(data)) + split_drafted(drafted) + multistep_tasks(data)
     for t in tasks:
         t["provenance"].setdefault("commit", commit)
 

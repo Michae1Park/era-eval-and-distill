@@ -15,7 +15,7 @@ See [`bench-coverage.md`](bench-coverage.md) for current counts.
 
 | Source | Code | Gold from | Tasks |
 |---|---|---|---|
-| Agent gold sets (Ask, Research, Investigate, Extraction) | `eval/bench/src/imported.py` | Agent repo `evaluation/gold/` | ~500 |
+| Agent gold sets (Ask, Research, Investigate, Extraction) | `eval/bench/src/imported.py` | `eval/bench/testcases/imported/` (copied from agent repo `evaluation/gold/` at `894ed42`) | ~500 |
 | Templated from SEC XBRL | `eval/bench/src/generate.py` | `facts` table (SEC companyfacts / inline XBRL), never agent output | lookups, y/y growth, margins, derived Q4, peer comparisons, trends |
 | Templated from extraction labels | `eval/bench/src/generate.py` | 337 cross-checked KPI labels with release quotes | KPI lookups, guidance ranges, guide vs actual, EBITDA margins, injection variants |
 | Templated from filing dates | `eval/bench/src/generate.py` | EDGAR release dates | As-of traps (asked two days before the release) |
