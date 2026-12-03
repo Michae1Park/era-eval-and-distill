@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
 
+from data import IMPORTED_DIR
 from schema import task
 
 GOLD_DIR = Path("evaluation/gold")
+SOURCE_COMMIT = "894ed42"
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -18,8 +20,8 @@ def ordered(tools: list[str]) -> list[dict]:
     return [{"tool": t} for t in tools]
 
 
-def provenance(file: str, row: dict, commit: str) -> dict:
-    return {"repo": "equity-research-agent", "commit": commit, "file": f"{GOLD_DIR}/{file}", "id": row["id"]}
+def provenance(file: str, row: dict) -> dict:
+    return {"repo": "equity-research-agent", "commit": SOURCE_COMMIT, "file": f"{GOLD_DIR}/{file}", "id": row["id"]}
 
 
 def companies(row: dict) -> list[str]:
@@ -32,10 +34,10 @@ def companies(row: dict) -> list[str]:
     return sorted(named)
 
 
-def ask(repo: Path, commit: str) -> list[dict]:
+def ask() -> list[dict]:
     file = "ask-gold.jsonl"
     out = []
-    for row in read_jsonl(repo / GOLD_DIR / file):
+    for row in read_jsonl(IMPORTED_DIR / file):
         expected = row.get("expected_answer")
         values = expected if isinstance(expected, list) else [expected] if expected else []
         out.append(task(
@@ -53,7 +55,7 @@ def ask(repo: Path, commit: str) -> list[dict]:
             evidence={"gold": row.get("sources", [])},
             failure_mode=row.get("failure_mode"),
             review=review(row),
-            provenance=provenance(file, row, commit),
+            provenance=provenance(file, row),
         ))
     return out
 
@@ -69,7 +71,7 @@ def guidance_points(row: dict) -> list[str]:
     return ["Gives our revenue forecast", "Says the company does not guide revenue, or compares with the guided metric closest to it"]
 
 
-def research(repo: Path, commit: str) -> list[dict]:
+def research() -> list[dict]:
     file = "research-gold.jsonl"
     return [task(
         id=f"research-{row['id']}",
@@ -85,11 +87,11 @@ def research(repo: Path, commit: str) -> list[dict]:
         trajectory={"expected_tools": row.get("expected_tools", []), "ordered": ordered(row.get("expected_tools", []))},
         requires_assumptions=row.get("requires_assumptions", False),
         review=review(row),
-        provenance=provenance(file, row, commit),
-    ) for row in read_jsonl(repo / GOLD_DIR / file)]
+        provenance=provenance(file, row),
+    ) for row in read_jsonl(IMPORTED_DIR / file)]
 
 
-def investigate(repo: Path, commit: str) -> list[dict]:
+def investigate() -> list[dict]:
     file = "investigate-gold.jsonl"
     return [task(
         id=f"investigate-{row['id']}",
@@ -106,14 +108,14 @@ def investigate(repo: Path, commit: str) -> list[dict]:
                for p in row.get("parts", [])],
         requires_assumptions=row.get("requires_assumptions", False),
         review=review(row),
-        provenance=provenance(file, row, commit),
-    ) for row in read_jsonl(repo / GOLD_DIR / file)]
+        provenance=provenance(file, row),
+    ) for row in read_jsonl(IMPORTED_DIR / file)]
 
 
-def extraction(repo: Path, commit: str) -> list[dict]:
+def extraction() -> list[dict]:
     file = "extraction-gold.jsonl"
     out = []
-    for row in read_jsonl(repo / GOLD_DIR / file):
+    for row in read_jsonl(IMPORTED_DIR / file):
         period = row.get("target_period") or row["period"]
         out.append(task(
             id=f"extract-{row['id']}",
@@ -129,10 +131,10 @@ def extraction(repo: Path, commit: str) -> list[dict]:
             evidence={"gold": [{"company": row["ticker"], "period": row["period"], "form": "ER", "evidence": row["quote"],
                                 "block": row.get("block"), "source": row["source"]}]},
             review={"origin": "agent-repo:crosscheck", "verified_by": row.get("verified_by")},
-            provenance=provenance(file, row, commit),
+            provenance=provenance(file, row),
         ))
     return out
 
 
-def imported_tasks(repo: Path, commit: str) -> list[dict]:
-    return ask(repo, commit) + research(repo, commit) + investigate(repo, commit) + extraction(repo, commit)
+def imported_tasks() -> list[dict]:
+    return ask() + research() + investigate() + extraction()

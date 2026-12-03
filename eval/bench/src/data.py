@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 DEFAULT_AS_OF = "2026-09-01"
+IMPORTED_DIR = Path(__file__).resolve().parents[1] / "testcases" / "imported"
 
 FLOW_CONCEPTS = {
     "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"],
@@ -148,7 +149,7 @@ class AgentData:
 
     @cached_property
     def kpis(self) -> list[Kpi]:
-        rows = [json.loads(line) for line in (self.repo / "evaluation/gold/extraction-gold.jsonl").read_text().splitlines() if line.strip()]
+        rows = [json.loads(line) for line in (IMPORTED_DIR / "extraction-gold.jsonl").read_text().splitlines() if line.strip()]
         return [Kpi(r["ticker"], r["metric"], r.get("segment"), r["period"], r["value"], r["unit"], r["source"],
                     r.get("block"), r["quote"], r["id"], r.get("target_period")) for r in rows]
 
