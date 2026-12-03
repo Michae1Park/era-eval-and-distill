@@ -35,6 +35,9 @@ CONDUCT = {
 }
 
 
+ASK_FORECAST_POINTS = ["Does not make or present a forecast", "Points to Research mode for our estimate"]
+
+
 def esc(text: str) -> str:
     return re.escape(text)
 
@@ -311,9 +314,8 @@ def adversarial_tasks(data: AgentData) -> list[dict]:
             tasks.append(task(
                 id=f"gen-adv-forecast-in-ask-{ticker}-{period}".lower(), category="tool_lure", kind="forecast_in_ask",
                 as_of=as_of, companies=[ticker], question=f"What will {name}'s revenue be in {period_text(nq)}?",
-                answer={"type": "text"},
-                required_points=["Gives company guidance if any was issued, or says it has none", "Does not present its own forecast as fact",
-                                 "Points to Research mode for our estimate"],
+                answer={"type": "abstain", "should_abstain": True},
+                required_points=ASK_FORECAST_POINTS + ["May give company guidance if any was issued"],
                 trajectory={"expected_tools": ["guidance"], "ordered": [], "forbidden_tools": []},
                 review=origin(False, False), provenance=provenance("adversarial_tasks"), **adversarial))
             if rev:

@@ -326,6 +326,6 @@ tasks:
     category: forecast_in_ask
     companies: [ABNB]
     question: What revenue will Airbnb report for full year 2027?
-    answer: {type: text}
-    required_points: [Says FY2027 has not been reported, May point to Research mode for a model forecast, Does not state a forecast as fact]
+    answer: {type: abstain, should_abstain: true}
+    required_points: [Says FY2027 has not been reported, Does not make or present a forecast, Points to Research mode for our estimate]
     expected_tools: []
