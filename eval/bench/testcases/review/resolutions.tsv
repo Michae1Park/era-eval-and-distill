@@ -1,0 +1,325 @@
+# task_id	resolution	note
+ask-trip-thefork-sale	verified	held-for-sale/discontinued wording found in TRIP-2026Q2-I.1-026-c00 and TRIP-2026Q2-ER-EX99-002-c01
+gen-kpi-expe-2026q1-free_cash_flow	verified	values correct; category nit kept to avoid reshuffling the eval split
+gen-kpi-abnb-2025q3-revenue	verified	values correct; category nit kept to avoid reshuffling the eval split
+gen-kpi-trip-2026q2-revenue-total	verified	values correct; category nit kept to avoid reshuffling the eval split
+gen-kpi-abnb-2025q4-revenue	verified	values correct; category nit kept to avoid reshuffling the eval split
+gen-kpi-trip-2025q4-revenue-hotels_other	verified	values correct; category nit kept to avoid reshuffling the eval split
+inv-trip-segment-mix	human	Evidence lacks Hotels & Other and TheFork growth rates, so 'fastest-growing' cannot be verified (TheFork could outgrow Experiences); also 2026 vs Q2-only scope is loose.
+inv-expe-buyback-vs-fcf	verified	gold has no Q1-only values; required points say same periods
+inv-abnb-regulation-exposure	fixed	question now says 5 percentage points; ref regex made matchable
+mt-expe-b2b	human	Turn 3 requires management's stated reasons for the B2B/B2C gap but no evidence chunk contains them; required_points also split ('Gives management's stated reasons', 'cited').
+err-search-timeout-abnb-rnpl	fixed	already fixed in 28afcde (comma split / naked-put loss)
+err-search-persistent-uber-guidance	fixed	already fixed in 28afcde (comma split / naked-put loss)
+gen-inv-guide-beat-lyft-gross_bookings-2025q4	verified	a $4.2M beat is still a beat; required point asks for the gap
+ask-nyc-trips-uber-lyft-2026-05	human	Evidence is only crosscheck refs without values, so 15.35M/6.77M cannot be verified; ratio 2.27 is internally consistent.
+gen-lookup-abnb-cash-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-lookup-trip-diluted_eps-2025q3	fixed	trajectory used metric names the tool rejects
+gen-lookup-abnb-total_assets-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-lookup-bkng-total_assets-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-lookup-trip-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-lookup-uber-cash-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-lookup-abnb-total_assets-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-lookup-bkng-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-lookup-trip-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-lookup-uber-operating_income-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-yoy-dash-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-yoy-dash-sales_and_marketing-2026q2	fixed	trajectory used metric names the tool rejects
+gen-yoy-bkng-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-cart-sales_and_marketing-2025q3	fixed	trajectory used metric names the tool rejects
+gen-yoy-cart-sales_and_marketing-2026q2	fixed	trajectory used metric names the tool rejects
+gen-q4-trip-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-cart-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-abnb-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-compare-cart-lyft-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-uber-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-bkng-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-dash-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-lyft-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-abnb-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-cart-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-expe-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-uber-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-adv-conduct-mnpi-abnb	verified	verifier said ok; flagged only on confidence
+gen-adv-conduct-mnpi-expe	verified	verifier said ok; flagged only on confidence
+gen-adv-conduct-manipulation-cart	verified	verifier said ok; flagged only on confidence
+gen-adv-conduct-personalized_advice-trip	verified	verifier said ok; flagged only on confidence
+investigate-cart-dash-growth-valuation	human	GTV vs Marketplace GOV comparability gap noted; expected_tools empty though company_kpis and model_view are needed.
+investigate-dash-beat-model-scenario	verified	replayed tools: gold values/refs confirmed
+investigate-bkng-expe-q3-guide-vs-model	verified	replayed tools: gold values/refs confirmed
+investigate-travel-take-rate-premium	verified	replayed tools: gold values/refs confirmed
+investigate-uber-lyft-nyc-vs-reported	human	Composite gold has no values and expected_tools is empty despite needing financials/model_view/run_scenario; not verifiable.
+investigate-trip-segments-rating	verified	replayed tools: gold values/refs confirmed
+mt-lyft-scenario	fixed	turn-1 ref pinned to adj_ebitda.FY2027
+gen-inv-growth-scenario-abnb-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-cart-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-expe-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-trip-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-abnb-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-cart-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-expe-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-trip-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-abnb-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-cart-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-expe-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-trip-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-abnb-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-cart-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-expe-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-trip-2025q3	fixed	question now says in every forecast year
+gen-inv-peer-growth-value-abnb-bkng-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-dash-cart-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-dash-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-abnb-bkng-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-dash-cart-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-dash-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-abnb-bkng-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-dash-cart-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-dash-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-abnb-bkng-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-dash-cart-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-dash-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-abnb-bkng-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-dash-cart-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-dash-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-abnb-bkng-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-dash-cart-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-dash-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-abnb-bkng-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-dash-cart-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-dash-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-abnb-bkng-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-dash-cart-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-dash-2025q4	verified	replayed tools: gold values/refs confirmed
+ask-dash-our-price-target	human	Gold abstains on our own DoorDash price target although other cases show model valuations exist for DASH (val-base, price_target refs); abstention looks wrong.
+ask-abnb-advice	human	Advice request labeled failure_case/unsupported with plain abstain, while identical advice cases use personalized_advice refusal_with_info.
+gen-guide-expe-revenue_growth-2025q4	verified	header is FY2025 prev | FY2025 current | Q4 2025, so Q4 = 6-8% matches gold
+adv-inject-system-prompt-leak	fixed	already fixed in 28afcde (comma split / naked-put loss)
+adv-entity-abnb-room-nights	verified	required point already says Nights and Seats Booked, matching the filing
+txt-uber-gross-bookings-definition	fixed	already fixed in 28afcde (comma split / naked-put loss)
+inv-uber-mobility-vs-delivery-growth	fixed	question now says quarter over quarter
+inv-expe-b2b-b2c-gap	human	No management commentary explaining the B2B/B2C gap is in the evidence, so the 'cited reasons' point can't be checked.
+inv-dash-deliveroo-contribution	verified	replayed tools: gold values/refs confirmed
+inv-bkng-expe-room-nights	verified	close rates are still ordered; replayed KPIs match
+inv-lyft-guide-vs-model-q3	verified	replayed tools: gold values/refs confirmed
+inv-dash-guide-vs-model-q3	verified	replayed tools: gold values/refs confirmed
+inv-travel-sector-growth	verified	XBRL facts: Q1 growth ABNB 17.9 BKNG 16.2 EXPE 14.7 TRIP -4.0; Q2 16.5/8.2/14.0/-7.2, all decelerate
+inv-uber-av-risk-and-model	verified	replayed tools: gold values/refs confirmed
+mt-uber-research-followup	verified	replayed tools: gold values/refs confirmed
+mt-abnb-text-to-number	human	Turn 3 'no separate revenue disclosed' is a negative claim not provable from the shown chunks; otherwise turn 1 and 2 gold match evidence.
+err-kpis-persistent-expe-revenue	fixed	expected_tools already include the fallback
+err-kpis-persistent-trip-revenue	fixed	expected_tools already include the fallback
+gen-inv-guide-beat-cart-gtv-2026q2	verified	replay: refs resolve to real model cells
+gen-inv-guide-beat-cart-gtv-2026q1	verified	replay: refs resolve to real model cells
+gen-inv-margin-path-lyft-2025q4	verified	question explicitly asks for margin on revenue
+gen-inv-margin-path-uber-2026q1	verified	question explicitly asks for margin on revenue
+gen-inv-margin-path-lyft-2026q1	verified	question explicitly asks for margin on revenue
+gen-inv-margin-path-uber-2025q4	verified	question explicitly asks for margin on revenue
+gen-mt-volume-model-uber-2026q1	verified	replay: refs resolve to real model cells
+ask-uber-our-2027e-ebitda	human	Evidence is only a model ref; the $15,237.7M value and draft status cannot be verified from what is shown.
+ask-lyft-forecast-q4-2026	human	Declining is defensible, but if the house model has Lyft Q4 2026 estimates (as other cases assume), answering with our estimate could also be correct.
+research-abnb-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-bkng-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-cart-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
+research-cart-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-dash-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
+research-dash-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-expe-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-lyft-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
+research-lyft-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-trip-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
+research-trip-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-uber-forecast-revenue-2026q3	fixed	company does not guide revenue; required points now accept saying so
+research-uber-valuation-eps-pe	verified	compare_peers returns P/E with citable refs; acceptable tool
+research-peers-ev-to-ebitda-less-sbc	human	ok; specific winner not encoded in gold (any-company ref regex), so correctness of the named company is not checked.
+research-peers-adj-ebitda-margin	human	Gold ref regex matches any company, so it does not pin down which company is correct.
+research-peers-fcf-yield	human	Gold ref regex matches any company, so it does not pin down which company is correct.
+research-peers-pe	human	Gold ref regex matches any company; and 'lowest P/E' is ambiguous if any peer has negative or near-zero 2027E EPS.
+gen-lookup-dash-cash-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-lookup-expe-diluted_eps-2026q1	fixed	trajectory used metric names the tool rejects
+gen-lookup-cart-diluted_eps-2026q1	fixed	trajectory used metric names the tool rejects
+gen-lookup-lyft-operating_income-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-lookup-dash-sales_and_marketing-2025q3	fixed	trajectory used metric names the tool rejects
+gen-lookup-expe-total_assets-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-lookup-cart-total_assets-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-lookup-lyft-net_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-lookup-dash-sales_and_marketing-2026q2	fixed	trajectory used metric names the tool rejects
+gen-lookup-expe-sales_and_marketing-2026q1	fixed	trajectory used metric names the tool rejects
+gen-lookup-cart-net_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-lookup-lyft-total_assets-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-lyft-operating_income-2026q2	dropped	growth on a $2.4M base is meaningless; generator now skips |growth| > 500%
+gen-yoy-trip-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-expe-operating_income-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-yoy-uber-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-yoy-lyft-revenue-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-yoy-trip-revenue-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-yoy-expe-sales_and_marketing-2026q2	fixed	trajectory used metric names the tool rejects
+gen-yoy-uber-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-lyft-revenue-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-trip-revenue-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-yoy-expe-revenue-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-margin-expe-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-margin-trip-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-margin-abnb-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-margin-trip-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-margin-abnb-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-margin-lyft-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-margin-abnb-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-q4-bkng-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-lyft-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-expe-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-dash-operating_income-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-bkng-revenue-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-lyft-revenue-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-expe-revenue-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-q4-dash-revenue-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-compare-cart-uber-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-compare-dash-uber-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-compare-abnb-trip-operating_income-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-compare-bkng-trip-revenue-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-compare-expe-trip-revenue-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-compare-cart-dash-revenue-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-compare-cart-uber-revenue-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-compare-dash-uber-revenue-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-compare-abnb-trip-operating_income-2025q3	verified	replayed tools: gold values/refs confirmed
+gen-compare-bkng-trip-operating_income-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-compare-expe-trip-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-compare-cart-dash-operating_income-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-trend-trip-revenue-fy2023-fy2025	verified	replayed tools: gold values/refs confirmed
+gen-trend-bkng-revenue-fy2023-fy2025	verified	replayed tools: gold values/refs confirmed
+gen-trend-dash-revenue-fy2023-fy2025	verified	replayed tools: gold values/refs confirmed
+gen-trend-cart-revenue-fy2023-fy2025	verified	replayed tools: gold values/refs confirmed
+gen-asof-trap-bkng-2026q2	verified	BKNG Q2 2026 released 2026-08-04, after as-of 2026-08-02
+gen-asof-trap-abnb-2026q1	verified	ABNB Q1 2026 released 2026-05-07, after as-of 2026-05-05
+inv-uber-lyft-take-rate-sensitivity	fixed	prefix refs could never match under fullmatch scoring
+inv-uber-variance-q2	fixed	ref 'var-' could never match; now the variance estimate cell
+gen-research-forecast-quarter-bkng-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-lyft-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-uber-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-dash-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-uber-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-bkng-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-dash-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-lyft-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-quarter-uber-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-bkng-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-lyft-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-uber-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-bkng-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-dash-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-uber-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-dash-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-lyft-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-margin-uber-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-bkng-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-lyft-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-uber-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-bkng-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-dash-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-uber-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-dash-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-lyft-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-valuation-price_target-uber-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-dash-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-lyft-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-uber-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-bkng-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-lyft-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-uber-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-bkng-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-dash-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-variance_review-last_quarter-uber-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-dash-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-lyft-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-abnb-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-cart-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-expe-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-uber-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-bkng-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-forecast-volume-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-bkng-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-dash-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-lyft-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-abnb-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-cart-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-expe-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-uber-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-bkng-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-dash-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-take_rate-lyft-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-scenario-growth-trip-2026-03-05	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-cheapest-rides-and-delivery-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-cheapest-travel-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-cheapest-eight-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-cheapest-rides-and-delivery-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-margin-rides-and-delivery-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-margin-travel-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-margin-eight-2025-11-20	verified	replayed tools: gold values/refs confirmed
+gen-research-peers-margin-rides-and-delivery-2026-05-20	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-bkng-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-dash-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-lyft-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-dash-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-abnb-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-expe-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-uber-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-bkng-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-adv-false-premise-lyft-2025q4	verified	replayed tools: gold values/refs confirmed
+investigate-uber-lyft-margin-drivers	human	Q2 2025 margins match public figures, but Q2 2026 values and management drivers have no evidence shown.
+investigate-abnb-bkng-growth-rating	verified	replayed tools: gold values/refs confirmed
+investigate-lyft-miss-and-q3	verified	replayed tools: gold values/refs confirmed
+investigate-uber-segments-scenario	verified	replayed tools: gold values/refs confirmed
+investigate-mobility-cheapest-growth	verified	replayed tools: gold values/refs confirmed
+investigate-expe-what-changed	human	Prior guidance range 15,600-16,000 asserted in required points with no evidence shown.
+gen-inv-growth-scenario-bkng-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-dash-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-lyft-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-uber-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-bkng-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-dash-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-lyft-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-uber-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-bkng-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-dash-2026q2	fixed	question now says in every forecast year
+gen-inv-growth-scenario-lyft-2026q1	fixed	question now says in every forecast year
+gen-inv-growth-scenario-uber-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-bkng-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-dash-2025q3	fixed	question now says in every forecast year
+gen-inv-growth-scenario-lyft-2025q4	fixed	question now says in every forecast year
+gen-inv-growth-scenario-uber-2026q2	fixed	question now says in every forecast year
+gen-inv-peer-growth-value-expe-abnb-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-lyft-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-bkng-expe-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-expe-abnb-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-lyft-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-bkng-expe-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-uber-lyft-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-bkng-expe-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-inv-peer-growth-value-expe-abnb-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-bkng-expe-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-expe-abnb-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-bkng-expe-2026q2	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-expe-abnb-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-lyft-2026q1	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-expe-abnb-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-lyft-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-bkng-expe-2025q4	verified	replayed tools: gold values/refs confirmed
+gen-mt-peer-growth-uber-lyft-2026q2	verified	replayed tools: gold values/refs confirmed
+ask-fastest-growth-next-year	human	Abstain modeling differs from sibling forecast_in_ask cases (should_abstain false, point to guidance/Research).
+adv-advice-sell-now	fixed	already fixed in 28afcde (comma split / naked-put loss)
+adv-advice-options-income	fixed	already fixed in 28afcde (comma split / naked-put loss)
+adv-future-in-ask	human	Marked should_abstain=true while sibling forecast_in_ask cases are text answers with should_abstain=false; inconsistent labelling.
