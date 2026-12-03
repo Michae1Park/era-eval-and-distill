@@ -1,11 +1,11 @@
 {
   "version": "0.3.0",
   "agent_commit": "097b888",
-  "tasks": 2685,
+  "tasks": 2684,
   "splits": {
     "test": 884,
     "dev": 538,
-    "train": 1263
+    "train": 1262
   },
   "retrieval": {
     "with_quotes": 755,
@@ -13,7 +13,7 @@
     "with_10q_alternates": 147
   },
   "reviewed": 0,
-  "sha256_16": "35603b83ee0248e1",
+  "sha256_16": "50e3c59035b03a58",
   "areas": {
     "dev": {
       "retrieval": 221,

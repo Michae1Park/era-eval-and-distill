@@ -8,7 +8,7 @@ tasks:
   - id: inv-uber-mobility-vs-delivery-growth
     category: segment_drivers
     companies: [UBER]
-    question: Which of Uber's Mobility and Delivery segments grew gross bookings faster from Q1 to Q2 2026, and what does management say drove each?
+    question: Which of Uber's Mobility and Delivery segments grew gross bookings faster quarter over quarter, from Q1 to Q2 2026, and what does management say drove each?
     parts:
       - mode: ask
         values:
@@ -177,7 +177,7 @@ tasks:
           - {label: Guidance low, ref: "guide:DASH:marketplace_gov:low:2026Q3"}
           - {label: Guidance high, ref: "guide:DASH:marketplace_gov:high:2026Q3"}
       - mode: research
-        expected_refs: ["model:DASH:2026\\-09\\-01:base:"]
+        expected_refs: ["model:DASH:2026\\-09\\-01:base:.+"]
     required_points:
       - States the guidance range and the model forecast
       - Names the drivers the forecast depends on most
@@ -207,7 +207,7 @@ tasks:
     question: If Uber's and Lyft's take rates each fell 50 bps, whose 2027 adjusted EBITDA would fall more in percentage terms?
     parts:
       - mode: research
-        expected_refs: ["model:UBER:", "model:LYFT:"]
+        expected_refs: ["model:UBER:.+", "model:LYFT:.+"]
     required_points:
       - Runs one scenario per company with a -0.005 take-rate delta
       - Compares the percentage change in 2027E adjusted EBITDA and names the more sensitive company
@@ -301,7 +301,7 @@ tasks:
       - mode: ask
         chunk_ids: [UBER-FY2025-1A-001-c01, UBER-FY2025-1-009-c01]
       - mode: research
-        expected_refs: ["model:UBER:2026\\-09\\-01:base:"]
+        expected_refs: ["model:UBER:2026\\-09\\-01:base:.+"]
     required_points:
       - Summarizes the 10-K's AV risk factor and names the AV competitors (Waymo, Zoox, Tesla)
       - States that the model has no explicit AV driver, if so, rather than inventing one
@@ -311,12 +311,12 @@ tasks:
   - id: inv-abnb-regulation-exposure
     category: risk_vs_model
     companies: [ABNB]
-    question: What does Airbnb say about short-term rental regulation, and how would a 5% lower nights growth change our 2027 revenue?
+    question: What does Airbnb say about short-term rental regulation, and how would nights growth 5 percentage points lower change our 2027 revenue?
     parts:
       - mode: ask
         chunk_ids: [ABNB-FY2025-1-008-c00]
       - mode: research
-        expected_refs: ["model:ABNB:"]
+        expected_refs: ["model:ABNB:.+"]
     required_points:
       - Cites the New York City de facto ban as the example the 10-K gives
       - Runs a scenario with lower nights growth and reports the 2027E revenue change
@@ -363,7 +363,7 @@ tasks:
     as_of: "2026-08-10"
     parts:
       - mode: research
-        expected_refs: ["var-"]
+        expected_refs: ["model:UBER:\\d{4}-\\d\\d-\\d\\d:base:\\w+\\.2026Q2"]
     required_points:
       - Uses the variance review for Q2 2026
       - Names the line with the largest percentage miss and the likely cause
