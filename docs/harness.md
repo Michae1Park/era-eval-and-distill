@@ -5,11 +5,11 @@ uv sync
 uv run python eval/bench/src/build.py ../equity-research-agent
 eval/serve.sh qwen3.6-27b-fp8 8001
 uv run python eval/harness/run.py --label <label> --split dev --k 4
-uv run python eval/harness/run.py --label <label> --subset eval/bench/testcases/tasks/debug.tsv --k 4
+uv run python eval/harness/run.py --label <label> --subset eval/bench/testcases/tasks/debug.tsv --slices core
 uv run python eval/scoring/score.py results/<label>/dev
 uv run python eval/scoring/taxonomy.py results/<label>/dev
 uv run python eval/scoring/compare.py results/<a>/dev results/<b>/dev
-uv run python eval/bench/src/debug.py results/baseline-27b/dev --size 200
+uv run python eval/bench/src/debug.py results/baseline-27b/dev
 ```
 
 Judge (after `score.py`, judge model on :8002):
