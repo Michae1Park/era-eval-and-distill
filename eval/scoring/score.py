@@ -81,7 +81,7 @@ def aggregate(rows: list[dict], key, value=lambda r: r["pass"]) -> dict:
         n = len(tasks)
         pass1 = sum(sum(s) / len(s) for s in tasks.values()) / n
         pass_k = sum(all(s) for s in tasks.values())
-        k = min(len(s) for s in tasks.values())
+        k = max(len(s) for s in tasks.values())
         out[group] = {"tasks": n, "k": k, "pass@1": round(pass1, 3),
                       "ci95": ci95([sum(s) / len(s) for s in tasks.values()], k), f"pass^{k}": round(pass_k / n, 3)}
     return out
