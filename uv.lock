@@ -295,7 +295,7 @@ dev = [
 ]
 
 [[package]]
-name = "era-eval"
+name = "era-eval-distillation"
 version = "0.3.0"
 source = { virtual = "." }
 dependencies = [

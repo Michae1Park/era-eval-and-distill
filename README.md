@@ -1,4 +1,4 @@
-# era-eval-and-post-training
+# era-eval-distillation
 
 Evaluate the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), then distill its teacher model (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show where the student closes the gap and at what cost.
 
@@ -19,7 +19,7 @@ Each fact lives in one doc; the others link to it.
 | [`docs/bench.md`](docs/bench.md) | What do we test on? | Sources, splits and eval sets (incl. debug slices), schema, gold rules |
 | [`docs/bench-coverage.md`](docs/bench-coverage.md) | How many of each? | Generated counts; never edited by hand |
 | [`docs/evaluation.md`](docs/evaluation.md) | How do we measure? | Checks, metrics, judge calibration, shift signals, cost |
-| [`docs/posttraining.md`](docs/posttraining.md) | How do we train? | SFT and DPO method |
+| [`docs/distillation.md`](docs/distillation.md) | How do we train? | SFT and DPO method |
 | [`docs/harness.md`](docs/harness.md) | How do I run it? | Every command; harness behavior |
 | [`docs/results.md`](docs/results.md) | What did we find? | Every number |
 

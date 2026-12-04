@@ -1,4 +1,4 @@
-# Post-training
+# Distillation
 
 > **Answers:** How do we train? The SFT and DPO method.
 

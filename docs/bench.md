@@ -26,7 +26,7 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 | `dev` | `tasks/dev.jsonl` | 530 | Full reference set; the teacher baseline runs here. Re-run only at milestones |
 | `debug` | `tasks/debug.tsv` | 84 (ids into dev) | Every iteration, slice by slice (below) |
 | `test` | `tasks/test.jsonl` | 539 | Final numbers only; not looked at while iterating |
-| `train` | `training/data/train.jsonl` | 1,262 | Post-training prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
+| `train` | `training/data/train.jsonl` | 1,262 | Distillation prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
 
 **Debug set** (built by [`debug.py`](../eval/bench/src/debug.py) from the scored teacher baseline). Three disjoint slices, run in order and stopped at the first regression; all three together are a full debug run.
 
