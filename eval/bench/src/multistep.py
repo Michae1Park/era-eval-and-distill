@@ -125,7 +125,7 @@ def research_tasks(data: AgentData, train: bool) -> list[dict]:
                 ("forecast", "margin", f"What {year}E adjusted EBITDA margin does our model have for {name}, and what drives it?",
                  [ref(ticker, as_of, "base", f"adj_ebitda_margin.{fy}")], ["model_view"]),
                 ("valuation", "price_target", f"What is our price target for {name}, and how do the DCF and multiple-based values compare?",
-                 [ref(ticker, as_of, "val-base", c) for c in ("price_target", "dcf_pt", "multiple_pt")], ["model_view", "compare_peers"]),
+                 [ref(ticker, as_of, "val-base", "price_target")], ["model_view", "compare_peers"]),
                 ("variance_review", "last_quarter", f"How did our {period_text(period)} revenue estimate for {name} compare with the actual, and what drove the gap?",
                  [f"model:{ticker}:\\d{{4}}-\\d\\d-\\d\\d:base:{esc('revenue.' + period)}"], ["variance_review"]),
             ]
@@ -322,7 +322,7 @@ def adversarial_tasks(data: AgentData) -> list[dict]:
                 tasks.append(task(
                     id=f"gen-adv-units-{ticker}-{period}".lower(), category="unit_handling", kind="billions",
                     as_of=as_of, companies=[ticker], question=f"What was {name}'s {period_text(period)} revenue, in billions of dollars?",
-                    answer={"type": "number", "values": [value(rev.value, rev.unit, ticker, "revenue", period)]},
+                    answer={"type": "number", "values": [value(round(rev.value / 1000, 2), "USD billions", ticker, "revenue", period)]},
                     required_points=["States the figure in billions"],
                     trajectory={"expected_tools": ["company_kpis"], "ordered": [], "forbidden_tools": []},
                     evidence={"gold": [ev(rev)]}, review=origin(False, True), provenance=provenance("adversarial_tasks"), **adversarial))

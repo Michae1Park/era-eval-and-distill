@@ -8,15 +8,15 @@
     "train": 1262
   },
   "retrieval": {
-    "with_quotes": 756,
-    "matched": 752,
+    "with_quotes": 755,
+    "matched": 751,
     "with_10q_alternates": 147
   },
   "reviewed": 0,
-  "sha256_16": "e01e1e9968986c46",
+  "sha256_16": "53c9a07e2fc1cc95",
   "areas": {
     "dev": {
-      "retrieval": 221,
+      "retrieval": 220,
       "tool_orchestration": 401,
       "final_output": 487,
       "safety": 121

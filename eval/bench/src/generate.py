@@ -341,7 +341,6 @@ def guidance_tasks(data: AgentData) -> list[dict]:
                          "marketplace_gov": "marketplace_gov"}.get(metric)
         actual = data.kpi(ticker, actual_metric, target) or data.kpi(ticker, actual_metric, target, "total") if actual_metric and target else None
         if actual and low.unit == actual.unit:
-            midpoint = (low.value + high.value) / 2
             verdict = "above the range" if actual.value > high.value else "below the range" if actual.value < low.value else "within the range"
             tasks.append(task(
                 id=f"gen-guide-vs-actual-{ticker}-{metric}-{target}".lower(),
@@ -352,7 +351,6 @@ def guidance_tasks(data: AgentData) -> list[dict]:
                 question=f"Did {data.short_name(ticker)}'s {period_text(target)} {label} land above, within or below the range it had guided?",
                 answer={"type": "number_set", "values": values + [
                     value(actual.value, actual.unit, ticker, "actual", target),
-                    value(round(midpoint, 2), low.unit, ticker, "midpoint", target),
                     {"value": verdict, "unit": "verdict", "label": "verdict"}]},
                 trajectory={
                     "expected_tools": ["guidance", "company_kpis"],
