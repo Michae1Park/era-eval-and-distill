@@ -1,5 +1,7 @@
 # Post-training
 
+> **Answers:** How do we train? The SFT and DPO method.
+
 Distill the teacher (Qwen3.6-27B, same agent harness) into a student of 8B or smaller. Every stage is measured on the debug set with the checks in [`evaluation.md`](evaluation.md); commands in [`harness.md`](harness.md), numbers in [`results.md`](results.md).
 
 ## Training prompts

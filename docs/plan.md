@@ -1,5 +1,7 @@
 # Plan
 
+> **Answers:** What are we doing? The 9 steps, as a high-level TODO list. Status lives in [`action_items.md`](action_items.md).
+
 **Goal:** evaluate the equity-research-agent, then distill its teacher (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show how close it gets at what latency and cost. Written up as a case study for Medium.
 
 The steps are iterated several times. This is the high-level TODO list; day-to-day detail lives in [`action_items.md`](action_items.md).

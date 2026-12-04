@@ -1,5 +1,7 @@
 # Action items
 
+> **Answers:** Where are we now? Current state, next tasks, decisions and done log. Read this first when resuming.
+
 Working log for picking up where we left off. Read this first when resuming. The high-level TODO list is [`plan.md`](plan.md); tick it when a step finishes. Methods are in [`evaluation.md`](evaluation.md) and [`posttraining.md`](posttraining.md), numbers in [`results.md`](results.md).
 
 ## Current state (2026-12-04, end of session)

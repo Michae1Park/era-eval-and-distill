@@ -1,5 +1,7 @@
 # Harness and scoring
 
+> **Answers:** How do I run it? Every command, plus how the harness behaves.
+
 Every command lives here. What the sets are: [`bench.md`](bench.md#splits-and-eval-sets). What the checks mean: [`evaluation.md`](evaluation.md).
 
 ## Setup

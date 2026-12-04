@@ -1,5 +1,7 @@
 # Evaluation
 
+> **Answers:** How do we measure? Checks, metrics, judge calibration, shift signals and cost.
+
 How the agent is measured, from the teacher baseline through each student checkpoint: checks, metrics, judge calibration, shift signals and cost. The sets these run on are defined in [`bench.md`](bench.md#splits-and-eval-sets), commands are in [`harness.md`](harness.md), and numbers are in [`results.md`](results.md).
 
 ## Core checks
