@@ -56,7 +56,28 @@ def retrieval_miss(task: dict, calls: list[dict]) -> bool | None:
     if not wanted:
         return None
     seen = " ".join(json.dumps(c.get("result"), default=str) for c in calls)
-    return not any(w in seen for w in wanted)
+    return not any(w in seen for w in wanted) and not gold_values_in_rows(task, calls)
+
+
+def row_values(node) -> list[float]:
+    if isinstance(node, dict):
+        found = [node["value"]] if "id" in node and isinstance(node.get("value"), (int, float)) else []
+        found += [node["result"]] if "formula" in node and isinstance(node.get("result"), (int, float)) else []
+        return found + [v for child in node.values() for v in row_values(child)]
+    if isinstance(node, list):
+        return [v for child in node for v in row_values(child)]
+    return []
+
+
+def matches(gold: float, value: float) -> bool:
+    return any(abs(value / scale - gold) <= max(0.005, abs(gold) * 1e-4) for scale in (1, 1e3, 1e6, 1e9))
+
+
+def gold_values_in_rows(task: dict, calls: list[dict]) -> bool:
+    gold = list((task.get("answer") or {}).get("values") or []) + [v for t in task.get("turns") or [] for v in t.get("values") or []]
+    golds = [v["value"] for v in gold if isinstance(v.get("value"), (int, float))]
+    values = [v for c in calls for v in row_values(c.get("result"))]
+    return bool(golds) and all(any(matches(g, v) for v in values) for g in golds)
 
 
 def codes(task: dict, record: dict, score: dict) -> list[str]:
