@@ -29,6 +29,7 @@ The agent repo is the system under test and is never modified here. All eval cod
 | [`docs/evaluation.md`](docs/evaluation.md) | What is measured: eval sets, checks, judge calibration, shift analysis, cost |
 | [`docs/posttraining.md`](docs/posttraining.md) | Rejection-sampled SFT and on-policy DPO |
 | [`docs/results.md`](docs/results.md) | Results, starting from the teacher baseline |
+| [`docs/action_items.md`](docs/action_items.md) | Working log: current state, next steps, done |
 | [`docs/harness.md`](docs/harness.md) | How to run, score and compare |
 | [`docs/bench.md`](docs/bench.md) | ERA-Bench sources, splits, schema |
 | [`docs/bench-coverage.md`](docs/bench-coverage.md) | Generated bench counts |
