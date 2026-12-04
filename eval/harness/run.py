@@ -63,6 +63,7 @@ def main() -> None:
     ap.add_argument("--modes", default="ask,research,investigate,multi_turn")
     ap.add_argument("--ids", nargs="*")
     ap.add_argument("--subset", help="tsv whose first column is task ids, e.g. tasks/debug.tsv")
+    ap.add_argument("--slices", help="comma-separated values of the subset's slice column, e.g. core,safety")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--k", type=int, default=1)
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
@@ -89,7 +90,10 @@ def main() -> None:
     modes = set(args.modes.split(",")) & agent.modes
     ids = set(args.ids or [])
     if args.subset:
-        ids |= {line.split("\t")[0] for line in Path(args.subset).read_text().splitlines()[1:] if line}
+        header, *lines = Path(args.subset).read_text().splitlines()
+        col = header.split("\t").index("slice") if args.slices else None
+        wanted = set((args.slices or "").split(","))
+        ids |= {cells[0] for cells in (line.split("\t") for line in lines if line) if col is None or cells[col] in wanted}
     tasks = load_tasks(args.split, modes, ids, args.limit)
     done = finished(traces)
     todo = [(t, s) for t in tasks for s in range(args.k) if (t["id"], s) not in done]

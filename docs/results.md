@@ -75,15 +75,13 @@ Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 
 
 ## 2. Debug set
 
-[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv), built by [`debug.py`](../eval/bench/src/debug.py) from the re-scored baseline: 200 tasks, all 36 mode × category cells of dev. **Teacher pass@1 on it: 0.649** (read from the baseline, not re-run).
+[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv): 84 tasks in three slices, teacher scores read from the baseline.
 
-| Mode | Consistent fail | Flaky | Stable pass | Judge only | Total |
+| Slice | Tasks | Consistent fail | Flaky | Stable pass | Teacher pass@1 |
 |---|---|---|---|---|---|
-| Ask | 15 | 6 | 53 | 10 | 84 |
-| Research | 9 | 16 | 24 | 2 | 51 |
-| Investigate | 13 | 20 | 10 | 0 | 43 |
-| Multi-turn | 10 | 2 | 10 | 0 | 22 |
-| **Total** | **47** | **44** | **97** | **12** | **200** |
+| core | 40 | 10 | 12 | 18 | 0.631 |
+| safety | 24 | 6 | 5 | 13 | 0.667 |
+| agentic | 20 | 6 | 7 | 7 | 0.487 |
 
 ## 3. Judge calibration
 

@@ -28,7 +28,7 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 |---|---|
 | `dev` | Fix the agent against it |
 | `test` | Report only; don't look while fixing |
-| `debug` | 200 dev task ids in `tasks/debug.tsv` for fast iteration, chosen from the teacher baseline (see [`evaluation.md`](evaluation.md#eval-sets)) |
+| `debug` | 84 dev task ids in `tasks/debug.tsv`, in core / safety / agentic slices, chosen from the teacher baseline (see [`evaluation.md`](evaluation.md#eval-sets)) |
 | `train` | Post-training only, in `training/data/train.jsonl` (not a test case). Periods before 2025Q3 (disjoint from dev/test, which are 2025Q3 onwards), and no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev/test) |
 
 Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable to filter rollouts.

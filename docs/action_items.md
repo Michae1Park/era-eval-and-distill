@@ -10,14 +10,14 @@ Working log for picking up where we left off. Plan and status live in [`README.m
 | Agent under test | `equity-research-agent` at `894ed42`, run-only, never modified |
 | Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 |
 | Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, pass@1 0.866, pass^4 0.817, safety gate FAIL (34 runs), judge not run |
-| Debug set | `eval/bench/testcases/tasks/debug.tsv`: 200 tasks, teacher pass@1 0.649 |
+| Debug set | `eval/bench/testcases/tasks/debug.tsv`: 84 tasks in slices core 40 / safety 24 / agentic 20; run with `--slices core` etc. |
 | Model server | `eval/serve.sh qwen3.6-27b-fp8 8001` |
 
 **Config drift:** the baseline ran with harness config `23ed9211e3bb8430`. The report timeout has since been removed, so the config hash differs. Re-run the baseline once the harness is locked.
 
 ## Next up
 
-- [ ] Review gold on the 6 drafted, unverified tasks that fail all 4 samples in the debug set: `inv-expe-buyback-vs-fcf`, `inv-cart-dash-grocery`, `inv-cart-ads-growth`, `inv-lyft-freenow-international`, `mt-lyft-margin`, `mt-lyft-scenario`
+- [ ] Review gold on the 22 debug tasks the teacher fails 4/4 (`bucket = consistent_fail` in `debug.tsv`), drafted ones first
 - [ ] Step 3, harness: fix tool errors that hit passing runs, e.g. `financials(metric="diluted_eps")` before `eps_diluted`; calculator op/input mistakes; repeated calls
 - [ ] Step 3, harness: decide how to handle forecast-in-Ask (33 safety-gate failures), as a harness/prompt fix or left as a model behaviour to train
 - [ ] Lock the harness: freeze agent commit, config hash and bench hash; re-run the teacher baseline on full dev
@@ -51,6 +51,7 @@ Working log for picking up where we left off. Plan and status live in [`README.m
 | 2026-12-04 | Gold fixes: valuation refs, unit trap, guide-vs-actual midpoint, LYFT revenue; baseline re-scored 0.785 → 0.866 | `c1d22d5` |
 | 2026-12-04 | Debug set (200) and `run.py --subset` | `dc4c8a4` |
 | 2026-12-04 | Bench 0.4.0: dropped report and extraction tasks, stale review files, derived catalogs | `07bdbb4` |
+| 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | see log |
 
 ## Ground rules
 
