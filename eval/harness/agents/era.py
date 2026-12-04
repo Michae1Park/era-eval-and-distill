@@ -20,7 +20,7 @@ def _cut(value, limit: int):
 
 class EraAgent:
     name = "era"
-    modes = {"ask", "research", "investigate", "multi_turn", "report"}
+    modes = {"ask", "research", "investigate", "multi_turn"}
 
     def __init__(self):
         self.repo: Path | None = None
@@ -52,7 +52,7 @@ class EraAgent:
         self._guarded_models: set[int] = set()
 
     def run(self, task: dict) -> dict:
-        handlers = {"multi_turn": self._multi_turn, "investigate": self._investigate, "report": self._report}
+        handlers = {"multi_turn": self._multi_turn, "investigate": self._investigate}
         return handlers.get(task["mode"], self._single)(task)
 
     def _agent(self, task: dict, tool_set: str, injected: list, session=None):
@@ -107,17 +107,3 @@ class EraAgent:
                 step["result"] = _cut(step.get("result"), self.ctx.result_chars)
                 steps.append(step | {"scope": f"{sub['id']}:{sub['mode']}"})
         return {"answer": inv.answer, "stop": inv.stop, "investigation": data, "steps": steps, "injected": injected}
-
-    def _report(self, task: dict) -> dict:
-        from era_agent.asof import AsOf
-        from era_agent.research import pipeline
-        from era_agent.research.forecast import knobs
-        from era_agent.retrieval.search import SubQuestionRetriever
-        from era_agent.store import Store
-
-        search = SubQuestionRetriever.from_settings(Store(self.db, AsOf.today()), self.retrieval)
-        out = self.ctx.out / "reports"
-        ticker = task["companies"][0]
-        result = pipeline.run(self.db, ticker, task["as_of"], knobs(), True, False, search, out)
-        return {"answer": None, "stop": "done", "report": _cut(result, 20000),
-                "report_dir": str(out / ticker / task["as_of"]), "steps": []}

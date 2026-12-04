@@ -222,3 +222,5 @@ __pycache__/
 eval/bench/testcases/review/*.pdf
 .venv
 results/
+eval/bench/testcases/html/
+eval/bench/testcases/pdf/

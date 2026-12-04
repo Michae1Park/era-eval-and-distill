@@ -1,7 +1,6 @@
 import argparse
 import hashlib
 import json
-import shutil
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -15,7 +14,7 @@ from multistep import multistep_tasks
 from retrieval import ChunkIndex, attach_retrieval_gold
 from schema import stable_fraction
 
-BENCH_VERSION = "0.3.0"
+BENCH_VERSION = "0.4.0"
 BENCH_DIR = Path(__file__).parent.parent
 CASES_DIR = BENCH_DIR / "testcases"
 TRAIN_FILE = BENCH_DIR.parents[1] / "training" / "data" / "train.jsonl"
@@ -147,12 +146,6 @@ def main() -> None:
     out.mkdir(exist_ok=True)
     for split in ("dev", "test"):
         write_jsonl(out / f"{split}.jsonl", [t for t in tasks if t["split"] == split])
-    areas_dir = CASES_DIR / "areas"
-    shutil.rmtree(areas_dir, ignore_errors=True)
-    for split in ("dev", "test"):
-        (areas_dir / split).mkdir(parents=True)
-        for area, name in AREA_FILES.items():
-            write_jsonl(areas_dir / split / f"{name}.jsonl", [t for t in tasks if t["split"] == split and area in t["areas"]])
     TRAIN_FILE.parent.mkdir(parents=True, exist_ok=True)
     write_jsonl(TRAIN_FILE, [t for t in tasks if t["split"] == "train"])
 

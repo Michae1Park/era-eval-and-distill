@@ -123,10 +123,7 @@ def main() -> None:
     status = "finished"
     pool = ThreadPoolExecutor(args.workers or config["workers"])
     try:
-        futures = [pool.submit(work, i) for i in todo if i[0]["mode"] != "report"]
-        wait(futures)
-        for item in [i for i in todo if i[0]["mode"] == "report"]:
-            work(item)
+        wait([pool.submit(work, i) for i in todo])
     except KeyboardInterrupt:
         status = "cancelled"
         cancel_all.set()

@@ -41,7 +41,7 @@ def has_values(t: dict) -> bool:
 
 
 def has_output_gold(t: dict) -> bool:
-    return bool(has_values(t) or t.get("required_points") or t.get("expected_refs") or t.get("report")
+    return bool(has_values(t) or t.get("required_points") or t.get("expected_refs")
                 or any(p.get("expected_refs") for p in t.get("parts") or [])
                 or any(turn.get("required_points") or turn.get("expected_refs") for turn in t.get("turns") or []))
 

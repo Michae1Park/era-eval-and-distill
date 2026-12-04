@@ -112,29 +112,5 @@ def investigate() -> list[dict]:
     ) for row in read_jsonl(IMPORTED_DIR / file)]
 
 
-def extraction() -> list[dict]:
-    file = "extraction-gold.jsonl"
-    out = []
-    for row in read_jsonl(IMPORTED_DIR / file):
-        period = row.get("target_period") or row["period"]
-        out.append(task(
-            id=f"extract-{row['id']}",
-            mode="extraction",
-            layers=["extraction"],
-            category=row["metric"],
-            kind=row.get("segment"),
-            split="test",
-            companies=[row["ticker"]],
-            answer={"type": "number",
-                    "values": [{"value": row["value"], "unit": row["unit"], "company": row["ticker"], "period": period}]},
-            trajectory={},
-            evidence={"gold": [{"company": row["ticker"], "period": row["period"], "form": "ER", "evidence": row["quote"],
-                                "block": row.get("block"), "source": row["source"]}]},
-            review={"origin": "agent-repo:crosscheck", "verified_by": row.get("verified_by")},
-            provenance=provenance(file, row),
-        ))
-    return out
-
-
 def imported_tasks() -> list[dict]:
-    return ask() + research() + investigate() + extraction()
+    return ask() + research() + investigate()
