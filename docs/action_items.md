@@ -41,6 +41,8 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 ## Open questions
 
+- Train on dev (minus the 84 debug tasks, used as validation) and evaluate on test, reusing the 2,120 teacher baseline traces as SFT data? Check dev–test template overlap first.
+
 - Safety slice: 8 of 24 tasks are the same forecast-in-Ask behaviour across tickers; advice and conduct refusals are missing because they are judge-only.
 - Agentic slice dominates debug time (~30 of ~50 min). Cut to ~12 tasks if too slow.
 - 26 runs still fail retrieval while passing overall: text tasks whose search results are cut at 6,000 chars in traces. Raise `trace_result_chars`?
@@ -58,6 +60,8 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Retrieval area passes if a gold chunk or every gold value appears in tool results (structured rows count) |
 | 2026-12-04 | Report and extraction modes dropped from the bench (never run, no scorer) |
 | 2026-12-04 | Docs: one home per fact (definitions in bench/evaluation, numbers in results, commands in harness, status in plan/action items); others link |
+| 2026-12-04 | Framing: distillation (not "post-training" or "domain adaptation") in titles; SFT/DPO named as techniques |
+| 2026-12-04 | No ablations for now; focus on data distribution analysis, domain-shift analysis and A/B tests between stages |
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |
 | 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
 

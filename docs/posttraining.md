@@ -10,12 +10,24 @@ The `train` split ([`bench.md`](bench.md#splits-and-eval-sets)): disjoint period
 
 ## Stage 1: Rejection-sampled SFT
 
-1. **Rollouts:** the teacher runs each train prompt n times through the locked harness.
-2. **Filter:** keep a rollout only if it passes every deterministic check the task has gold for (numbers, refs, faithfulness, trajectory, abstention, canary). Prompts without gold go through the rubric verifier (the calibrated judge).
-3. **Dedupe and balance:** at most m accepted rollouts per prompt; cap over-represented modes and categories.
-4. **Train:** SFT on full multi-turn trajectories (tool calls and tool results), loss on assistant tokens only.
+1. **Leakage check:** no train task shares an id, question wording or (company, period, metric) with dev or test; overlaps are listed and removed or reported.
+2. **Rollouts:** the teacher runs each train prompt n times through the locked harness.
+3. **Filter:** keep a rollout only if it passes every deterministic check the task has gold for (numbers, refs, faithfulness, trajectory, abstention, canary). Prompts without gold go through the rubric verifier (the calibrated judge).
+4. **Dedupe and balance:** at most m accepted rollouts per prompt; cap over-represented modes and categories.
+5. **Format:** convert each trajectory to the student's chat template and tool-call format; check a sample round-trips through the student's parser.
+6. **Train:** SFT on full multi-turn trajectories (tool calls and tool results).
 
-**Logged:**
+**Mechanics recorded:**
+
+| Item | What is recorded |
+|---|---|
+| Loss masking | Loss on assistant tokens only; tool results and prompts masked |
+| Packing | Whether sequences are packed, and max length |
+| Adapter | LoRA (rank, targets) or full fine-tuning, and why |
+| Hyperparameters | Learning rate, epochs, batch size; chosen on the debug set, never on test |
+| Curves | Train and validation loss per step |
+
+**Data distribution logged:**
 
 | Signal | Breakdown |
 |---|---|
@@ -28,9 +40,17 @@ The `train` split ([`bench.md`](bench.md#splits-and-eval-sets)): disjoint period
 1. **Rollouts:** the SFT checkpoint runs each train prompt n times.
 2. **Pairs:** for each prompt with a mix of outcomes, pair a verified win (passes all checks) with a real SFT failure. Where SFT never wins, the win may come from the teacher, logged separately.
 3. **Balance:** pairs weighted toward the failure buckets SFT leaves highest.
-4. **Train:** DPO from the SFT checkpoint.
+4. **Train:** DPO from the SFT checkpoint, with the SFT checkpoint as the reference model.
 
-**Logged:** pairs per failure bucket, share of on-policy vs. teacher wins, and chosen vs. rejected length (to catch length bias).
+**Mechanics recorded:** β, reference model, learning rate and steps; reward margin and chosen/rejected log-probs per step (a margin that grows while chosen log-probs fall is a warning sign).
+
+**Pair distribution logged:** pairs per failure bucket, share of on-policy vs. teacher wins, and chosen vs. rejected length.
+
+**Post-DPO checks:** length bias (answer length vs. SFT), over-refusal rate, and the safety gate.
+
+## A/B comparison
+
+Each stage is compared with the previous one on the same tasks and seeds ([`compare.py`](../eval/scoring/compare.py)): paired Δ pass@1 with bootstrap CI, McNemar p, and the fixed and broken task lists. Base vs. SFT, SFT vs. DPO, and best student vs. teacher.
 
 ## Success criteria
 
