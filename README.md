@@ -6,26 +6,13 @@ The agent repo is the system under test and is never modified here. All eval cod
 
 ## Plan
 
-| # | Step | Output | Status |
-|---|---|---|---|
-| **Eval** | | | |
-| 1 | Baseline the teacher on full dev; extract a 50–300 task debug set, categorized | [Baseline](docs/results.md#1-teacher-baseline), [debug set](docs/results.md#2-debug-set) | Done |
-| 2 | Small human calibration set for the judge | 50 labelled runs, Cohen's κ and % agreement | TODO |
-| 3 | Lock the agent harness (improve first, then freeze) | Frozen harness commit and config hash | In progress |
-| **Data** | | | |
-| 4 | Rejection sampling: teacher rollouts on train, filtered by deterministic checks and rubric verifiers, then SFT | Rejection rates, data distribution, SFT checkpoint | TODO |
-| 5 | On-policy rollouts from the SFT checkpoint; pair verified wins against real SFT failures, then DPO | Preference pairs, DPO checkpoint | TODO |
-| **Analysis** | | | |
-| 6 | Multi-seed eval: base → SFT → DPO | pass@1 and pass^k with CIs per checkpoint | TODO |
-| 7 | Distribution-shift analysis across checkpoints | Tool calls, step cost, failure buckets | TODO |
-| 8 | Judge calibration: deterministic checks first, LLM judge validated on the 50 human-verified runs | Agreement report | TODO |
-| **Decision** | | | |
-| 9 | Task success vs. latency and cost: small base → SFT → SFT + DPO → teacher | Pareto table and write-up | TODO |
+The high-level TODO list is in [`docs/plan.md`](docs/plan.md): eval → data (SFT, DPO) → eval and shift analysis → decision and write-up. Day-to-day progress is in [`docs/action_items.md`](docs/action_items.md).
 
 ## Docs
 
 | Doc | Contents |
 |---|---|
+| [`docs/plan.md`](docs/plan.md) | High-level TODO list: the 9 steps |
 | [`docs/evaluation.md`](docs/evaluation.md) | What is measured: eval sets, checks, judge calibration, shift analysis, cost |
 | [`docs/posttraining.md`](docs/posttraining.md) | Rejection-sampled SFT and on-policy DPO |
 | [`docs/results.md`](docs/results.md) | Results, starting from the teacher baseline |
