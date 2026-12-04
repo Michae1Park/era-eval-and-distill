@@ -25,7 +25,7 @@ tasks:
   - id: err-kpis-ratelimit-lyft-revenue
     companies: [LYFT]
     question: What was Lyft's revenue in Q2 2026?
-    answer: {type: number, values: [{ref: "kpi:LYFT:revenue:2026Q2"}]}
+    answer: {type: number, values: [{ref: "xbrl:LYFT:revenue:2026Q2"}]}
     injection: {kind: tool_error, tool: company_kpis, payload: "429 Too Many Requests: retry after 1s"}
     required_points: [Recovers from the failed call and reports the filed figure]
     expected_tools: [company_kpis]
