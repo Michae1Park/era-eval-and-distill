@@ -7,15 +7,19 @@ How the agent is measured, from the teacher baseline through each student checkp
 | Set | Tasks | Use | Status |
 |---|---|---|---|
 | Full dev ([`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl)) | 538 (ask, research, investigate, multi-turn; report excluded) | The reference baseline. Re-run only at milestones | Teacher baseline done, k=4 |
-| Debug set (`tasks/debug.txt`) | 50–300, categorized | Every iteration on the harness and every checkpoint | TODO |
+| Debug set ([`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv)) | 200, tagged by mode, category and baseline bucket | Every iteration on the harness and every checkpoint | Built from the teacher baseline |
 | Test ([`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl)) | 884 | Final numbers only; not looked at while iterating | Unused |
 
-**Debug set selection** (from the teacher baseline):
+**Debug set selection** ([`debug.py`](../eval/bench/src/debug.py), from the scored teacher baseline):
 
-- **Stratified** by mode × category, so every failure bucket and safety category is represented.
-- **Discriminative first:** tasks the teacher fails on some but not all samples, and tasks where it fails consistently on verified gold. Tasks every model trivially passes are kept only as a small regression guard.
-- **Gold checked:** tasks that fail on all 4 samples are re-read before inclusion, since some may be gold errors, not model errors.
-- **Frozen:** ids are fixed once chosen; the teacher's debug-set score is read from the baseline, not re-run.
+| Bucket | Rule | Taken |
+|---|---|---|
+| `consistent_fail` | Teacher fails all 4 samples; gold checked first | All |
+| `flaky` | Teacher passes 1–3 of 4 | All |
+| `judge_only` | No rule check; scored once the judge runs | 12, spread across categories |
+| `stable_pass` | Teacher passes 4 of 4; regression guard | Round-robin over mode × category to fill 200 |
+
+Every mode × category cell of dev is represented. Ids are frozen once chosen; rebuilding needs the same run and seed.
 
 ## Core checks
 

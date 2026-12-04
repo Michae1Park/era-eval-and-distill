@@ -9,7 +9,7 @@ The agent repo is the system under test and is never modified here. All eval cod
 | # | Step | Output | Status |
 |---|---|---|---|
 | **Eval** | | | |
-| 1 | Baseline the teacher on full dev; extract a 50–300 task debug set, categorized | [Baseline](docs/results.md#1-teacher-baseline), `debug.txt` | Baseline done; debug set TODO |
+| 1 | Baseline the teacher on full dev; extract a 50–300 task debug set, categorized | [Baseline](docs/results.md#1-teacher-baseline), [debug set](docs/results.md#2-debug-set) | Done |
 | 2 | Small human calibration set for the judge | 50 labelled runs, Cohen's κ and % agreement | TODO |
 | 3 | Lock the agent harness (improve first, then freeze) | Frozen harness commit and config hash | In progress |
 | **Data** | | | |
