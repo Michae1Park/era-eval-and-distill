@@ -1,4 +1,4 @@
-# era-eval-distillation
+# era-eval-and-distill
 
 Evaluate the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), then distill its teacher model (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show where the student closes the gap and at what cost.
 
