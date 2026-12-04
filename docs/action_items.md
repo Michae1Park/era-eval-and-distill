@@ -51,7 +51,7 @@ Working log for picking up where we left off. Plan and status live in [`README.m
 | 2026-12-04 | Gold fixes: valuation refs, unit trap, guide-vs-actual midpoint, LYFT revenue; baseline re-scored 0.785 → 0.866 | `c1d22d5` |
 | 2026-12-04 | Debug set (200) and `run.py --subset` | `dc4c8a4` |
 | 2026-12-04 | Bench 0.4.0: dropped report and extraction tasks, stale review files, derived catalogs | `07bdbb4` |
-| 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | see log |
+| 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | `00484c1` |
 
 ## Ground rules
 
