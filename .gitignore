@@ -221,5 +221,4 @@ __marimo__/
 __pycache__/
 eval/bench/testcases/review/*.pdf
 .venv
-eval/forecast/consensus/
 results/
