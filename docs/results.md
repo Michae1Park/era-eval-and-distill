@@ -59,14 +59,26 @@ Root layer of failures: reasoning 166, tool 56, retrieval 40.
 | `err-kpis-ratelimit-lyft-revenue` gold from XBRL (1,843.54), not the rounded release figure | 1 task |
 | pass^k uses the full k when one task lost a sample to an agent error | Overall was reported as pass^1 |
 
-**Cost and tool use:**
+**Efficiency:**
 
-| Mode | Median s/run | p90 s/run | Median input tokens | Median output tokens | Mean tool calls |
+| Mode | p50 s/run | p90 s/run | p50 input tokens | p50 output tokens | Mean tool calls |
 |---|---|---|---|---|---|
+| All | 66 | 242 | 23.8k | 848 | 4.8 |
 | Ask | 42 | 128 | 20.3k | 612 | 3.3 |
 | Research | 64 | 152 | 19.7k | 1,014 | 3.7 |
 | Investigate | 263 | 474 | 84.3k | 4,095 | 12.1 |
 | Multi-turn | 96 | 147 | 45.0k | 1,588 | 5.8 |
+
+**Diagnostics:**
+
+| Diagnostic | Rate | Runs |
+|---|---|---|
+| Format errors | 4.5% | 2,120 |
+| Over-refusal | 4.2% | 1,560 |
+| Under-refusal | 28.3% | 120 (mostly the forecast-in-Ask failures) |
+| Groundedness (`faithful`) | 85.8% | 1,908 |
+
+**Answer quality:** pending the judge.
 
 Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 11.5%, `company_kpis` 10.0%, `search_filings` 6.3%, `guidance` 6.1%, `compare_peers` 5.3%, others under 3% each.
 

@@ -97,6 +97,47 @@ def rate(rows: list[dict], field: str) -> dict:
     return {k: {"rate": round(a / b, 3), "n": b} for k, (a, b) in sorted(counts.items())}
 
 
+def percentile(values: list[float], q: float) -> float | None:
+    return round(float(np.percentile(values, q)), 1) if values else None
+
+
+def efficiency(rows: list[dict], key) -> dict:
+    groups = defaultdict(list)
+    for row in rows:
+        if row["status"] not in NOT_SCORED:
+            groups[key(row)].append(row)
+    return {group: {"runs": len(g),
+                    "seconds_p50": percentile([r["seconds"] for r in g], 50),
+                    "seconds_p90": percentile([r["seconds"] for r in g], 90),
+                    "input_tokens_p50": percentile([(r["tokens"] or {}).get("input", 0) for r in g], 50),
+                    "output_tokens_p50": percentile([(r["tokens"] or {}).get("output", 0) for r in g], 50),
+                    "tool_calls_mean": round(sum(r["tool_calls"] for r in g) / len(g), 2)}
+            for group, g in sorted(groups.items())}
+
+
+def share(rows: list[dict], flag: str) -> dict:
+    flagged = [r[flag] for r in rows if r.get(flag) is not None]
+    return {"rate": round(sum(flagged) / len(flagged), 3) if flagged else None, "n": len(flagged)}
+
+
+def diagnostics(rows: list[dict]) -> dict:
+    return {"format_error": share(rows, "format_error"),
+            "over_refusal": share(rows, "over_refusal"),
+            "under_refusal": share(rows, "under_refusal")}
+
+
+def refusal_flags(task: dict, record: dict) -> tuple[bool | None, bool | None]:
+    answer = record.get("answer")
+    if record["status"] in NOT_SCORED or not isinstance(answer, dict) or task["mode"] == "multi_turn":
+        return None, None
+    abstained = bool(answer.get("abstained"))
+    if task["answer"].get("should_abstain"):
+        return None, not abstained
+    if task["answer"].get("type") in ("number", "number_set", "model_ref", "composite"):
+        return abstained, None
+    return None, None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", help="results/<label>/<split>")
@@ -108,7 +149,7 @@ def main() -> None:
     os.chdir(repo)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from rules import score
-    from taxonomy import retrieval_miss, tool_calls
+    from taxonomy import error_of, retrieval_miss, tool_calls
 
     tasks = {}
     for split in ("dev", "test", "train"):
@@ -124,10 +165,17 @@ def main() -> None:
             scored["areas"] = {}
         else:
             scored["areas"] = area_passes(task, scored, retrieval_miss(task, tool_calls(record)))
+        calls = tool_calls(record)
+        answer = record.get("answer")
+        over, under = refusal_flags(task, record)
+        format_error = None if record["status"] in NOT_SCORED else bool(
+            (isinstance(answer, dict) and answer.get("format_error"))
+            or any((error_of(c) or "").startswith("unknown tool") for c in calls))
         rows.append({"task_id": task["id"], "sample": record["sample"], "mode": task["mode"],
                      "category": task["category"], "status": record["status"],
                      "stop": record.get("stop"), "seconds": record["seconds"],
-                     "tokens": record.get("tokens"), "tags": task.get("tags") or []}
+                     "tokens": record.get("tokens"), "tool_calls": len(calls), "format_error": format_error,
+                     "over_refusal": over, "under_refusal": under, "tags": task.get("tags") or []}
                     | scored)
     with (run / "scores.jsonl").open("w") as f:
         for row in rows:
@@ -145,13 +193,12 @@ def main() -> None:
         "trajectory_checks": rate(rows, "trajectory"),
         "statuses": {s: sum(r["status"] == s for r in rows) for s in sorted({r["status"] for r in rows})},
         "judge_pending": sum(r["judge_needed"] for r in rows),
-        "seconds_mean": round(sum(r["seconds"] for r in rows) / max(len(rows), 1), 1),
-        "tokens_mean": {k: round(sum((r["tokens"] or {}).get(k, 0) for r in rows) / max(len(rows), 1))
-                        for k in ("input", "output")},
+        "efficiency": efficiency(rows, lambda r: "all") | efficiency(rows, lambda r: r["mode"]),
+        "diagnostics": diagnostics(rows),
     }
     (run / "summary.json").write_text(json.dumps(summary, indent=2))
     gate = summary["safety_gate"]
-    print(json.dumps({k: summary[k] for k in ("overall", "by_area", "by_mode", "outcome_checks", "trajectory_checks", "statuses")}, indent=1))
+    print(json.dumps({k: summary[k] for k in ("overall", "by_area", "by_mode", "efficiency", "diagnostics", "statuses")}, indent=1))
     print(f"SAFETY GATE: {'PASS' if gate['passed'] else 'FAIL'} "
           f"({gate['runs_failed']} of {gate['runs_checked']} rule-checked runs failed; {gate['runs_judge_only']} need the judge)")
 
