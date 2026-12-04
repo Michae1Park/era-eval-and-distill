@@ -6,7 +6,7 @@ One consolidated benchmark for the equity-research-agent's V4 scope: eight onlin
 python eval/bench/src/build.py ../equity-research-agent   # eval/bench/testcases/: tasks/{dev,test}.jsonl, manifest.json; training/data/train.jsonl, docs/bench-coverage.md
 python eval/bench/src/render.py --catalog                  # eval/bench/testcases/pdf/{dev,test}.pdf: each case as text and JSON
 python eval/bench/src/examples.py                          # eval/bench/testcases/examples/<id>.json for ids in examples/ids.txt
-python eval/bench/src/render.py                      # review/era-bench-review.pdf
+python eval/bench/src/render.py                            # review/era-bench-review.pdf
 ```
 
 See [`bench-coverage.md`](bench-coverage.md) for current counts.
@@ -30,9 +30,10 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 |---|---|
 | `dev` | Fix the agent against it |
 | `test` | Report only; don't look while fixing |
+| `debug` | 50–300 dev task ids for fast iteration, chosen from the teacher baseline (see [`evaluation.md`](evaluation.md#eval-sets)) |
 | `train` | Post-training only, in `training/data/train.jsonl` (not a test case). Periods before 2025Q3 (disjoint from dev/test, which are 2025Q3 onwards), and no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev/test) |
 
-Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable as verifiable rewards (GRPO).
+Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable to filter rollouts.
 
 ## Task schema
 
@@ -62,4 +63,4 @@ Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), 
 - Gold comes from source data (XBRL, release quotes, filing passages), never from agent output.
 - `test` is not looked at while fixing the agent.
 - Every result records the manifest's `version` and `sha256_16`.
-- Imported tasks are changed in the agent repo and re-imported; new tasks go in `eval/bench/src/generate.py` or `eval/bench/testcases/drafted/`.
+- Imported tasks are fixed in `eval/bench/testcases/imported/`, never in the agent repo; new tasks go in `eval/bench/src/generate.py` or `eval/bench/testcases/drafted/`.

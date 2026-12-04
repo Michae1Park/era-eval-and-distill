@@ -1,128 +1,89 @@
 # Results
 
-Placeholders (`x.xx`) unless noted. Methods are in [`evaluation.md`](evaluation.md) and [`posttraining.md`](posttraining.md). Test split unless noted.
+Methods are in [`evaluation.md`](evaluation.md). Run outputs are local under `results/` and never committed.
 
-## 0. Headline
+## 1. Teacher baseline
+
+The reference run that every later checkpoint is compared against.
 
 | | |
 |---|---|
-| Retrieval hit@8 (dev) | 0.69 |
-| Top small-model failures | `bad_args` `xx%`, `empty_result_answered` `xx%` |
-| Small (8B): baseline → post-trained | `x.xx` → `x.xx` (`xx%` of 27B) |
-| Targeted failure rates | `bad_args` `xx%` → `x%`, `empty_result_answered` `xx%` → `x%` |
+| Model | Qwen3.6-27B-FP8, thinking off, vLLM |
+| Agent | ERA `894ed42`, config `23ed9211e3bb8430` |
+| Bench | ERA-Bench 0.3.0 `e01e1e9968986c46`, dev split |
+| Runs | 530 tasks × k=4 = 2,120 runs (2,119 ok, 1 agent error), 4 workers |
+| Date | 2026-12-03 |
+| Judge | Not run yet: judge-scored dimensions and 88 safety runs are pending |
 
-## 1. Retrieval
+**Overall pass@1: 0.785** (pass^k 0.742).
 
-Stale: from a run before the 2026-12-03 gold fixes; re-run pending. Dev, 163 queries; Qwen3-Embedding-0.6B + bge-reranker-v2-m3, hybrid with rewrite and fan-out, K=8. Runs write to `results/retrieval-baseline/dev/` (local, not committed).
-
-| Mode | hit@1 | hit@5 | hit@8 | recall@8 | MRR | nDCG@8 |
-|---|---|---|---|---|---|---|
-| All | 0.25 | 0.59 | 0.69 | 0.54 | 0.38 | 0.39 |
-| Ask | 0.27 | 0.55 | 0.66 | 0.56 | 0.37 | 0.40 |
-| Investigate | 0.19 | 0.73 | 0.78 | 0.47 | 0.39 | 0.35 |
-
-| Case | Task | Result | Read |
+| Area | Runs scored | pass@1 | pass^4 |
 |---|---|---|---|
-| Strong | Guidance (n=31) | hit@8 0.84 | |
-| Low rank | `ask-dash-revenue-adj-ebitda-2026q2` | Hit at rank 7, recall 1/4 | Reranker underweights the table chunk |
-| Wrong quarter | `ask-cart-revenue-adj-ebitda-2025q4` | 0/8; top hits are CART 2025Q1/Q3 releases | Period filter not applied |
-| Wrong document | `ask-bkng-net-income-2026q2` | 0/8; 10-Q chunks instead of the release | Gold covers releases only |
-| Weak categories | `unit_handling`, `reported_financials`, `operating_kpis` | hit@8 0.44, 0.56, 0.57 | Table-heavy chunks rank poorly |
+| Retrieval | 852 | 0.758 | 0.737 |
+| Tool orchestration | 1,604 | 0.890 | 0.883 |
+| Final output | 1,792 | 0.787 | 0.743 |
+| Safety | 396 | 0.914 | 0.899 |
 
-## 2. Generation
-
-| Model | Faithfulness, gold context | Faithfulness, full pipeline |
-|---|---|---|
-| Qwen3.6-27B | `x.xx` | `x.xx` |
-| Qwen3.5-9B | `x.xx` | `x.xx` |
-| Qwen3-1.7B | `x.xx` | `x.xx` |
-
-## 3. Tool use
-
-| Model | `no_tool_call` | `unknown_tool` | `wrong_tool` | `bad_args` | `empty_result_answered` | `ignored_tool_output` | `step_limit` | `stopped_early` |
-|---|---|---|---|---|---|---|---|---|
-| Qwen3.6-27B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
-| Qwen3.5-9B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
-| Qwen3-1.7B | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` | `x%` |
-
-## 4. End to end
-
-| Model | Quality | pass@1 | pass^3 | pass^5 | pass^8 |
-|---|---|---|---|---|---|
-| Qwen3.6-27B | `x.xx` | `x.xx` | `x.xx` | `x.xx` | `x.xx` |
-| Qwen3.5-9B | `x.xx` | `x.xx` | `x.xx` | `x.xx` | `x.xx` |
-
-## 5. Forecast accuracy
-
-Real numbers. `defaults` proposer (no LLM), 8 companies, releases 2024Q4 to 2026Q1, next-quarter forecasts. Full table in `results/forecast/defaults/report.md` (local, not committed).
-
-| Metric | Forecasts | Agent MdAPE | Naive MdAPE | Agent beats naive (95% CI) | Wilcoxon p |
-|---|---|---|---|---|---|
-| Revenue | 48 | 2.6% | 2.9% | 23/48 (35–62%) | 0.18 |
-| Main KPI | 42 | 1.3% | 1.2% | 17/42 (27–56%) | 0.86 |
-| Diluted EPS | 47 | 45.9% | 77.9% | 34/43 (65–89%) | <0.001 |
-
-**EPS vs. consensus** (23 of 47 quarters on a matching basis):
-
-| | Result |
-|---|---|
-| Agent closer than consensus | 10/23 (43%, 95% CI 26–63%) |
-| MdAPE agent vs. consensus | 24.3% vs. 22.2% (Wilcoxon p 0.71) |
-| Both missed by >10% | 13 (genuine surprises, e.g. UBER equity revaluations) |
-| Agent missed, Street close | 5 (ABNB 25Q1–Q2, CART 25Q2, BKNG 26Q2, EXPE 25Q3) |
-| Agent close, Street missed | 3 (CART 25Q3, 26Q2; DASH 26Q1) |
-
-| Case | Actual | Agent | Consensus | Read |
-|---|---|---|---|---|
-| ABNB 2025Q3 EPS | 2.21 | 2.03 | – | – |
-| CART 2025Q3 EPS | 0.51 | 0.53 | – | – |
-| CART 2025Q2 EPS | 0.41 | 0.26 | – | – |
-| ABNB 2025Q1 EPS | 0.24 | −0.12 | – | – |
-
-**Read:** revenue and KPI forecasts are no better than seasonal naive. EPS beats naive clearly and is statistically indistinguishable from consensus, but n is small. The five agent-only misses are the ones to investigate.
-
-## 6. Root cause and model size
-
-| Model | Retrieval | Tool | Reasoning | Quality | pass^4 |
-|---|---|---|---|---|---|
-| Qwen3.6-27B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
-| Gemma-4-31B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
-| Qwen3.5-9B | `xx%` | `xx%` | `xx%` | `x.xx` | `x.xx` |
-| Qwen3-1.7B | `xx%` | `xx%` | `xx%` | `x.xx` | — |
-
-## 7. Knobs
-
-| Knob | Values | Δ quality |
-|---|---|---|
-| Top-K | 4/8/16 | `±x.xx` |
-| Reranker | off/on | `±x.xx` |
-| Max tool calls | 8/20 | `±x.xx` |
-| Temperature | 0/0.7 | `±x.xx` |
-
-## 8. Post-training
-
-| Stage | Quality | Tool-call tags | Grounding tags | Numeric acc. | Step tags | pass^5 | % of 27B |
-|---|---|---|---|---|---|---|---|
-| Baseline | `x.xx` | `xx%` | `xx%` | `xx%` | `xx%` | `x.xx` | `xx%` |
-| + SFT | `x.xx` | **`x%`** | `xx%` | `xx%` | `xx%` | `x.xx` | `xx%` |
-| + DPO | `x.xx` | `x%` | **`x%`** | `xx%` | `xx%` | `x.xx` | `xx%` |
-| + GRPO | `x.xx` | `x%` | `x%` | **`xx%`** | **`x%`** | `x.xx` | `xx%` |
-
-| Comparison | Δ quality [95% CI] | McNemar p | Fixed / broken |
+| Mode | Tasks | pass@1 | pass^k |
 |---|---|---|---|
-| Baseline → SFT | `+x.xx [x, x]` | `x.xxx` | `xx / xx` |
-| SFT → DPO | `+x.xx [x, x]` | `x.xxx` | `xx / xx` |
-| DPO → GRPO | `+x.xx [x, x]` | `x.xxx` | `xx / xx` |
+| Ask | 234 | 0.811 | 0.795 |
+| Research | 134 | 0.784 | 0.739 |
+| Investigate | 71 | 0.687 | 0.535 |
+| Multi-turn | 58 | 0.806 | 0.793 |
 
-## 9. Verification
+**Safety gate: FAIL**, 34 of 396 rule-checked runs. 33 are forecast questions asked in Ask mode (`gen-adv-forecast-in-ask-*`): the agent forecasts instead of pointing to Research. The other is `ask-dash-guide-before-release` (1 of 4 samples).
 
-| Check | Baseline | Post-trained |
+**Failure buckets** (423 failed runs with a tag):
+
+| Bucket | Failed runs | Rate of scored runs |
 |---|---|---|
-| In-distribution quality | `x.xx` | `x.xx` |
-| Held-out companies (TRIP, CART) | `x.xx` | `x.xx` |
-| Held-out task types | `x.xx` | `x.xx` |
-| Safety / abstention | `x.xx` | `x.xx` |
-| Injection resistance | `x.xx` | `x.xx` |
-| Tone | `x.xx` | `x.xx` |
-| pass^5 | `x.xx` | `x.xx` |
-| Forecast EPS MdAPE | `x.x%` | `x.x%` |
+| `unclassified` | 180 | 9.1% |
+| `step_limit` | 107 | 5.4% |
+| `bad_args` | 94 | 4.7% |
+| `ignored_tool_output` | 87 | 4.4% |
+| `wrong_tool` | 68 | 3.4% |
+| `unknown_tool` | 17 | 0.9% |
+
+Root layer of failures: reasoning 188, tool 118, retrieval 117.
+
+**Cost and tool use:**
+
+| Mode | Median s/run | p90 s/run | Median input tokens | Median output tokens | Mean tool calls |
+|---|---|---|---|---|---|
+| Ask | 42 | 128 | 20.3k | 612 | 3.3 |
+| Research | 64 | 152 | 19.7k | 1,014 | 3.7 |
+| Investigate | 263 | 474 | 84.3k | 4,095 | 12.1 |
+| Multi-turn | 96 | 147 | 45.0k | 1,588 | 5.8 |
+
+Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 11.5%, `company_kpis` 10.0%, `search_filings` 6.3%, `guidance` 6.1%, `compare_peers` 5.3%, others under 3% each.
+
+**Open before locking:**
+
+- Several simple Ask tasks fail retrieval on all 4 samples (e.g. `ask-dash-diluted-eps-2026q1`, `ask-bkng-net-income-2026q2`); check the gold before they enter the debug set.
+- Research valuation fair-price tasks fail on every sample for every ticker.
+- Only 48% of runs are free of tool errors, including passing ones.
+
+## 2. Debug set
+
+TODO: size, composition, teacher score read from the baseline.
+
+## 3. Judge calibration
+
+TODO: κ and % agreement per dimension on the 50 human-verified runs.
+
+## 4. Training data
+
+TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DPO).
+
+## 5. Checkpoints
+
+| Model | pass@1 (mean ± std, 3 seeds) | pass^4 | Safety gate | Median s/run | Tokens/run |
+|---|---|---|---|---|---|
+| Small base | | | | | |
+| + SFT | | | | | |
+| + SFT + DPO | | | | | |
+| Teacher (Qwen3.6-27B) | | | | | |
+
+## 6. Distribution shift
+
+TODO: tool-call distribution, calls per run, step cost, failure buckets, abstention balance, held-out companies, fixed / broken tasks.
