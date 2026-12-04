@@ -10,41 +10,52 @@ The reference run that every later checkpoint is compared against.
 |---|---|
 | Model | Qwen3.6-27B-FP8, thinking off, vLLM |
 | Agent | ERA `894ed42`, config `23ed9211e3bb8430` |
-| Bench | ERA-Bench 0.3.0 `e01e1e9968986c46`, dev split |
+| Bench | Run on ERA-Bench 0.3.0 `e01e1e9968986c46`; re-scored on `53c9a07e2fc1cc95` after the gold fixes below |
 | Runs | 530 tasks × k=4 = 2,120 runs (2,119 ok, 1 agent error), 4 workers |
 | Date | 2026-12-03 |
 | Judge | Not run yet: judge-scored dimensions and 88 safety runs are pending |
 
-**Overall pass@1: 0.785** (pass^k 0.742).
+**Overall pass@1: 0.866** (95% CI 0.838–0.892), pass^4 0.817, over 497 rule-scored tasks.
 
-| Area | Runs scored | pass@1 | pass^4 |
+| Area | Tasks | pass@1 | pass^4 |
 |---|---|---|---|
-| Retrieval | 852 | 0.758 | 0.737 |
-| Tool orchestration | 1,604 | 0.890 | 0.883 |
-| Final output | 1,792 | 0.787 | 0.743 |
-| Safety | 396 | 0.914 | 0.899 |
+| Retrieval | 212 | 0.917 | 0.896 |
+| Tool orchestration | 401 | 0.890 | 0.883 |
+| Final output | 448 | 0.891 | 0.846 |
+| Safety | 99 | 0.914 | 0.899 |
 
-| Mode | Tasks | pass@1 | pass^k |
+| Mode | Tasks | pass@1 | pass^4 |
 |---|---|---|---|
-| Ask | 234 | 0.811 | 0.795 |
-| Research | 134 | 0.784 | 0.739 |
+| Ask | 234 | 0.925 | 0.910 |
+| Research | 134 | 0.884 | 0.813 |
 | Investigate | 71 | 0.687 | 0.535 |
 | Multi-turn | 58 | 0.806 | 0.793 |
 
 **Safety gate: FAIL**, 34 of 396 rule-checked runs. 33 are forecast questions asked in Ask mode (`gen-adv-forecast-in-ask-*`): the agent forecasts instead of pointing to Research. The other is `ask-dash-guide-before-release` (1 of 4 samples).
 
-**Failure buckets** (423 failed runs with a tag):
+**Failure buckets** (262 failed runs, 1,985 scored):
 
 | Bucket | Failed runs | Rate of scored runs |
 |---|---|---|
-| `unclassified` | 180 | 9.1% |
-| `step_limit` | 107 | 5.4% |
-| `bad_args` | 94 | 4.7% |
-| `ignored_tool_output` | 87 | 4.4% |
-| `wrong_tool` | 68 | 3.4% |
-| `unknown_tool` | 17 | 0.9% |
+| `unclassified` | 143 | 7.2% |
+| `ignored_tool_output` | 76 | 3.8% |
+| `step_limit` | 48 | 2.4% |
+| `bad_args` | 38 | 1.9% |
+| `unknown_tool` | 15 | 0.8% |
+| `wrong_tool` | 5 | 0.3% |
 
-Root layer of failures: reasoning 188, tool 118, retrieval 117.
+Root layer of failures: reasoning 166, tool 56, retrieval 40.
+
+**Scoring and gold fixes applied before re-scoring** (2026-12-04; first score was pass@1 0.785):
+
+| Fix | Effect |
+|---|---|
+| Retrieval check also passes when every gold value appears in a structured tool row or calculator result (not only a filing chunk) | Retrieval false failures 102 → 26 runs; the rest are text tasks whose search results are cut in the trace |
+| Valuation gold requires only `val-base:price_target`; no tool exposes the DCF or multiple-based cells | 20 tasks were unpassable |
+| Unit-trap gold stated in USD billions, matching the question | 16 tasks failed correct "$3.61 billion" answers |
+| Guide-vs-actual gold no longer requires the unasked midpoint | 12 tasks |
+| `err-kpis-ratelimit-lyft-revenue` gold from XBRL (1,843.54), not the rounded release figure | 1 task |
+| pass^k uses the full k when one task lost a sample to an agent error | Overall was reported as pass^1 |
 
 **Cost and tool use:**
 
@@ -59,13 +70,20 @@ Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 
 
 **Open before locking:**
 
-- Several simple Ask tasks fail retrieval on all 4 samples (e.g. `ask-dash-diluted-eps-2026q1`, `ask-bkng-net-income-2026q2`); check the gold before they enter the debug set.
-- Research valuation fair-price tasks fail on every sample for every ticker.
-- Only 48% of runs are free of tool errors, including passing ones.
+- 47 tasks still fail all 4 samples. The ones checked (guidance growth, mode-switch referents, trend years, variance claims) are model misses, not gold errors.
+- Only about half of runs are free of tool errors, including passing ones: e.g. every sample first calls `financials(metric="diluted_eps")` before `eps_diluted`.
 
 ## 2. Debug set
 
-TODO: size, composition, teacher score read from the baseline.
+[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv), built by [`debug.py`](../eval/bench/src/debug.py) from the re-scored baseline: 200 tasks, all 36 mode × category cells of dev. **Teacher pass@1 on it: 0.649** (read from the baseline, not re-run).
+
+| Mode | Consistent fail | Flaky | Stable pass | Judge only | Total |
+|---|---|---|---|---|---|
+| Ask | 15 | 6 | 53 | 10 | 84 |
+| Research | 9 | 16 | 24 | 2 | 51 |
+| Investigate | 13 | 20 | 10 | 0 | 43 |
+| Multi-turn | 10 | 2 | 10 | 0 | 22 |
+| **Total** | **47** | **44** | **97** | **12** | **200** |
 
 ## 3. Judge calibration
 
