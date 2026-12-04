@@ -9,34 +9,16 @@ Working log for picking up where we left off. Read this first when resuming. The
 | Branch | `dev`, 19 commits ahead of `origin/dev`, not pushed. Working tree clean. Backup of the pre-rebase branch: `backup/dev-before-rebase` |
 | Agent under test | `equity-research-agent` at `894ed42`, run-only, never modified |
 | Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 (modes: ask, research, investigate, multi_turn) |
-| Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, pass@1 0.866 (CI 0.838–0.892), pass^4 0.817, safety gate FAIL (34 runs), judge not run |
-| Debug set | `eval/bench/testcases/tasks/debug.tsv`: 84 tasks, slices core 40 / safety 24 / agentic 20 |
+| Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, done; judge not run. Numbers in [`results.md`](results.md#1-teacher-baseline) |
+| Debug set | `eval/bench/testcases/tasks/debug.tsv`, defined in [`bench.md`](bench.md#splits-and-eval-sets) |
 | Model server | vLLM with Qwen3.6-27B-FP8 was still up on :8001 at session end (`curl localhost:8001/v1/models`). If not: `eval/serve.sh qwen3.6-27b-fp8 8001` |
 | Judge | Not run; no judge model served (:8002 planned) |
 
 **Config drift:** the baseline ran with harness config `23ed9211e3bb8430`. The report timeout has since been removed from `config.yaml`, so the hash differs. Re-run the baseline once the harness is locked.
 
-**Baseline was re-scored, not re-run:** the traces are from bench 0.3.0 `e01e1e9968986c46`; `scores.jsonl`, `summary.json` and `taxonomy.json` are from re-scoring on 0.4.0. Re-score after any gold or scorer change:
+**Baseline was re-scored, not re-run:** the traces are from bench 0.3.0 `e01e1e9968986c46`; scores are from re-scoring on 0.4.0. Re-score after any gold or scorer change ([`harness.md`](harness.md#score-and-compare)).
 
-```bash
-uv run python eval/scoring/score.py results/baseline-27b/dev
-uv run python eval/scoring/taxonomy.py results/baseline-27b/dev
-```
-
-## How to iterate
-
-```bash
-S=eval/bench/testcases/tasks/debug.tsv
-uv run python eval/harness/run.py --label <l> --subset $S --slices core      # every change, ~15 min at k=1
-uv run python eval/harness/run.py --label <l> --subset $S --slices safety    # if core holds, ~5 min
-uv run python eval/harness/run.py --label <l> --subset $S --slices agentic   # milestones, ~30 min
-uv run python eval/scoring/score.py results/<l>/dev
-uv run python eval/scoring/compare.py results/baseline-27b/dev results/<l>/dev
-```
-
-- k=1 while iterating, k=4 before keeping a change; full dev only at harness lock and final checkpoints.
-- Slices are disjoint; stop at the first that regresses. Each has fixed quotas of teacher `consistent_fail` / `flaky` / `stable_pass` tasks (core 10/12/18, safety 6/5/13, agentic 6/7/7), round-robin across categories, rule-scored only (no judge needed).
-- Rebuild the set with `uv run python eval/bench/src/debug.py results/baseline-27b/dev` (seed 0, deterministic). Quotas are in `SLICES` in `debug.py`.
+**How to iterate:** commands in [`harness.md`](harness.md#iterate-on-the-debug-set); slice rules in [`bench.md`](bench.md#splits-and-eval-sets).
 
 ## Next up
 

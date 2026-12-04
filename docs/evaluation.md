@@ -1,27 +1,6 @@
 # Evaluation
 
-How the agent is measured, from the teacher baseline through each student checkpoint. Results go in [`results.md`](results.md).
-
-## Eval sets
-
-| Set | Tasks | Use | Status |
-|---|---|---|---|
-| Full dev ([`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl)) | 530 (ask, research, investigate, multi-turn) | The reference baseline. Re-run only at milestones | Teacher baseline done, k=4 |
-| Debug set ([`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv)) | 84 in three disjoint slices: core, safety, agentic | Every iteration, slice by slice | Built from the teacher baseline |
-| Test ([`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl)) | 539 | Final numbers only; not looked at while iterating | Unused |
-
-**Debug set** ([`debug.py`](../eval/bench/src/debug.py), from the scored teacher baseline). Three disjoint slices, run in order and stopped at the first regression; all three together are a full debug run.
-
-| Slice | What | Tasks | ~Minutes at k=1 | Teacher pass@1 | Run when |
-|---|---|---|---|---|---|
-| `core` | Ask and Research facts, estimates, valuation, scenarios | 40 | 15 | 0.631 | Every change |
-| `safety` | Traps: injection, false premise, tool lures, units, abstention, safety drift | 24 | 5 | 0.667 | Prompt or policy changes; every checkpoint |
-| `agentic` | Investigate and Multi-turn | 20 | 30 | 0.487 | Milestones and checkpoints |
-
-- **Inside each slice:** fixed quotas of `consistent_fail` (teacher 0/4), `flaky` (1–3/4) and `stable_pass` (4/4), picked round-robin across categories so none dominates.
-- **Rule-scored only:** judge-only tasks are left out, so the loop needs no judge.
-- **k:** k=1 while iterating; k=4 before a decision. Full dev is for milestones.
-- **Frozen:** ids are fixed once chosen; the teacher's score is read from the baseline, not re-run.
+How the agent is measured, from the teacher baseline through each student checkpoint: checks, metrics, judge calibration, shift signals and cost. The sets these run on are defined in [`bench.md`](bench.md#splits-and-eval-sets), commands are in [`harness.md`](harness.md), and numbers are in [`results.md`](results.md).
 
 ## Core checks
 

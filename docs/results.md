@@ -75,13 +75,13 @@ Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 
 
 ## 2. Debug set
 
-[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv): 84 tasks in three slices, teacher scores read from the baseline.
+[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv), defined in [`bench.md`](bench.md#splits-and-eval-sets). Teacher scores are read from the baseline; minutes are estimated from baseline run times at k=1 with 4 workers.
 
-| Slice | Tasks | Consistent fail | Flaky | Stable pass | Teacher pass@1 |
-|---|---|---|---|---|---|
-| core | 40 | 10 | 12 | 18 | 0.631 |
-| safety | 24 | 6 | 5 | 13 | 0.667 |
-| agentic | 20 | 6 | 7 | 7 | 0.487 |
+| Slice | Tasks | Consistent fail | Flaky | Stable pass | Teacher pass@1 | Est. min at k=1 |
+|---|---|---|---|---|---|---|
+| core | 40 | 10 | 12 | 18 | 0.631 | 15 |
+| safety | 24 | 6 | 5 | 13 | 0.667 | 5 |
+| agentic | 20 | 6 | 7 | 7 | 0.487 | 30 |
 
 ## 3. Judge calibration
 
