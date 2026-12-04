@@ -10,16 +10,18 @@ The high-level TODO list is in [`docs/plan.md`](docs/plan.md): eval → data (SF
 
 ## Docs
 
-| Doc | Contents |
-|---|---|
-| [`docs/plan.md`](docs/plan.md) | High-level TODO list: the 9 steps |
-| [`docs/evaluation.md`](docs/evaluation.md) | What is measured: eval sets, checks, judge calibration, shift analysis, cost |
-| [`docs/posttraining.md`](docs/posttraining.md) | Rejection-sampled SFT and on-policy DPO |
-| [`docs/results.md`](docs/results.md) | Results, starting from the teacher baseline |
-| [`docs/action_items.md`](docs/action_items.md) | Working log: current state, next steps, done |
-| [`docs/harness.md`](docs/harness.md) | How to run, score and compare |
-| [`docs/bench.md`](docs/bench.md) | ERA-Bench sources, splits, schema |
-| [`docs/bench-coverage.md`](docs/bench-coverage.md) | Generated bench counts |
+Each fact lives in one doc; the others link to it.
+
+| Doc | Answers | Owns |
+|---|---|---|
+| [`docs/plan.md`](docs/plan.md) | What are we doing? | The 9 steps |
+| [`docs/action_items.md`](docs/action_items.md) | Where are we now? | Current state, next tasks, decisions, done log |
+| [`docs/bench.md`](docs/bench.md) | What do we test on? | Sources, splits and eval sets (incl. debug slices), schema, gold rules |
+| [`docs/bench-coverage.md`](docs/bench-coverage.md) | How many of each? | Generated counts; never edited by hand |
+| [`docs/evaluation.md`](docs/evaluation.md) | How do we measure? | Checks, metrics, judge calibration, shift signals, cost |
+| [`docs/posttraining.md`](docs/posttraining.md) | How do we train? | SFT and DPO method |
+| [`docs/harness.md`](docs/harness.md) | How do I run it? | Every command; harness behavior |
+| [`docs/results.md`](docs/results.md) | What did we find? | Every number |
 
 ```
 eval/       bench, harness, scoring, judge (never imports training/)

@@ -1,23 +1,59 @@
 # Harness and scoring
 
+Every command lives here. What the sets are: [`bench.md`](bench.md#splits-and-eval-sets). What the checks mean: [`evaluation.md`](evaluation.md).
+
+## Setup
+
 ```bash
 uv sync
-uv run python eval/bench/src/build.py ../equity-research-agent
-eval/serve.sh qwen3.6-27b-fp8 8001
-uv run python eval/harness/run.py --label <label> --split dev --k 4
-uv run python eval/harness/run.py --label <label> --subset eval/bench/testcases/tasks/debug.tsv --slices core
-uv run python eval/scoring/score.py results/<label>/dev
-uv run python eval/scoring/taxonomy.py results/<label>/dev
-uv run python eval/scoring/compare.py results/<a>/dev results/<b>/dev
-uv run python eval/bench/src/debug.py results/baseline-27b/dev
+eval/serve.sh qwen3.6-27b-fp8 8001          # teacher on :8001; check with curl localhost:8001/v1/models
 ```
 
-Judge (after `score.py`, judge model on :8002):
+## Iterate on the debug set
 
 ```bash
-uv run python eval/judge/judge.py results/<label>/dev
-uv run python eval/judge/agreement.py results/<label>/dev
+S=eval/bench/testcases/tasks/debug.tsv
+uv run python eval/harness/run.py --label <l> --subset $S --slices core      # every change
+uv run python eval/harness/run.py --label <l> --subset $S --slices safety    # if core holds
+uv run python eval/harness/run.py --label <l> --subset $S --slices agentic   # milestones
 ```
+
+Add `--k 4` before keeping a change. `--set a.b=v` overrides a config value, e.g. `generation.model=...`.
+
+## Full dev (milestones)
+
+```bash
+uv run python eval/harness/run.py --label <l> --split dev --k 4
+```
+
+## Score and compare
+
+```bash
+uv run python eval/scoring/score.py results/<l>/dev        # scores.jsonl, summary.json, safety gate
+uv run python eval/scoring/taxonomy.py results/<l>/dev     # taxonomy.json: failure buckets
+uv run python eval/scoring/compare.py results/<a>/dev results/<b>/dev
+```
+
+Re-score the baseline after any gold or scorer change: run `score.py` and `taxonomy.py` on `results/baseline-27b/dev`.
+
+## Judge
+
+After `score.py`, with the judge model on :8002:
+
+```bash
+uv run python eval/judge/judge.py results/<l>/dev
+uv run python eval/judge/agreement.py results/<l>/dev
+```
+
+## Bench
+
+```bash
+uv run python eval/bench/src/build.py ../equity-research-agent   # tasks/{dev,test}.jsonl, manifest.json, training/data/train.jsonl, docs/bench-coverage.md
+uv run python eval/bench/src/debug.py results/baseline-27b/dev   # tasks/debug.tsv
+uv run python eval/bench/src/render.py --catalog                 # pdf/ and html/ browse copies (gitignored)
+```
+
+## Behavior
 
 | Part | Behavior |
 |---|---|

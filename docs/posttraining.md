@@ -1,16 +1,10 @@
 # Post-training
 
-Distill the teacher (Qwen3.6-27B, same agent harness) into a student of 8B or smaller. Every stage is measured on the debug set with the checks in [`evaluation.md`](evaluation.md).
+Distill the teacher (Qwen3.6-27B, same agent harness) into a student of 8B or smaller. Every stage is measured on the debug set with the checks in [`evaluation.md`](evaluation.md); commands in [`harness.md`](harness.md), numbers in [`results.md`](results.md).
 
 ## Training prompts
 
-| Data | What | Size |
-|---|---|---|
-| [`training/data/train.jsonl`](../training/data/train.jsonl) | Task prompts with gold, same schema as the eval cases | 1,262 |
-
-- **Disjoint from eval:** periods before 2025Q3; dev and test start at 2025Q3.
-- **Held-out companies:** no TRIP or CART, so eval measures transfer to unseen companies.
-- **Verifiable:** most tasks carry gold values, model-ref patterns or trajectories, so rollouts can be filtered without a judge.
+The `train` split ([`bench.md`](bench.md#splits-and-eval-sets)): disjoint periods from dev and test, no TRIP or CART. Most tasks carry gold values, model-ref patterns or trajectories, so rollouts can be filtered without a judge.
 
 ## Stage 1: Rejection-sampled SFT
 
