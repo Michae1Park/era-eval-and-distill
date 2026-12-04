@@ -8,6 +8,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 | Item | State |
 |---|---|
+| Repo | GitHub `Michae1Park/era-eval-and-distill` (renamed from `era-eval-and-post-training`; old URL redirects). Local folder keeps the old name |
 | Branch | `dev`, 19 commits ahead of `origin/dev`, not pushed. Working tree clean. Backup of the pre-rebase branch: `backup/dev-before-rebase` |
 | Agent under test | `equity-research-agent` at `894ed42`, run-only, never modified |
 | Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 (modes: ask, research, investigate, multi_turn) |
@@ -60,6 +61,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Retrieval area passes if a gold chunk or every gold value appears in tool results (structured rows count) |
 | 2026-12-04 | Report and extraction modes dropped from the bench (never run, no scorer) |
 | 2026-12-04 | Docs: one home per fact (definitions in bench/evaluation, numbers in results, commands in harness, status in plan/action items); others link |
+| 2026-12-04 | Repo renamed `era-eval-and-distill`; `posttraining.md` → `distillation.md` |
 | 2026-12-04 | Framing: distillation (not "post-training" or "domain adaptation") in titles; SFT/DPO named as techniques |
 | 2026-12-04 | No ablations for now; focus on data distribution analysis, domain-shift analysis and A/B tests between stages |
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |
