@@ -6,9 +6,9 @@ How the agent is measured, from the teacher baseline through each student checkp
 
 | Set | Tasks | Use | Status |
 |---|---|---|---|
-| Full dev ([`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl)) | 538 (ask, research, investigate, multi-turn; report excluded) | The reference baseline. Re-run only at milestones | Teacher baseline done, k=4 |
+| Full dev ([`tasks/dev.jsonl`](../eval/bench/testcases/tasks/dev.jsonl)) | 530 (ask, research, investigate, multi-turn) | The reference baseline. Re-run only at milestones | Teacher baseline done, k=4 |
 | Debug set ([`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv)) | 200, tagged by mode, category and baseline bucket | Every iteration on the harness and every checkpoint | Built from the teacher baseline |
-| Test ([`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl)) | 884 | Final numbers only; not looked at while iterating | Unused |
+| Test ([`tasks/test.jsonl`](../eval/bench/testcases/tasks/test.jsonl)) | 539 | Final numbers only; not looked at while iterating | Unused |
 
 **Debug set selection** ([`debug.py`](../eval/bench/src/debug.py), from the scored teacher baseline):
 
