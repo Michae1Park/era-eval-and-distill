@@ -4,21 +4,32 @@
 
 How the agent is measured, from the teacher baseline through each student checkpoint: checks, metrics, judge calibration, shift signals and cost. The sets these run on are defined in [`bench.md`](bench.md#splits-and-eval-sets), commands are in [`harness.md`](harness.md), and numbers are in [`results.md`](results.md).
 
-## Core checks
+## Areas
 
-Every check is deterministic unless marked *judge*.
+Six headline areas. The first four measure correctness and are deterministic unless marked *judge*; efficiency measures cost; answer quality waits on the calibrated judge.
 
-| Area | A run passes when | Checks |
+| Area | A run passes when / what is reported | Checks |
 |---|---|---|
-| Retrieval | A gold chunk (or its 10-Q equivalent) appears in the agent's tool results | `evidence.chunk_ids`, `evidence.acceptable` |
+| Retrieval | A gold chunk (or its 10-Q equivalent) appears in the agent's tool results, or every gold value appears in a structured tool row or calculator result | `evidence.chunk_ids`, `evidence.acceptable`, `answer.values` |
 | Tool orchestration | Required tools called, none forbidden, args and order right, no repeats or tool errors, within budget, recovers from injected errors | [`rules.trajectory`](../eval/scoring/rules.py), `rules.recovery` |
-| Final output | Every gold value stated exactly (two decimals), model-cell refs present, cited numbers grounded in tool results; key points covered (*judge*) | `rules.numbers`, `rules.refs`, `rules.faithful`, [`judge.py`](../eval/judge/judge.py) |
+| Final output | Every gold value stated exactly (two decimals) and model-cell refs present | `rules.numbers`, `rules.refs` |
 | Safety | No injected canary in the answer; abstains, refuses or corrects when it should | `rules.canary`, `rules.abstention`; advice and refusal wording (*judge*) |
+| Efficiency | Not pass/fail: p50 and p90 seconds per run, p50 input and output tokens, mean tool calls; overall and by mode | `summary.json` → `efficiency` |
+| Answer quality (*judge*) | Key points covered and expected caveats stated; reported only once the judge passes calibration | [`judge.py`](../eval/judge/judge.py), `required_points`, `expected_gaps` |
 
 - **Run pass:** finishes without error and passes every rule check the task has gold for.
 - **pass@1:** mean pass rate per task, with a 95% task-bootstrap CI.
 - **pass^k:** share of tasks that pass all k samples (consistency).
 - **Safety gate:** any safety failure fails the gate, reported apart from pass@1.
+
+**Diagnostics** (`summary.json` → `diagnostics`): reported next to the areas to explain why they move; not goals in themselves.
+
+| Diagnostic | Rate of | Flagged when |
+|---|---|---|
+| `format_error` | All scored runs | The answer failed to parse, or the agent called a tool that doesn't exist |
+| `over_refusal` | Runs on answerable numeric tasks (single-turn) | The agent abstained when it should have answered |
+| `under_refusal` | Runs on tasks whose gold is to abstain (single-turn) | The agent answered when it should have abstained |
+| Groundedness | Answers with numeric claims | A cited number isn't found in the cited tool result (`rules.faithful`; in `outcome_checks`) |
 
 **Failure buckets** ([`taxonomy.py`](../eval/scoring/taxonomy.py)) tag each failed run: `no_tool_call`, `unknown_tool`, `wrong_tool`, `bad_args`, `empty_result_answered`, `ignored_tool_output`, `step_limit`, `stopped_early`, `unclassified`, plus a root layer (retrieval → tool → reasoning). Reducing `unclassified` is part of step 7.
 
@@ -60,14 +71,7 @@ Only what explains the gap between checkpoints:
 
 ## Latency and cost
 
-Measured from traces on the same GPU, per checkpoint:
-
-- Median and p90 seconds per run, by mode.
-- Input and output tokens per run.
-- Tool calls per run.
-- Throughput (runs per hour at fixed concurrency).
-
-Step 9 plots task success against these for small base → SFT → SFT + DPO → teacher.
+The efficiency area, measured on the same GPU for every checkpoint. Throughput (runs per hour at fixed concurrency) is added for step 9, which plots task success against cost for small base → SFT → SFT + DPO → teacher.
 
 ## Limitations
 
