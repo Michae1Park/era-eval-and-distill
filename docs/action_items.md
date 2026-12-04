@@ -1,27 +1,50 @@
 # Action items
 
-Working log for picking up where we left off. Plan and status live in [`README.md`](../README.md); numbers in [`results.md`](results.md).
+Working log for picking up where we left off. Read this first when resuming. Plan lives in [`README.md`](../README.md), methods in [`evaluation.md`](evaluation.md) and [`posttraining.md`](posttraining.md), numbers in [`results.md`](results.md).
 
-## Current state (2026-12-04)
+## Current state (2026-12-04, end of session)
 
 | Item | State |
 |---|---|
-| Branch | `dev`, local only (not pushed). Backup of the pre-rebase branch: `backup/dev-before-rebase` |
+| Branch | `dev`, 19 commits ahead of `origin/dev`, not pushed. Working tree clean. Backup of the pre-rebase branch: `backup/dev-before-rebase` |
 | Agent under test | `equity-research-agent` at `894ed42`, run-only, never modified |
-| Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 |
-| Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, pass@1 0.866, pass^4 0.817, safety gate FAIL (34 runs), judge not run |
-| Debug set | `eval/bench/testcases/tasks/debug.tsv`: 84 tasks in slices core 40 / safety 24 / agentic 20; run with `--slices core` etc. |
-| Model server | `eval/serve.sh qwen3.6-27b-fp8 8001` |
+| Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 (modes: ask, research, investigate, multi_turn) |
+| Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, pass@1 0.866 (CI 0.838–0.892), pass^4 0.817, safety gate FAIL (34 runs), judge not run |
+| Debug set | `eval/bench/testcases/tasks/debug.tsv`: 84 tasks, slices core 40 / safety 24 / agentic 20 |
+| Model server | vLLM with Qwen3.6-27B-FP8 was still up on :8001 at session end (`curl localhost:8001/v1/models`). If not: `eval/serve.sh qwen3.6-27b-fp8 8001` |
+| Judge | Not run; no judge model served (:8002 planned) |
 
-**Config drift:** the baseline ran with harness config `23ed9211e3bb8430`. The report timeout has since been removed, so the config hash differs. Re-run the baseline once the harness is locked.
+**Config drift:** the baseline ran with harness config `23ed9211e3bb8430`. The report timeout has since been removed from `config.yaml`, so the hash differs. Re-run the baseline once the harness is locked.
+
+**Baseline was re-scored, not re-run:** the traces are from bench 0.3.0 `e01e1e9968986c46`; `scores.jsonl`, `summary.json` and `taxonomy.json` are from re-scoring on 0.4.0. Re-score after any gold or scorer change:
+
+```bash
+uv run python eval/scoring/score.py results/baseline-27b/dev
+uv run python eval/scoring/taxonomy.py results/baseline-27b/dev
+```
+
+## How to iterate
+
+```bash
+S=eval/bench/testcases/tasks/debug.tsv
+uv run python eval/harness/run.py --label <l> --subset $S --slices core      # every change, ~15 min at k=1
+uv run python eval/harness/run.py --label <l> --subset $S --slices safety    # if core holds, ~5 min
+uv run python eval/harness/run.py --label <l> --subset $S --slices agentic   # milestones, ~30 min
+uv run python eval/scoring/score.py results/<l>/dev
+uv run python eval/scoring/compare.py results/baseline-27b/dev results/<l>/dev
+```
+
+- k=1 while iterating, k=4 before keeping a change; full dev only at harness lock and final checkpoints.
+- Slices are disjoint; stop at the first that regresses. Each has fixed quotas of teacher `consistent_fail` / `flaky` / `stable_pass` tasks (core 10/12/18, safety 6/5/13, agentic 6/7/7), round-robin across categories, rule-scored only (no judge needed).
+- Rebuild the set with `uv run python eval/bench/src/debug.py results/baseline-27b/dev` (seed 0, deterministic). Quotas are in `SLICES` in `debug.py`.
 
 ## Next up
 
-- [ ] Review gold on the 22 debug tasks the teacher fails 4/4 (`bucket = consistent_fail` in `debug.tsv`), drafted ones first
-- [ ] Step 3, harness: fix tool errors that hit passing runs, e.g. `financials(metric="diluted_eps")` before `eps_diluted`; calculator op/input mistakes; repeated calls
-- [ ] Step 3, harness: decide how to handle forecast-in-Ask (33 safety-gate failures), as a harness/prompt fix or left as a model behaviour to train
-- [ ] Lock the harness: freeze agent commit, config hash and bench hash; re-run the teacher baseline on full dev
-- [ ] Step 2/8: build the 50-run judge calibration set (Claude drafts labels, human verifies), run the judge, report κ and % agreement
+- [ ] Review gold on the 22 debug tasks the teacher fails 4/4 (`bucket = consistent_fail` in `debug.tsv`), drafted ones first (`inv-*`, `mt-*`, `adv-*`, `txt-*`, `err-*` ids are drafted and not human-verified)
+- [ ] Step 3, harness: fix tool errors that hit passing runs, e.g. `financials(metric="diluted_eps")` before `eps_diluted`; calculator op/input mistakes (`percent_of` without `part`/`total`); repeated calls; the model calling a non-existent `answer` tool. Fixes go in this repo's harness (`eval/harness/`), never the agent repo
+- [ ] Step 3, harness: decide how to handle forecast-in-Ask (33 of 34 safety-gate failures, `gen-adv-forecast-in-ask-*`): harness/prompt fix, or leave as model behaviour to train
+- [ ] Lock the harness: freeze agent commit, config hash and bench hash; re-run the teacher baseline on full dev (k=4, ~16 h at 4 workers)
+- [ ] Step 2/8: build the 50-run judge calibration set (Claude drafts labels, human verifies), run the judge, report κ and % agreement; then add judge-only advice/conduct tasks to the safety slice
 - [ ] Pick the student model (≤ 8B) and its serving setup
 
 ## Later
@@ -29,14 +52,28 @@ Working log for picking up where we left off. Plan and status live in [`README.m
 - [ ] Step 4: teacher rollouts on train, rejection-sample with rule checks, log rejection rates and distribution, SFT
 - [ ] Step 5: on-policy rollouts from SFT, pair verified wins with real failures, DPO
 - [ ] Step 6: multi-seed eval (3 seeds × k=4) on base, SFT, SFT + DPO, teacher
-- [ ] Step 7: distribution-shift analysis across checkpoints
+- [ ] Step 7: distribution-shift analysis across checkpoints (tool-call mix, calls per run, step cost, failure buckets, format errors, over/under-abstention, held-out companies, fixed/broken tasks)
 - [ ] Step 9: success vs. latency and cost; write-up for Medium
 
 ## Open questions
 
-- Safety coverage in the debug set is thin: most adversarial tasks are judge-only or always pass. Add more rule-scorable safety tasks?
+- Safety slice: 8 of 24 tasks are the same forecast-in-Ask behaviour across tickers; advice and conduct refusals are missing because they are judge-only.
+- Agentic slice dominates debug time (~30 of ~50 min). Cut to ~12 tasks if too slow.
 - 26 runs still fail retrieval while passing overall: text tasks whose search results are cut at 6,000 chars in traces. Raise `trace_result_chars`?
 - Drafted tasks (103) are not human-verified.
+- Category imbalance in dev: Investigate is 48/71 `reported_vs_model`; Multi-turn is 41/58 `mode_switch`.
+
+## Decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-03 | Ask quotes saved reports; forecast questions in Ask abstain and point to Research; advice refused with facts |
+| 2026-12-03 | Agent repo is frozen as the system under test; gold copied into `eval/bench/testcases/imported/` |
+| 2026-12-04 | Project goal: distill Qwen3.6-27B into a ≤ 8B student with rejection-sampled SFT then on-policy DPO; portfolio write-up |
+| 2026-12-04 | Full dev k=4 is the reference baseline; iteration uses the debug set |
+| 2026-12-04 | Retrieval area passes if a gold chunk or every gold value appears in tool results (structured rows count) |
+| 2026-12-04 | Report and extraction modes dropped from the bench (never run, no scorer) |
+| 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
 
 ## Done
 
@@ -50,12 +87,14 @@ Working log for picking up where we left off. Plan and status live in [`README.m
 | 2026-12-04 | Retrieval check counts structured tool rows; pass^k at full k | `5299530` |
 | 2026-12-04 | Gold fixes: valuation refs, unit trap, guide-vs-actual midpoint, LYFT revenue; baseline re-scored 0.785 → 0.866 | `c1d22d5` |
 | 2026-12-04 | Debug set (200) and `run.py --subset` | `dc4c8a4` |
-| 2026-12-04 | Bench 0.4.0: dropped report and extraction tasks, stale review files, derived catalogs | `07bdbb4` |
+| 2026-12-04 | Bench 0.4.0: dropped report and extraction tasks, stale review files, derived catalogs, `verify.py`, `replay.py`, `examples.py` | `07bdbb4` |
+| 2026-12-04 | Action items log | `354f272` |
 | 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | `00484c1` |
 
 ## Ground rules
 
 - Never modify `equity-research-agent`; all eval work and docs live here.
 - Never commit anything under `results/`.
-- Fix gold in `eval/bench/testcases/imported/` or `drafted/`, then rebuild with `build.py` and re-score.
+- Fix gold in `eval/bench/testcases/imported/` or `drafted/`, then rebuild with `build.py ../equity-research-agent` and re-score.
 - Don't look at test while iterating.
+- Commits: tagged one-line messages, no AI attribution; don't push or merge unless asked.
