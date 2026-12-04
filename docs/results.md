@@ -1,5 +1,7 @@
 # Results
 
+> **Answers:** What did we find? Every number, from the teacher baseline onward.
+
 Methods are in [`evaluation.md`](evaluation.md). Run outputs are local under `results/` and never committed.
 
 ## 1. Teacher baseline

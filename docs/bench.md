@@ -1,5 +1,7 @@
 # ERA-Bench
 
+> **Answers:** What do we test on? Data sources, splits and eval sets (including the debug slices), task schema and gold rules.
+
 One consolidated benchmark for the equity-research-agent's V4 scope: eight online marketplaces (UBER, LYFT, DASH, CART, BKNG, EXPE, ABNB, TRIP), every task read as of a date. The FY2025 Big Tech sets stay in the agent repo as legacy and are not imported.
 
 Build and render commands are in [`harness.md`](harness.md#bench); counts per mode and category are in [`bench-coverage.md`](bench-coverage.md).
