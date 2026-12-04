@@ -55,6 +55,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Full dev k=4 is the reference baseline; iteration uses the debug set |
 | 2026-12-04 | Retrieval area passes if a gold chunk or every gold value appears in tool results (structured rows count) |
 | 2026-12-04 | Report and extraction modes dropped from the bench (never run, no scorer) |
+| 2026-12-04 | Docs: one home per fact (definitions in bench/evaluation, numbers in results, commands in harness, status in plan/action items); others link |
 | 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
 
 ## Done
@@ -72,6 +73,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Bench 0.4.0: dropped report and extraction tasks, stale review files, derived catalogs, `verify.py`, `replay.py`, `examples.py` | `07bdbb4` |
 | 2026-12-04 | Action items log | `354f272` |
 | 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | `00484c1` |
+| 2026-12-04 | `plan.md` added; docs restructured so each fact has one home (README lists who owns what) | `2321ee0`, `b326cc3` |
 
 ## Ground rules
 
