@@ -62,6 +62,7 @@ def main() -> None:
     ap.add_argument("--split", default="dev", choices=["dev", "test", "train"])
     ap.add_argument("--modes", default="ask,research,investigate,multi_turn")
     ap.add_argument("--ids", nargs="*")
+    ap.add_argument("--subset", help="tsv whose first column is task ids, e.g. tasks/debug.tsv")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--k", type=int, default=1)
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
@@ -86,7 +87,10 @@ def main() -> None:
     traces = out / "traces.jsonl"
 
     modes = set(args.modes.split(",")) & agent.modes
-    tasks = load_tasks(args.split, modes, set(args.ids or []), args.limit)
+    ids = set(args.ids or [])
+    if args.subset:
+        ids |= {line.split("\t")[0] for line in Path(args.subset).read_text().splitlines()[1:] if line}
+    tasks = load_tasks(args.split, modes, ids, args.limit)
     done = finished(traces)
     todo = [(t, s) for t in tasks for s in range(args.k) if (t["id"], s) not in done]
     config_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:16]
