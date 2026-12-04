@@ -10,7 +10,7 @@ The reference run that every later checkpoint is compared against.
 |---|---|
 | Model | Qwen3.6-27B-FP8, thinking off, vLLM |
 | Agent | ERA `894ed42`, config `23ed9211e3bb8430` |
-| Bench | Run on ERA-Bench 0.3.0 `e01e1e9968986c46`; re-scored on `53c9a07e2fc1cc95` after the gold fixes below |
+| Bench | Run on ERA-Bench 0.3.0 `e01e1e9968986c46`; re-scored on 0.4.0 `a1c10c88cd59c962` after the gold fixes below (0.4.0 also drops report and extraction tasks, which were never run) |
 | Runs | 530 tasks × k=4 = 2,120 runs (2,119 ok, 1 agent error), 4 workers |
 | Date | 2026-12-03 |
 | Judge | Not run yet: judge-scored dimensions and 88 safety runs are pending |
