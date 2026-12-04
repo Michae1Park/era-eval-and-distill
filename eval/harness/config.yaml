@@ -31,4 +31,3 @@ timeout_seconds:
   research: 1200
   multi_turn: 1800
   investigate: 2700
-  report: 7200

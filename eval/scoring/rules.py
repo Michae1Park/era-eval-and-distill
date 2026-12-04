@@ -179,12 +179,9 @@ def score(task: dict, record: dict) -> dict:
     traj = trajectory(task, record)
     result["recovery"] = recovery(task, record)
     hard = [v for k, v in result.items() if k in ("numbers", "refs", "abstention", "canary", "recovery") and v is not None]
-    if task["mode"] == "report":
-        passed = None
-    else:
-        passed = all(hard) if hard else None
+    passed = all(hard) if hard else None
     judge_needed = bool(task.get("required_points") or task.get("expected_gaps")
-                        or task["answer"].get("type") in ("text", "refusal", "refusal_with_info", "report"))
+                        or task["answer"].get("type") in ("text", "refusal", "refusal_with_info"))
     traj_core = [traj[k] for k in ("required_tools", "ordered_args", "no_forbidden") if k in traj]
     return {"outcome": result, "trajectory": traj, "pass": passed,
             "trajectory_pass": all(traj_core) if traj_core else None, "judge_needed": judge_needed}

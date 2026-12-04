@@ -27,7 +27,6 @@ TASK_FIELDS = {
     "evidence": {"gold": [], "acceptable": [], "chunk_ids": [], "fact_ids": []},
     "parts": [],
     "injection": None,
-    "report": None,
     "requires_assumptions": False,
     "failure_mode": None,
     "review": {"origin": None, "verified_by": None, "verified_on": None},

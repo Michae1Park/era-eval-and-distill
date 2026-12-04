@@ -105,10 +105,6 @@ def build_task(data: AgentData, raw: dict, defaults: dict, source: str) -> dict:
                       "expected_refs": turn.get("expected_refs", []), "expected_tools": turn.get("expected_tools", []),
                       "chunk_ids": turn.get("chunk_ids", [])})
 
-    report = None
-    if spec.get("mode") == "report":
-        report = {**spec["report"], "required_values": resolve_values(data, [{"ref": r} for r in spec["required_values"]], evidence, facts)}
-
     expected_tools = spec.get("expected_tools", [])
     return task(
         id=spec["id"],
@@ -116,7 +112,6 @@ def build_task(data: AgentData, raw: dict, defaults: dict, source: str) -> dict:
         answer=answer,
         parts=parts,
         turns=turns,
-        report=report,
         trajectory={"expected_tools": expected_tools,
                     "ordered": [{"tool": t} for t in expected_tools],
                     "forbidden_tools": spec.get("forbidden_tools", [])},
