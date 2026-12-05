@@ -62,7 +62,7 @@ uv run python eval/bench/src/render.py --catalog                 # pdf/ and html
 | Agent | Any agent behind `AgentUnderTest` (`eval/harness/agents/`); ERA is `agents/era.py`. The agent repo is run, never modified |
 | Config | [`config.yaml`](../eval/harness/config.yaml) pins model, budgets, search, timeouts, retries; `run.py --set a.b=v` overrides a value |
 | Runtime | Per-task deadline checked at every model and tool call; transient errors retried with backoff; SIGINT/SIGTERM stop cleanly; reruns resume |
-| Errors | `agent_error` and `timeout` count against the agent; `harness_error` and `infra_error` are rerun on resume and never scored |
+| Errors | `agent_error` and `timeout` count against the agent; `harness_error` and `infra_error` are rerun on resume and never scored. SQLite `database is locked` (parallel workers opening the agent DB) is `infra_error` |
 | Traces | One JSON trace per run: steps, tool calls, args, results, tokens, timing, agent commit, bench and config hashes |
 | Injection | Tools are wrapped to plant the payload ([`inject.py`](../eval/harness/inject.py)) |
 | Scoring | `score.py` writes `scores.jsonl` and `summary.json` (overall, by area, by mode, safety gate); `taxonomy.py` writes `taxonomy.json` |

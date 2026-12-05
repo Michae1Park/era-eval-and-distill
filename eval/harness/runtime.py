@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 INFRA_ERRORS = ("APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError",
                 "ConnectError", "ReadTimeout", "RemoteProtocolError", "ServiceUnavailableError")
+INFRA_MESSAGES = ("database is locked",)
 AGENT_STATUSES = ("ok", "agent_error", "timeout")
 
 
@@ -51,8 +52,10 @@ def guarded(fn):
 def classify(error: BaseException) -> str:
     if isinstance(error, TaskTimeout):
         return "timeout"
-    names = {type(e).__name__ for e in _chain(error)}
-    if names & set(INFRA_ERRORS):
+    chain = list(_chain(error))
+    if {type(e).__name__ for e in chain} & set(INFRA_ERRORS):
+        return "infra_error"
+    if any(message in str(e) for e in chain for message in INFRA_MESSAGES):
         return "infra_error"
     frames = traceback.extract_tb(error.__traceback__)
     deepest = frames[-1].filename if frames else ""
