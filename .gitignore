@@ -224,3 +224,6 @@ eval/bench/testcases/review/*.pdf
 results/
 eval/bench/testcases/html/
 eval/bench/testcases/pdf/
+
+# Unsloth
+unsloth_compiled_cache/
