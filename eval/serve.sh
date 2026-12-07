@@ -11,6 +11,11 @@ case "$preset" in
   phi-4)
     exec "${pin[@]}" "$VLLM_BIN" serve microsoft/phi-4 --port "$port" --gpu-memory-utilization 0.9 \
       --max-model-len 16384 --enable-prefix-caching ;;
+  qwen3.6-27b-int4)
+    CUDA_VISIBLE_DEVICES=${GPUS:-0,1} exec "${pin[@]}" "$VLLM_BIN" serve cyankiwi/Qwen3.6-27B-AWQ-INT4 --port "$port" \
+      --tensor-parallel-size 2 --dtype bfloat16 --attention-backend FLASH_ATTN --gpu-memory-utilization 0.93 \
+      --max-model-len 32768 --max-num-seqs 4 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' \
+      --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice ;;
   *)
     PORT=$port JUDGE_PORT=$port JUDGE_GPU_UTIL=0.9 exec "$agent/scripts/serve_vllm.sh" "$preset" ;;
 esac

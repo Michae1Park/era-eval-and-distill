@@ -1,4 +1,4 @@
-# Pinned copy of the agent's experiments/v4/ask_config.yaml: the same model, budgets and search.
+# Agent budgets and search pinned from the agent's experiments/v4/ask_config.yaml; the teacher is the INT4 Qwen3.6-27B on 2 GPUs (eval/serve.sh qwen3.6-27b-int4).
 # Paths under `agent_repo` are relative to that repo.
 
 agent_repo: ../equity-research-agent
@@ -9,7 +9,7 @@ device: cpu
 workers: 4
 
 generation:
-  model: openai:Qwen/Qwen3.6-27B-FP8
+  model: openai:cyankiwi/Qwen3.6-27B-AWQ-INT4
   base_url: http://localhost:8001/v1
   thinking: false
   max_tokens: 4000
