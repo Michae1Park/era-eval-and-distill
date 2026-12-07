@@ -87,7 +87,7 @@ def main() -> None:
             num_train_epochs=args.epochs,
             learning_rate=args.lr,
             lr_scheduler_type="cosine",
-            warmup_ratio=0.05,
+            warmup_steps=2,
             logging_steps=1,
             save_strategy="no",
             bf16=True,
