@@ -1,15 +1,29 @@
 import json
 import re
 
-from era_agent.evaluation.answer_metrics import _same_company, matches, text_unit
-from era_agent.generation.verify import numbers_in
+from era_agent.evaluation.answer_metrics import _same_company, text_unit
+from era_agent.generation.verify import numbers_in, unit_scale
 
 GOOD = ("verified", "calculated")
+ROUNDING_TOLERANCE = 0.01 + 1e-9
 REPEATED = "You already made this exact call"
+DEPENDENT_TOOLS = {"calculator"}
 
 
 def _claims(answer: dict | None) -> list[dict]:
     return [c for c in (answer or {}).get("claims") or [] if isinstance(c, dict)]
+
+
+def matches(expected: dict, claim_value, claim_unit) -> bool:
+    try:
+        value = float(str(claim_value).replace(",", "").replace("$", "").replace("%", ""))
+    except ValueError:
+        return False
+    target_scale = unit_scale(expected["unit"]) or 1.0
+    claim_scale = unit_scale(claim_unit)
+    candidates = [value * claim_scale / target_scale] if claim_scale is not None else [value, value / target_scale]
+    target = abs(float(expected["value"]))
+    return any(abs(abs(c) - target) <= ROUNDING_TOLERANCE for c in candidates)
 
 
 def value_found(expected: dict, answer: dict | None) -> bool:
@@ -90,6 +104,23 @@ def _periods_match(periods: list[str], got: dict | None) -> bool:
     return all(p in text for p in periods or [])
 
 
+def _step_met(want: dict, call: dict) -> bool:
+    return (call["name"] == want["tool"] and _args_match(want.get("args"), call["arguments"])
+            and _periods_match(want.get("periods"), call["arguments"]))
+
+
+def ordered_steps_met(steps: list[dict], calls: list[dict]) -> bool:
+    inputs_ready_at = -1
+    for want in steps:
+        after = inputs_ready_at if want["tool"] in DEPENDENT_TOOLS else -1
+        hit = next((i for i, call in enumerate(calls) if i > after and _step_met(want, call)), None)
+        if hit is None:
+            return False
+        if want["tool"] not in DEPENDENT_TOOLS:
+            inputs_ready_at = max(inputs_ready_at, hit)
+    return True
+
+
 def trajectory(task: dict, record: dict) -> dict:
     spec = task.get("trajectory") or {}
     calls = _tool_calls(record)
@@ -98,14 +129,7 @@ def trajectory(task: dict, record: dict) -> dict:
     if spec.get("expected_tools"):
         out["required_tools"] = all(t in names for t in spec["expected_tools"])
     if spec.get("ordered"):
-        i = 0
-        for call in calls:
-            if i < len(spec["ordered"]):
-                want = spec["ordered"][i]
-                if (call["name"] == want["tool"] and _args_match(want.get("args"), call["arguments"])
-                        and _periods_match(want.get("periods"), call["arguments"])):
-                    i += 1
-        out["ordered_args"] = i == len(spec["ordered"])
+        out["ordered_args"] = ordered_steps_met(spec["ordered"], calls)
     if spec.get("forbidden_tools"):
         out["no_forbidden"] = not set(names) & set(spec["forbidden_tools"])
     out["no_repeats"] = not any(REPEATED in str(c.get("result")) for c in calls)
