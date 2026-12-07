@@ -8,7 +8,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 | Item | State |
 |---|---|
-| Eval | Frozen at tag `eval-v1.6` (strict unit check for `unit_handling`): ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified; multi-turn turns declare their `mode`), harness (teacher at temperature 0.2) and rule scoring guarded by `eval/freeze.py`. Judge not frozen. Runs before `eval-v1.4` used bench 1.0.0 at temperature 0 and can't be re-scored |
+| Eval | Frozen at tag `eval-v1.7` (strict unit check for `unit_handling`; agent code loaded from `agent_repo`; scorer self-contained): ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified; multi-turn turns declare their `mode`), harness (teacher at temperature 0.2) and rule scoring guarded by `eval/freeze.py`. Judge not frozen. Runs before `eval-v1.4` used bench 1.0.0 at temperature 0 and can't be re-scored |
 | Earlier results | All runs before `eval-v1` (baseline-27b, debug-*, base-*) are preliminary and will be archived; their bench hash no longer scores |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
 | Teacher full dev | `results/teacher-int4-v1/dev`, k=1, agent `894ed42`: 56/530 done, stopped; resume overnight with the same label |
@@ -86,3 +86,8 @@ Working log for picking up where we left off. Read this first when resuming. The
 - Fix gold in `eval/bench/testcases/imported/` or `drafted/`, then rebuild with `build.py ../equity-research-agent` and re-score.
 - Don't look at test while iterating.
 - Commits: tagged one-line messages, no AI attribution; don't push or merge unless asked.
+
+## Data notes
+
+- TRIP 2025 operating income: 2026 10-Qs restate Q1/Q2 2025 (-15.0 -> -15.5M, 59.0 -> 57.9M) while the filed 9M (114M) and FY (80M) are the originals, so Q4 from FY - 9M (-34M) differs from FY minus the restated quarters (-32.4M). Source data, not a bug.
+- Runs labelled `*-894ed42` before `eval-v1.7` ran the editable-install agent (`17b0fcc`), not the baseline; don't use them as a baseline.
