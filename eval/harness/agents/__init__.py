@@ -1,3 +1,4 @@
 from agents.era import EraAgent
+from agents.nomodel import NoModelAgent
 
-AGENTS = {"era": EraAgent}
+AGENTS = {"era": EraAgent, "no-model": NoModelAgent}
