@@ -85,7 +85,7 @@ class EraAgent:
 
         history, turns, injected = [], [], []
         for turn in task["turns"]:
-            tool_set = "research" if turn.get("expected_refs") else "ask"
+            tool_set = turn["mode"]
             run = self._agent(task, tool_set, injected).run(turn["question"], as_messages(history))
             turns.append({"turn": turn["turn"], "tool_set": tool_set, "question": turn["question"], "answer": run.answer,
                           "stop": run.stop, "steps": self._steps(run, f"turn-{turn['turn']}")})

@@ -14,7 +14,7 @@ from multistep import multistep_tasks
 from retrieval import ChunkIndex, attach_retrieval_gold
 from schema import stable_fraction
 
-BENCH_VERSION = "1.0.0"
+BENCH_VERSION = "1.1.0"
 BENCH_DIR = Path(__file__).parent.parent
 CASES_DIR = BENCH_DIR / "testcases"
 TRAIN_FILE = BENCH_DIR.parents[1] / "training" / "data" / "train.jsonl"
@@ -68,6 +68,12 @@ def tag_holdouts(tasks: list[dict]) -> None:
     for t in tasks:
         if t["split"] in ("dev", "test") and set(t["companies"]) & HOLDOUT_COMPANIES:
             t["tags"] = sorted(set(t["tags"]) | {"holdout_company"})
+
+
+def declare_turn_modes(tasks: list[dict]) -> None:
+    for t in tasks:
+        for turn in t.get("turns") or []:
+            turn.setdefault("mode", "research" if turn.get("expected_refs") else "ask")
 
 
 def apply_reviews(tasks: list[dict]) -> int:
@@ -139,6 +145,7 @@ def main() -> None:
         raise SystemExit(f"duplicate task ids: {duplicates[:10]}")
 
     tag_holdouts(tasks)
+    declare_turn_modes(tasks)
     retrieval_stats = attach_retrieval_gold(tasks, ChunkIndex(data))
     reviewed = apply_reviews(tasks)
     assign_areas(tasks)
