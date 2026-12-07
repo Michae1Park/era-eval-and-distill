@@ -1,4 +1,4 @@
-# ERA-Bench v0.4.0 coverage
+# ERA-Bench v1.0.0 coverage
 
 > **Answers:** How many of each? Task counts by mode, split and category.
 

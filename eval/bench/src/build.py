@@ -14,7 +14,7 @@ from multistep import multistep_tasks
 from retrieval import ChunkIndex, attach_retrieval_gold
 from schema import stable_fraction
 
-BENCH_VERSION = "0.4.0"
+BENCH_VERSION = "1.0.0"
 BENCH_DIR = Path(__file__).parent.parent
 CASES_DIR = BENCH_DIR / "testcases"
 TRAIN_FILE = BENCH_DIR.parents[1] / "training" / "data" / "train.jsonl"

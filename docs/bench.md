@@ -63,7 +63,7 @@ Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), 
 
 ## Review
 
-Add human-reviewed ids to `eval/bench/testcases/review/verified.tsv` (`id<TAB>reviewer<TAB>date`) and rebuild; those tasks are marked verified.
+`eval/bench/testcases/review/verified.tsv` (`id<TAB>reviewer<TAB>date`) records who checked each task's gold; `build.py` copies it into `review.verified_by`. Since 1.0.0 every dev and test task is verified by `claude-opus-5-5` (independent answer plus gold, answerability, ambiguity and as-of checks; flagged cases resolved by hand, 2026-12-03). Reviewers starting with `claude` are not counted as human-verified.
 
 ## Rules
 

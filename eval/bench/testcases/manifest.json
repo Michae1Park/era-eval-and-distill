@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "1.0.0",
   "agent_commit": "894ed42",
   "tasks": 2331,
   "splits": {
@@ -12,8 +12,8 @@
     "matched": 399,
     "with_10q_alternates": 92
   },
-  "reviewed": 0,
-  "sha256_16": "a1c10c88cd59c962",
+  "reviewed": 1069,
+  "sha256_16": "0f0cffcc44575363",
   "areas": {
     "dev": {
       "retrieval": 212,
