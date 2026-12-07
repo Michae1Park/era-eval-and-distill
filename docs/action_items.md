@@ -12,7 +12,9 @@ Working log for picking up where we left off. Read this first when resuming. The
 | Quick sets | `tasks/quick.tsv` (33, tuned on) and `tasks/quick2.tsv` (32, disjoint, held out). Rule-scored only, no-model passes excluded, ~15 min each at k=1 |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
 | Teacher agent | `ff05b3d`, now on `dev`: quick 0.970, quick2 0.969 (orig. agent `894ed42`: quick 0.697) |
-| Student | Qwen3.5-4B, `eval/serve.sh qwen3.5-4b 8003` on GPU 2 (judge stopped to free it; restart script in the session scratchpad `judge-serve.sh`) |
+| Student | Qwen3.5-4B bf16, `eval/serve.sh qwen3.5-4b 8003` on GPU 2 (judge stopped to free it; restart script in the session scratchpad `judge-serve.sh`). GPU 2 alternates between serving the student (vLLM, ~13 GB) and training it (~13 GB); the teacher stays on GPUs 0,1 |
+| Training | `training/.venv` (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130); `build_sft.py`, `sft.py`, `build_dpo.py`, `dpo.py`. Rollouts for training run with `ERA_TELEMETRY=1 ERA_TELEMETRY_DB=results/<label>/telemetry.db` so the exact model calls are logged. Runs and data in `training/runs/`, `training/data/` (untracked) |
+| Eval repo branches | Working on local `distill` (branched from `dev` at `6f00a91`). Fast-forward `main` to `dev`, push `main`, `distill` and the tags: pending the user's go |
 | Prompt sets | Agent `2314fd7`: `prompts/27b` (teacher, default) and `prompts/4b` (starts as a copy), picked by `agent.prompt_set`; byte-identical rendering checked |
 | Agent branches | Local `dev` (`2314fd7`, tracks `origin/dev`, ahead 10, not pushed) holds the whole tuned teacher; the `iterate/*` branches and worktrees were removed. Final eval results go on `dev`, then PR `dev` → `main`, tag `v1.0.0`, close the repo |
 
@@ -30,11 +32,16 @@ Working log for picking up where we left off. Read this first when resuming. The
 - [ ] Tighten the rejection filter for the real SFT set: also require no tool errors (except recovering from injected ones), no forced answer, required tools present; judge for text tasks; cap rollouts per prompt
 - [ ] Leakage check train vs dev/test, then teacher rollouts on train (n=2, call log on)
 - [ ] Raise the training length limit or handle the >16k conversations (6% dropped in the feasibility set)
+- [ ] **In progress:** DPO feasibility on the quick set, on top of the SFT adapter: SFT student rollouts on quick k=4 (`dpo-quick-student-k4`) → step pairs (`training/data/dpo-quick-k4.jsonl`) → DPO (`training/runs/quick-k4-dpo`) → SFT vs SFT+DPO on quick2 at k=4 (`q2-4bsft-quick-k4`, `q2-4bdpo-quick-k4`) and quick k=1 (`q7-4bdpo-quick`). Bar: DPO beats SFT on quick2 pass@1, or cuts repeated calls and tool errors without losing pass@1
+- [ ] Normalise the chat-template difference before more training: the student template writes bool/null tool arguments as `True`/`None`, the teacher's as `true`/`null`; check how many SFT/DPO examples carry them and how vLLM's `qwen3_coder` parser reads them
+- [ ] After full-train SFT: cluster full-dev failures. Mostly loops and recovery → on-policy distillation first (DPO as the alternative arm); spread-out errors → stop at SFT or student rejection sampling; ≥ 95% of teacher pass@1 recovered → skip preference training
 
 ## Later
 
 - [ ] Teacher rollouts on train with `prompts/27b`, rejection-sample with rule checks, log rejection rates and distribution, SFT the 4B (arm C trains and evaluates on the teacher's prompts)
 - [ ] On-policy rollouts from SFT, pair verified wins with real failures, DPO
+- [ ] Option: on-policy distillation (student rolls out, the served teacher scores each student token via prompt log-probs; per-token loss = teacher − student log-prob). Feasible: tokenizers identical, teacher never reloads, student alternates serve/train on GPU 2 (~2 min swap per ~55 min round, < 5% overhead). Needs a custom loss (~1 day); TRL `GKDTrainer` wants the teacher in-process
+- [ ] Option: logit distillation off-policy (teacher top-k log-probs during rollouts) as a cheap upgrade to SFT; does not fix recovery from the student's own mistakes
 - [ ] Report arms A (4B untuned), B (4B tuned), C (4B distilled) vs teacher; claim needs C > B
 - [ ] Multi-seed eval (3 seeds × k=4) on base, SFT, SFT + DPO, teacher
 - [ ] Distribution-shift analysis across checkpoints (tool-call mix, calls per run, step cost, failure buckets, format errors, over/under-abstention, held-out companies)
@@ -74,6 +81,12 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-07 | Investigate re-plan removed (follow-ups in 5-10% of runs, no gain); `crosscheck` kept (only NYC TLC source, a frozen task needs it) |
 | 2026-12-07 | Whole-number percent golds match answers that round to them; unit-handling tasks require the asked unit |
 | 2026-12-07 | 4B gets its own prompt set and config (arm B) to measure tuning vs distillation; the distilled student trains and runs on the teacher's prompts |
+| 2026-12-07 | Tuning the 4B (arm B) postponed until distillation is done |
+| 2026-12-07 | Agent repo reduced to `main` and local `dev` (= tuned teacher, ahead of `origin/dev`); stash dropped; `teacher`, `iterate/*` and worktrees removed. No agent README edits until all results are in |
+| 2026-12-07 | Feasibility before scale: SFT, then DPO, are tested by training on the quick set and checking held-out quick2, before spending ~18 h on train-split rollouts. Feasibility adapters are throwaway (trained on dev) |
+| 2026-12-07 | LoRA (r=16, attention, linear-attention and MLP projections) with Unsloth + TRL on one 16 GB card; full fine-tuning (~70 GB) does not fit. Base in bf16 |
+| 2026-12-07 | SFT data = exact model calls from the agent's call log (system prompt, tools, messages, tool results, review turns), rendered with the student's chat template, thinking off; loss on assistant tokens only; only runs whose rule `pass` is true |
+| 2026-12-07 | DPO pairs are step-level: same context, the student's bad action (tool error, repeat, malformed answer, failed final answer) vs the teacher's action at that state, accepted only if it parses, is not a repeat, runs without error in the real toolbox, and passes the answer validator and gold checks. DPO builds on the merged SFT model, which is also the reference; sigmoid + SFT loss |
 
 ## Done
 
@@ -104,6 +117,9 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-07 | Agent `iterate/tool-interface`: typed answer tool, strict schemas, structured errors; period patterns hidden from the model | agent `69b672c`, `ff05b3d` |
 | 2026-12-07 | Agent `iterate/prompt-sets`: `prompts/27b`, `prompts/4b`, `agent.prompt_set` | agent `2314fd7` |
 | 2026-12-07 | Teacher quick set 0.697 → 0.970 (`894ed42` → `ff05b3d`), held-out quick2 0.969 | — |
+| 2026-12-07 | Quick set 2 no-model control (9/32); model-dependent gap teacher 0.960 vs 4B 0.800 | `6f00a91` |
+| 2026-12-07 | Training env and SFT pipeline (call-log builder, LoRA SFT); SFT feasibility: quick2 0.719 → 0.875 | `4445506`, `86043a3`, `7bdd0da` |
+| 2026-12-07 | DPO pair builder (verified teacher fixes) and DPO script | `253ba54` |
 
 ## Ground rules
 
