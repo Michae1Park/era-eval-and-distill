@@ -24,7 +24,9 @@ Working log for picking up where we left off. Read this first when resuming. The
 - [ ] Add `agent.prompt_set: 27b` to `eval/harness/config.yaml` (after the running jobs), tag `eval-v1.10`
 - [ ] (Postponed until after distillation) Tune the 4B (arm B, time-boxed ~1 day): `prompts/4b`, sampling, loop budgets (`max_calls`, `max_turns`, `max_tokens`), `result_chars`/context cap. Tune on quick, confirm on quick2, k=2-4. Harness, tools, scorer frozen; no thinking mode
 - [ ] Gap check: if tuned 4B is still > ~10 pts behind the teacher on both quick sets (and full dev), distill
-- [ ] Overnight full dev of the teacher on `ff05b3d` (on the user's go); cluster failures by cause, rebuild the quick set from them
+- [ ] **Running:** teacher full dev k=4 (`full-dev-teacher-2314fd7`, ~16 h from ~18:50), then no-model control on full dev (`full-dev-control-2314fd7`); cluster failures by cause, rebuild the quick set from them
+- [ ] **Queued after full dev:** teacher test k=4 (`full-test-teacher-2314fd7`, ~16 h), then no-model control on test. Test is the README headline; run once per final system, never used for decisions
+- [ ] Agent README: evaluation section (test headline, full dev beside it, link to this repo's `distill` branch) only after all results are in; then PR `dev` → `main`, tag `v1.0.0`
 - [ ] Rerun the no-model control on full dev after any tool or harness change
 - [ ] Judge: freeze it, calibrate (κ vs human labels), run on the full-dev teacher run; judge-only tasks are never measured by the quick sets
 
@@ -82,6 +84,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-07 | Whole-number percent golds match answers that round to them; unit-handling tasks require the asked unit |
 | 2026-12-07 | 4B gets its own prompt set and config (arm B) to measure tuning vs distillation; the distilled student trains and runs on the teacher's prompts |
 | 2026-12-07 | Tuning the 4B (arm B) postponed until distillation is done |
+| 2026-12-07 | Final teacher numbers: full dev k=4 and test k=4 on agent `2314fd7`; test is run once per final system and is the headline |
 | 2026-12-07 | Agent repo reduced to `main` and local `dev` (= tuned teacher, ahead of `origin/dev`); stash dropped; `teacher`, `iterate/*` and worktrees removed. No agent README edits until all results are in |
 | 2026-12-07 | Feasibility before scale: SFT, then DPO, are tested by training on the quick set and checking held-out quick2, before spending ~18 h on train-split rollouts. Feasibility adapters are throwaway (trained on dev) |
 | 2026-12-07 | LoRA (r=16, attention, linear-attention and MLP projections) with Unsloth + TRL on one 16 GB card; full fine-tuning (~70 GB) does not fit. Base in bf16 |
