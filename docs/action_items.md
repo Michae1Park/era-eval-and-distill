@@ -4,24 +4,16 @@
 
 Working log for picking up where we left off. Read this first when resuming. The high-level TODO list is [`plan.md`](plan.md); tick it when a step finishes. Methods are in [`evaluation.md`](evaluation.md) and [`distillation.md`](distillation.md), numbers in [`results.md`](results.md).
 
-## Current state (2026-12-04, end of session)
+## Current state (2026-12-07)
 
 | Item | State |
 |---|---|
-| Repo | GitHub `Michae1Park/era-eval-and-distill` (renamed from `era-eval-and-post-training`; old URL redirects). Local folder keeps the old name |
-| Branch | `dev`, 19 commits ahead of `origin/dev`, not pushed. Working tree clean. Backup of the pre-rebase branch: `backup/dev-before-rebase` |
-| Agent under test | `equity-research-agent` at `894ed42`, run-only, never modified |
-| Bench | ERA-Bench 0.4.0, `a1c10c88cd59c962`: dev 530, test 539, train 1,262 (modes: ask, research, investigate, multi_turn) |
-| Teacher baseline | `results/baseline-27b/dev/` (local, gitignored): Qwen3.6-27B-FP8, k=4, done; judge not run. Numbers in [`results.md`](results.md#1-teacher-baseline) |
-| Debug set | `eval/bench/testcases/tasks/debug.tsv`, defined in [`bench.md`](bench.md#splits-and-eval-sets) |
-| Model server | vLLM with Qwen3.6-27B-FP8 was still up on :8001 at session end (`curl localhost:8001/v1/models`). If not: `eval/serve.sh qwen3.6-27b-fp8 8001` |
-| Judge | Not run; no judge model served (:8002 planned) |
-
-**Config drift:** the baseline ran with harness config `23ed9211e3bb8430`. The report timeout has since been removed from `config.yaml`, so the hash differs. Re-run the baseline once the harness is locked.
-
-**Baseline was re-scored, not re-run:** the traces are from bench 0.3.0 `e01e1e9968986c46`; scores are from re-scoring on 0.4.0. Re-score after any gold or scorer change ([`harness.md`](harness.md#score-and-compare)).
-
-**How to iterate:** commands in [`harness.md`](harness.md#iterate-on-the-debug-set); slice rules in [`bench.md`](bench.md#splits-and-eval-sets).
+| Eval | Frozen at tag `eval-v1`: ERA-Bench 1.0.0 `0f0cffcc44575363` (dev 530, test 539, train 1,262; every dev/test task Claude-verified), harness and rule scoring guarded by `eval/freeze.py`. Judge not frozen |
+| Earlier results | All runs before `eval-v1` (baseline-27b, debug-*, base-*) are preliminary and will be archived; their bench hash no longer scores |
+| Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
+| Teacher baseline | `results/teacher-int4-v1/dev`, full dev, k=1, agent `894ed42` (running in tmux `base`) |
+| Iteration sets | `tasks/iteration.tsv` and `tasks/quick.tsv`, built from the teacher baseline by `iterset.py` once it finishes |
+| Agent iteration | On a branch in `../equity-research-agent` |
 
 ## Next up
 
