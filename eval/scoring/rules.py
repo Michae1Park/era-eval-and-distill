@@ -1,8 +1,7 @@
 import json
 import re
 
-from era_agent.evaluation.answer_metrics import _same_company, text_unit
-from era_agent.generation.verify import numbers_in, unit_scale
+from parsing import numbers_in, same_company, text_unit, unit_scale
 
 GOOD = ("verified", "calculated")
 ROUNDING_TOLERANCE = 0.01 + 1e-9
@@ -43,7 +42,7 @@ def value_found(expected: dict, answer: dict | None, unit_strict: bool = False) 
     company = expected.get("company")
     if any(matches(expected, c["value"], c.get("unit"))
            and (not unit_strict or _same_unit(c.get("unit"), expected.get("unit")))
-           and (not company or not c.get("company") or _same_company(c["company"], company))
+           and (not company or not c.get("company") or same_company(c["company"], company))
            for c in claims):
         return True
     text = (answer or {}).get("answer") or ""

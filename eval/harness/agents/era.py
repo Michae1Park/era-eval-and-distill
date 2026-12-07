@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -16,6 +17,15 @@ ROOT = Path(__file__).resolve().parents[3]
 def _cut(value, limit: int):
     text = json.dumps(value, ensure_ascii=False, default=str)
     return value if len(text) <= limit else {"_cut": text[:limit]}
+
+
+def load_agent_code(repo: Path) -> None:
+    sys.path.insert(0, str(repo / "src"))
+    import era_agent
+
+    loaded = Path(era_agent.__file__).resolve()
+    if not loaded.is_relative_to(repo.resolve()):
+        raise SystemExit(f"era_agent was loaded from {loaded}, not from agent_repo {repo}")
 
 
 class EraAgent:
@@ -42,6 +52,7 @@ class EraAgent:
         os.environ.setdefault("ERA_COMPANIES", str(self.repo / config["companies"]))
         os.environ.setdefault("ERA_TELEMETRY", "0")
         os.chdir(self.repo)
+        load_agent_code(self.repo)
         from era_agent.agent.factory import agent_factory
 
         self.retrieval = yaml.safe_load((self.repo / config["retrieval"]).read_text())["retrieval"]
