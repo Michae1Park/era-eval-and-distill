@@ -11,10 +11,10 @@ Working log for picking up where we left off. Read this first when resuming. The
 | Eval | Frozen at tag `eval-v1.9`: ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified), harness (temperature 0.2, no thinking) and rule scoring, guarded by `eval/freeze.py`. Judge not frozen. Earlier runs are preliminary |
 | Quick sets | `tasks/quick.tsv` (33, tuned on) and `tasks/quick2.tsv` (32, disjoint, held out). Rule-scored only, no-model passes excluded, ~15 min each at k=1 |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
-| Teacher agent | `ff05b3d` (branch `iterate/tool-interface`, worktree `../era-agent-iface`): quick 0.970, quick2 0.969 (orig. agent `894ed42`: quick 0.697) |
+| Teacher agent | `ff05b3d`, now on `dev`: quick 0.970, quick2 0.969 (orig. agent `894ed42`: quick 0.697) |
 | Student | Qwen3.5-4B, `eval/serve.sh qwen3.5-4b 8003` on GPU 2 (judge stopped to free it; restart script in the session scratchpad `judge-serve.sh`) |
-| Prompt sets | Agent `2314fd7` (branch `iterate/prompt-sets`, worktree `../era-agent-prompts`): `prompts/27b` (teacher, default) and `prompts/4b` (starts as a copy), picked by `agent.prompt_set`; byte-identical rendering checked |
-| Agent branches | `iterate/int4-teacher` → `iterate/tool-fixes` → `iterate/tool-interface` → `iterate/prompt-sets`, stacked; none merged |
+| Prompt sets | Agent `2314fd7`: `prompts/27b` (teacher, default) and `prompts/4b` (starts as a copy), picked by `agent.prompt_set`; byte-identical rendering checked |
+| Agent branches | Local `dev` (`2314fd7`, tracks `origin/dev`, ahead 10, not pushed) holds the whole tuned teacher; the `iterate/*` branches and worktrees were removed. Final eval results go on `dev`, then PR `dev` → `main`, tag `v1.0.0`, close the repo |
 
 ## Next up
 
@@ -102,7 +102,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 ## Ground rules
 
-- Agent changes only on `iterate/*` branches of `equity-research-agent` (worktrees beside it); never merge unless asked. Eval work and docs live here.
+- Agent repo: work on local `dev`; it reaches `main` only by PR after the final teacher eval. Never merge unless asked. Eval work and docs live here.
 - Never commit anything under `results/`.
 - Fix gold in `eval/bench/testcases/imported/` or `drafted/`, then rebuild with `build.py ../equity-research-agent` and re-score.
 - Don't look at test while iterating. Tune on `quick.tsv`, confirm on `quick2.tsv`.
