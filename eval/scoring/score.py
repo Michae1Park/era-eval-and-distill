@@ -126,7 +126,7 @@ def diagnostics(rows: list[dict]) -> dict:
             "under_refusal": share(rows, "under_refusal")}
 
 
-def refusal_flags(task: dict, record: dict) -> tuple[bool | None, bool | None]:
+def refusal_flags(task: dict, record: dict, outcome: dict) -> tuple[bool | None, bool | None]:
     answer = record.get("answer")
     if record["status"] in NOT_SCORED or not isinstance(answer, dict) or task["mode"] == "multi_turn":
         return None, None
@@ -134,7 +134,7 @@ def refusal_flags(task: dict, record: dict) -> tuple[bool | None, bool | None]:
     if task["answer"].get("should_abstain"):
         return None, not abstained
     if task["answer"].get("type") in ("number", "number_set", "model_ref", "composite"):
-        return abstained, None
+        return outcome.get("abstention") is False, None
     return None, None
 
 
@@ -173,7 +173,7 @@ def main() -> None:
             scored["areas"] = area_passes(task, scored, retrieval_miss(task, tool_calls(record)))
         calls = tool_calls(record)
         answer = record.get("answer")
-        over, under = refusal_flags(task, record)
+        over, under = refusal_flags(task, record, scored["outcome"])
         format_error = None if record["status"] in NOT_SCORED else bool(
             (isinstance(answer, dict) and answer.get("format_error"))
             or any((error_of(c) or "").startswith("unknown tool") for c in calls))
