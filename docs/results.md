@@ -71,9 +71,9 @@ Agent `ff05b3d` with the LLM replaced by a keyword script (`agent_under_test: no
 | Set | Passes | Tasks |
 |---|---|---|
 | Quick set | 6/33 = 0.182 | 3 abstention (as-of trap, 2 forecast-in-Ask: the stub abstains when no data comes back), 3 lookups/comparisons (dumping every returned number includes the gold) |
-| Quick set 2 | running | |
+| Quick set 2 | 9/32 = 0.281 | 4 abstention (as-of trap, 3 forecast-in-Ask), 2 valuation price-target lookups, 1 comparison, 1 KPI lookup, 1 prompt injection (override value) |
 
-These are not new harness leaks: the control run used to build the quick set covered only the old 39-task set, so these tasks were never screened. Excluding them, the quick set reads teacher 26/27 = 0.963, 4B 24/27 = 0.889.
+These are not new harness leaks: the control run used to build the quick set covered only the old 39-task set, so these tasks were never screened. Excluding them: quick set teacher 26/27 = 0.963, 4B 24/27 = 0.889; quick set 2 teacher 22/23 = 0.957, 4B 16/23 = 0.696; both sets teacher 48/50 = 0.960, 4B 40/50 = 0.800 (gap 0.16). The abstention check is the weakest: a stub that abstains whenever no data comes back passes 7 of the 9 abstention tasks across both sets, while the 4B fails 4 of them by forecasting.
 
 ## 4. Judge calibration
 
