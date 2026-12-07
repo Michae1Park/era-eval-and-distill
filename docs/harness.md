@@ -8,19 +8,23 @@ Every command lives here. What the sets are: [`bench.md`](bench.md#splits-and-ev
 
 ```bash
 uv sync
-eval/serve.sh qwen3.6-27b-fp8 8001          # teacher on :8001; check with curl localhost:8001/v1/models
+eval/serve.sh qwen3.6-27b-int4 8001         # teacher (INT4, TP=2 on GPUs 0,1) on :8001; check with curl localhost:8001/v1/models
 ```
 
-## Iterate on the debug set
+## Freeze
+
+The bench, harness and rule scoring are frozen (ERA-Bench 1.0.0, git tag `eval-v1`). `run.py` and `score.py` refuse to start if `eval/freeze.py`, `eval/harness/`, `eval/scoring/`, `eval/bench/testcases/` or `training/data/` have uncommitted changes, and `run.py` also refuses an agent repo with uncommitted changes. Every run records `eval_sha256_16` (tree hash of those paths), `eval_commit`, the bench hash and the agent commit. Resuming a label under different settings and comparing runs scored by different eval code are refused. The judge (`eval/judge/`) is not frozen yet.
+
+## Iterate the agent
+
+Agent changes are committed on a branch in `../equity-research-agent`; each run pins the agent commit.
 
 ```bash
-S=eval/bench/testcases/tasks/debug.tsv
-uv run python eval/harness/run.py --label <l> --subset $S --slices core      # every change
-uv run python eval/harness/run.py --label <l> --subset $S --slices safety    # if core holds
-uv run python eval/harness/run.py --label <l> --subset $S --slices agentic   # milestones
+uv run python eval/harness/run.py --label <l> --subset eval/bench/testcases/tasks/quick.tsv       # every change, < 20 min
+uv run python eval/harness/run.py --label <l> --subset eval/bench/testcases/tasks/iteration.tsv   # before keeping a change, ~1 h
 ```
 
-Add `--k 4` before keeping a change. `--set a.b=v` overrides a config value, e.g. `generation.model=...`.
+`--set a.b=v` overrides a config value, e.g. `generation.model=...`.
 
 ## Full dev (milestones)
 
@@ -36,7 +40,7 @@ uv run python eval/scoring/taxonomy.py results/<l>/dev     # taxonomy.json: fail
 uv run python eval/scoring/compare.py results/<a>/dev results/<b>/dev
 ```
 
-Re-score the baseline after any gold or scorer change: run `score.py` and `taxonomy.py` on `results/baseline-27b/dev`.
+Scoring code is frozen; a scorer change is a new eval version, after which every run being compared is re-scored.
 
 ## Judge
 
@@ -51,7 +55,7 @@ uv run python eval/judge/agreement.py results/<l>/dev
 
 ```bash
 uv run python eval/bench/src/build.py ../equity-research-agent   # tasks/{dev,test}.jsonl, manifest.json, training/data/train.jsonl, docs/bench-coverage.md
-uv run python eval/bench/src/debug.py results/baseline-27b/dev   # tasks/debug.tsv
+uv run python eval/bench/src/iterset.py results/<teacher>/dev    # tasks/iteration.tsv and tasks/quick.tsv
 uv run python eval/bench/src/render.py --catalog                 # pdf/ and html/ browse copies (gitignored)
 ```
 

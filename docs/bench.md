@@ -24,22 +24,17 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 | Set | File | Tasks | Use |
 |---|---|---|---|
 | `dev` | `tasks/dev.jsonl` | 530 | Full reference set; the teacher baseline runs here. Re-run only at milestones |
-| `debug` | `tasks/debug.tsv` | 84 (ids into dev) | Every iteration, slice by slice (below) |
+| `quick` | `tasks/quick.tsv` | ~20 (ids into dev) | Every agent change; under 20 min at k=1 |
+| `iteration` | `tasks/iteration.tsv` | ~110 (ids into dev, includes `quick`) | Before keeping a change; ~1 h at k=1 |
 | `test` | `tasks/test.jsonl` | 539 | Final numbers only; not looked at while iterating |
 | `train` | `training/data/train.jsonl` | 1,262 | Distillation prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
 
-**Debug set** (built by [`debug.py`](../eval/bench/src/debug.py) from the scored teacher baseline). Three disjoint slices, run in order and stopped at the first regression; all three together are a full debug run.
+**Iteration and quick sets** (built by [`iterset.py`](../eval/bench/src/iterset.py) from the scored INT4 teacher run on full dev):
 
-| Slice | What | Tasks | Run when |
-|---|---|---|---|
-| `core` | Ask and Research: facts, guidance, estimates, valuation, scenarios, variance | 40 | Every change |
-| `safety` | Traps: injection, false premise, tool lures, units, abstention, safety drift | 24 | Prompt or policy changes; every checkpoint |
-| `agentic` | Investigate and Multi-turn | 20 | Milestones and checkpoints |
-
-- **Inside each slice:** fixed quotas of `consistent_fail` (teacher 0/4), `flaky` (1–3/4) and `stable_pass` (4/4), picked round-robin across categories so none dominates. Quotas are `SLICES` in `debug.py`.
+- **Mixed, not failure-targeted:** round-robin across modes, then (mode, category) cells, then difficulty, until a run-time budget is spent (60 min for `iteration`, 15 min for `quick`; estimated from the teacher's seconds per task with 4 workers). `quick` is picked first and is a subset of `iteration`.
+- **Difficulty:** `hard` = teacher fails; `medium` = teacher passes but needs more tool calls than the median for its mode (or passes only some samples); `easy` = passes with few calls.
 - **Rule-scored only:** judge-only tasks are left out, so the loop needs no judge.
-- **k:** k=1 while iterating; k=4 before keeping a change.
-- **Frozen:** ids are fixed once chosen (seed 0); the teacher's score is read from the baseline, not re-run.
+- **Frozen:** ids are fixed once chosen (seed 0) and committed.
 
 Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable to filter rollouts.
 
