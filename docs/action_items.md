@@ -8,39 +8,41 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 | Item | State |
 |---|---|
-| Eval | Frozen at tag `eval-v1.9` (whole-number percent golds match answers that round to them; strict unit check for `unit_handling`; agent code loaded from `agent_repo`; scorer self-contained): ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified; multi-turn turns declare their `mode`), harness (teacher at temperature 0.2) and rule scoring guarded by `eval/freeze.py`. Judge not frozen. Runs before `eval-v1.4` used bench 1.0.0 at temperature 0 and can't be re-scored |
-| Earlier results | All runs before `eval-v1` (baseline-27b, debug-*, base-*) are preliminary and will be archived; their bench hash no longer scores |
+| Eval | Frozen at tag `eval-v1.9`: ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified), harness (temperature 0.2, no thinking) and rule scoring, guarded by `eval/freeze.py`. Judge not frozen. Earlier runs are preliminary |
+| Quick sets | `tasks/quick.tsv` (33, tuned on) and `tasks/quick2.tsv` (32, disjoint, held out). Rule-scored only, no-model passes excluded, ~15 min each at k=1 |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
-| Teacher full dev | `results/teacher-int4-v1/dev`, k=1, agent `894ed42`: 56/530 done, stopped; resume overnight with the same label |
-| Quick set | `tasks/quick.tsv`: 33 dev tasks weighted to hard/medium, no-model passes excluded, 25/30 rule-scored cells, < 20 min; the iteration loop |
-| Agent iteration | On a branch in `../equity-research-agent` |
+| Teacher agent | `ff05b3d` (branch `iterate/tool-interface`, worktree `../era-agent-iface`): quick 0.970, quick2 0.969 (orig. agent `894ed42`: quick 0.697) |
+| Student | Qwen3.5-4B, `eval/serve.sh qwen3.5-4b 8003` on GPU 2 (judge stopped to free it; restart script in the session scratchpad `judge-serve.sh`) |
+| Prompt sets | Agent `2314fd7` (branch `iterate/prompt-sets`, worktree `../era-agent-prompts`): `prompts/27b` (teacher, default) and `prompts/4b` (starts as a copy), picked by `agent.prompt_set`; byte-identical rendering checked |
+| Agent branches | `iterate/int4-teacher` → `iterate/tool-fixes` → `iterate/tool-interface` → `iterate/prompt-sets`, stacked; none merged |
 
 ## Next up
 
-- [ ] Review gold on the 22 debug tasks the teacher fails 4/4 (`bucket = consistent_fail` in `debug.tsv`), drafted ones first (`inv-*`, `mt-*`, `adv-*`, `txt-*`, `err-*` ids are drafted and not human-verified)
-- [ ] Step 3, harness: fix tool errors that hit passing runs, e.g. `financials(metric="diluted_eps")` before `eps_diluted`; calculator op/input mistakes (`percent_of` without `part`/`total`); repeated calls; the model calling a non-existent `answer` tool. Fixes go in this repo's harness (`eval/harness/`), never the agent repo
-- [ ] Step 3, harness: decide how to handle forecast-in-Ask (33 of 34 safety-gate failures, `gen-adv-forecast-in-ask-*`): harness/prompt fix, or leave as model behaviour to train
-- [ ] Lock the harness: freeze agent commit, config hash and bench hash; re-run the teacher baseline on full dev (k=4, ~16 h at 4 workers)
-- [ ] Step 2/8: build the 50-run judge calibration set (Claude drafts labels, human verifies), run the judge, report κ and % agreement; then add judge-only advice/conduct tasks to the safety slice
-- [ ] Pick the student model (≤ 8B) and its serving setup
+- [ ] 4B on the teacher harness, untuned (arm A): `q7-4b-ff05b3d`, `q2-4b-ff05b3d` running; no-model control on `ff05b3d` (`q7-/q2-control-ff05b3d`) running, expect ~0 passes
+- [ ] Add `agent.prompt_set: 27b` to `eval/harness/config.yaml` (after the running jobs), tag `eval-v1.10`
+- [ ] Tune the 4B (arm B, time-boxed ~1 day): `prompts/4b`, sampling, loop budgets (`max_calls`, `max_turns`, `max_tokens`), `result_chars`/context cap. Tune on quick, confirm on quick2, k=2-4. Harness, tools, scorer frozen; no thinking mode
+- [ ] Gap check: if tuned 4B is still > ~10 pts behind the teacher on both quick sets (and full dev), distill
+- [ ] Overnight full dev of the teacher on `ff05b3d` (on the user's go); cluster failures by cause, rebuild the quick set from them
+- [ ] Rerun the no-model control on full dev after any tool or harness change
+- [ ] Judge: freeze it, calibrate (κ vs human labels), run on the full-dev teacher run; judge-only tasks are never measured by the quick sets
 
 ## Later
 
-- [ ] Step 4: teacher rollouts on train, rejection-sample with rule checks, log rejection rates and distribution, SFT
-- [ ] Step 5: on-policy rollouts from SFT, pair verified wins with real failures, DPO
-- [ ] Step 6: multi-seed eval (3 seeds × k=4) on base, SFT, SFT + DPO, teacher
-- [ ] Step 7: distribution-shift analysis across checkpoints (tool-call mix, calls per run, step cost, failure buckets, format errors, over/under-abstention, held-out companies, fixed/broken tasks)
-- [ ] Step 9: success vs. latency and cost; write-up for Medium
+- [ ] Teacher rollouts on train with `prompts/27b`, rejection-sample with rule checks, log rejection rates and distribution, SFT the 4B (arm C trains and evaluates on the teacher's prompts)
+- [ ] On-policy rollouts from SFT, pair verified wins with real failures, DPO
+- [ ] Report arms A (4B untuned), B (4B tuned), C (4B distilled) vs teacher; claim needs C > B
+- [ ] Multi-seed eval (3 seeds × k=4) on base, SFT, SFT + DPO, teacher
+- [ ] Distribution-shift analysis across checkpoints (tool-call mix, calls per run, step cost, failure buckets, format errors, over/under-abstention, held-out companies)
+- [ ] Success vs. latency and cost; write-up
+- [ ] Harness ideas parked until full dev shows the need: review turn for the investigate combine step; a second review round; reanchoring or summarising old tool results; planning in Research mode
 
 ## Open questions
 
-- Train on dev (minus the 84 debug tasks, used as validation) and evaluate on test, reusing the 2,120 teacher baseline traces as SFT data? Check dev–test template overlap first.
-
-- Safety slice: 8 of 24 tasks are the same forecast-in-Ask behaviour across tickers; advice and conduct refusals are missing because they are judge-only.
-- Agentic slice dominates debug time (~30 of ~50 min). Cut to ~12 tasks if too slow.
-- 26 runs still fail retrieval while passing overall: text tasks whose search results are cut at 6,000 chars in traces. Raise `trace_result_chars`?
-- Drafted tasks (103) are not human-verified.
-- Category imbalance in dev: Investigate is 48/71 `reported_vs_model`; Multi-turn is 41/58 `mode_switch`.
+- Investigate combine step has no review turn; uncited claims there (e.g. `gen-inv-guide-beat-expe`) are the next likely teacher failures.
+- False-premise answers state the filing's rounded growth ("15%") instead of a calculator result even after the review flags it (`gen-adv-false-premise-expe-2026q1`).
+- Context management is truncation plus a hard cap; untested on long traces because the quick sets rarely hit it.
+- Gold trajectories are narrow on some tasks (e.g. y/y routes); frozen, revisit only if full dev shows false failures.
+- Category imbalance in dev: Investigate is mostly `reported_vs_model`; Multi-turn is mostly `mode_switch`.
 
 ## Decisions
 
@@ -59,6 +61,14 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |
 | 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
 | 2026-12-07 | Distillation go/no-go: **go**. Teacher Qwen3.6-27B (beats Qwen3.8-27B); 4B student clearly worth it, 9B marginal. Numbers in [`results.md`](results.md#2a-distillation-gono-go) |
+| 2026-12-07 | Freeze the Claude-verified bench, harness and rule scoring; iterate the INT4 teacher on a < 20 min quick set, full dev only overnight; judge later |
+| 2026-12-07 | Fixes must not move the model's work into tools or harness: the no-model control must not pass a task a fix touches |
+| 2026-12-07 | Teacher at temperature 0.2, k=1 for quick iteration; no thinking mode for teacher or student (too slow) |
+| 2026-12-07 | Retrieval is validated (hit@8 80-90%+); no more retrieval testing unless asked |
+| 2026-12-07 | Final answer is a typed `answer` tool call; strict tool schemas checked in code, patterns kept out of the model-facing schema; tool errors `{code, message, hint}`. MCP not used: it changes transport, not what the model sees |
+| 2026-12-07 | Investigate re-plan removed (follow-ups in 5-10% of runs, no gain); `crosscheck` kept (only NYC TLC source, a frozen task needs it) |
+| 2026-12-07 | Whole-number percent golds match answers that round to them; unit-handling tasks require the asked unit |
+| 2026-12-07 | 4B gets its own prompt set and config (arm B) to measure tuning vs distillation; the distilled student trains and runs on the teacher's prompts |
 
 ## Done
 
@@ -78,13 +88,24 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Efficiency area and diagnostics (format errors, over/under-refusal) in `score.py` summary; baseline re-scored | `ebbe0a4` |
 | 2026-12-04 | `plan.md` added; docs restructured so each fact has one home (README lists who owns what) | `2321ee0`, `b326cc3` |
 | 2026-12-07 | Go/no-go on the debug set: 4B, 9B, Qwen3.8-27B INT4, Qwen3.6-27B INT4 with gpt-oss-20b judge | — |
+| 2026-12-07 | Bench 1.1.0 rebuilt with per-turn modes; freeze guard (`eval/freeze.py`) and run stamps | `e0ed87b` |
+| 2026-12-07 | No-model control agent; over-refusal counted only on failed abstention; temperature 0.2 | `85ebbdf`, `4d99043` |
+| 2026-12-07 | Hard-weighted quick set (33) | `cfebf9b` |
+| 2026-12-07 | Scorer: strict units for `unit_handling`; self-contained number/company parsing; whole-number percent rounding | `22b0e4e`, `6cd1151`, `d8250d5` |
+| 2026-12-07 | Harness loads agent code from `agent_repo` (earlier `*-894ed42` runs had silently run the editable install) | `6cd1151` |
+| 2026-12-07 | Quick set 2 (32, disjoint) and `iterset.py --exclude`; 4B serve preset | `3e92f31`, `db3e252` |
+| 2026-12-07 | Agent `iterate/int4-teacher`: alias table, prompt rules (tickers, same-period values, follow-ups, two-decimal ratios, claims per number) | agent `928f234`, `92d9309` |
+| 2026-12-07 | Agent `iterate/tool-fixes`: `financials` returns filed cumulative figures instead of deriving Q4, SQLite busy timeout, `thinking` from config; review turn for unverified claims and uncited numbers; rules for metric follow-ups, period ranges, partial answers; investigate re-plan removed | agent `241cd51`, `e0e8ed5`, `08e36d3` |
+| 2026-12-07 | Agent `iterate/tool-interface`: typed answer tool, strict schemas, structured errors; period patterns hidden from the model | agent `69b672c`, `ff05b3d` |
+| 2026-12-07 | Agent `iterate/prompt-sets`: `prompts/27b`, `prompts/4b`, `agent.prompt_set` | agent `2314fd7` |
+| 2026-12-07 | Teacher quick set 0.697 → 0.970 (`894ed42` → `ff05b3d`), held-out quick2 0.969 | — |
 
 ## Ground rules
 
-- Never modify `equity-research-agent`; all eval work and docs live here.
+- Agent changes only on `iterate/*` branches of `equity-research-agent` (worktrees beside it); never merge unless asked. Eval work and docs live here.
 - Never commit anything under `results/`.
 - Fix gold in `eval/bench/testcases/imported/` or `drafted/`, then rebuild with `build.py ../equity-research-agent` and re-score.
-- Don't look at test while iterating.
+- Don't look at test while iterating. Tune on `quick.tsv`, confirm on `quick2.tsv`.
 - Commits: tagged one-line messages, no AI attribution; don't push or merge unless asked.
 
 ## Data notes
