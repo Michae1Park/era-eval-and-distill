@@ -66,6 +66,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | No ablations for now; focus on data distribution analysis, domain-shift analysis and A/B tests between stages |
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |
 | 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
+| 2026-12-07 | Distillation go/no-go: **go**. Teacher Qwen3.6-27B (beats Qwen3.8-27B); 4B student clearly worth it, 9B marginal. Numbers in [`results.md`](results.md#2a-distillation-gono-go) |
 
 ## Done
 
@@ -84,6 +85,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Debug set cut to 84 tasks in core / safety / agentic slices; `run.py --slices` | `00484c1` |
 | 2026-12-04 | Efficiency area and diagnostics (format errors, over/under-refusal) in `score.py` summary; baseline re-scored | `ebbe0a4` |
 | 2026-12-04 | `plan.md` added; docs restructured so each fact has one home (README lists who owns what) | `2321ee0`, `b326cc3` |
+| 2026-12-07 | Go/no-go on the debug set: 4B, 9B, Qwen3.8-27B INT4, Qwen3.6-27B INT4 with gpt-oss-20b judge | — |
 
 ## Ground rules
 
