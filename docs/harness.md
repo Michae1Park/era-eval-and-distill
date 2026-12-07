@@ -13,7 +13,7 @@ eval/serve.sh qwen3.6-27b-int4 8001         # teacher (INT4, TP=2 on GPUs 0,1) o
 
 ## Freeze
 
-The bench, harness and rule scoring are frozen (ERA-Bench 1.1.0, git tag `eval-v1.5`: `eval-v1` plus scoring fixes, the no-model control, temperature 0.2, per-turn modes as bench inputs and the hard-weighted quick set). `run.py` and `score.py` refuse to start if `eval/freeze.py`, `eval/harness/`, `eval/scoring/`, `eval/bench/testcases/` or `training/data/` have uncommitted changes, and `run.py` also refuses an agent repo with uncommitted changes. Every run records `eval_sha256_16` (tree hash of those paths), `eval_commit`, the bench hash and the agent commit. Resuming a label under different settings and comparing runs scored by different eval code are refused. The judge (`eval/judge/`) is not frozen yet.
+The bench, harness and rule scoring are frozen (ERA-Bench 1.1.0, git tag `eval-v1.6`: `eval-v1` plus scoring fixes (incl. strict units for `unit_handling`), the no-model control, temperature 0.2, per-turn modes as bench inputs and the hard-weighted quick set). `run.py` and `score.py` refuse to start if `eval/freeze.py`, `eval/harness/`, `eval/scoring/`, `eval/bench/testcases/` or `training/data/` have uncommitted changes, and `run.py` also refuses an agent repo with uncommitted changes. Every run records `eval_sha256_16` (tree hash of those paths), `eval_commit`, the bench hash and the agent commit. Resuming a label under different settings and comparing runs scored by different eval code are refused. The judge (`eval/judge/`) is not frozen yet.
 
 ## No-model control
 
