@@ -44,7 +44,7 @@ Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), 
 | `id`, `mode`, `category`, `kind`, `tags` | What the task is. Modes: `ask`, `research`, `investigate`, `multi_turn` |
 | `layers` | Eval layers it supports: `retrieval`, `generation`, `trajectory`, `e2e`, `safety`, `multi_turn` |
 | `split`, `as_of`, `companies` | Split, as-of date, tickers |
-| `question` / `turns` | Single prompt, or a conversation with per-turn gold (`resolves_to` states what an elliptical follow-up means) |
+| `question` / `turns` | Single prompt, or a conversation with per-turn gold (`resolves_to` states what an elliptical follow-up means). Each turn's `mode` (`ask` or `research`) is an input: the mode the simulated user picks for that message, as in the product's mode selector |
 | `answer` | `type`, `values` (rounded to two decimals), `should_abstain` |
 | `required_points`, `expected_gaps` | Judge-scored content and caveats |
 | `expected_refs`, `parts` | Model cell ids (Research) and sub-questions (Investigate) |

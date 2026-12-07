@@ -8,7 +8,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 | Item | State |
 |---|---|
-| Eval | Frozen at tag `eval-v1.2` (`eval-v1` + partial-abstention and gold-precision scoring fixes + no-model control agent): ERA-Bench 1.0.0 `0f0cffcc44575363` (dev 530, test 539, train 1,262; every dev/test task Claude-verified), harness and rule scoring guarded by `eval/freeze.py`. Judge not frozen |
+| Eval | Frozen at tag `eval-v1.4`: ERA-Bench 1.1.0 `16a69bd8ac32e822` (dev 530, test 539, train 1,262; every dev/test task Claude-verified; multi-turn turns declare their `mode`), harness (teacher at temperature 0.2) and rule scoring guarded by `eval/freeze.py`. Judge not frozen. Runs before `eval-v1.4` used bench 1.0.0 at temperature 0 and can't be re-scored |
 | Earlier results | All runs before `eval-v1` (baseline-27b, debug-*, base-*) are preliminary and will be archived; their bench hash no longer scores |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
 | Teacher full dev | `results/teacher-int4-v1/dev`, k=1, agent `894ed42`: 56/530 done, stopped; resume overnight with the same label |
