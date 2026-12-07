@@ -12,9 +12,11 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
 from agents import AGENTS  # noqa: E402
 from agents.base import TRACE_SCHEMA, RunContext  # noqa: E402
+from freeze import eval_stamp, require_frozen, require_same  # noqa: E402
 from runtime import AGENT_STATUSES, TaskCancelled, cancel_all, execute  # noqa: E402
 
 ROOT = HERE.parent.parent
@@ -22,6 +24,7 @@ TASKS = HERE.parent / "bench" / "testcases" / "tasks"
 TRAIN = ROOT / "training" / "data" / "train.jsonl"
 RESULTS = ROOT / "results"
 REGISTRY = RESULTS / "runs.jsonl"
+RESUME_KEYS = ("trace_schema", "agent", "agent_version", "eval_sha256_16", "bench_sha256_16", "config_sha256_16", "k")
 
 
 def now() -> str:
@@ -79,10 +82,12 @@ def main() -> None:
         for key in parents:
             node = node.setdefault(key, {})
         node[leaf] = yaml.safe_load(value)
+    require_frozen()
     agent = AGENTS[config["agent_under_test"]]()
     agent.configure(config)
     version = agent.version()
-    manifest = json.loads((HERE.parent / "bench" / "testcases" / "manifest.json").read_text())
+    if version.endswith("-dirty"):
+        raise SystemExit(f"agent repo {config['agent_repo']} has uncommitted changes; commit them so the run is reproducible")
     out = RESULTS / args.label / args.split
     out.mkdir(parents=True, exist_ok=True)
     traces = out / "traces.jsonl"
@@ -99,15 +104,18 @@ def main() -> None:
     todo = [(t, s) for t in tasks for s in range(args.k) if (t["id"], s) not in done]
     config_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:16]
     stamp = {"trace_schema": TRACE_SCHEMA, "agent": agent.name, "agent_version": version,
-             "bench_version": manifest["version"], "bench_sha256_16": manifest["sha256_16"], "config_sha256_16": config_hash}
+             "config_sha256_16": config_hash} | eval_stamp()
     run_id = f"{args.label}/{args.split}@{now()}"
     run_info = {"run_id": run_id, "label": args.label, "split": args.split, "k": args.k, "modes": sorted(modes),
                 "tasks": len(tasks), "todo": len(todo), "started": now(), "config": config} | stamp
+    if done and (out / "run.json").exists():
+        require_same(json.loads((out / "run.json").read_text()), run_info, RESUME_KEYS,
+                     f"{out} was started under different settings; use a new --label")
     (out / "run.json").write_text(json.dumps(run_info, indent=2))
     register({"event": "start"} | {k: v for k, v in run_info.items() if k != "config"})
     print(f"{len(todo)} runs ({len(tasks)} tasks x k={args.k}, {len(done)} done) -> {traces}", flush=True)
 
-    agent.setup(config, RunContext(out, config["trace_result_chars"]))
+    agent.setup(config, RunContext(out, config["agent"]["result_chars"]))
     lock = threading.Lock()
     counts: dict[str, int] = {}
 

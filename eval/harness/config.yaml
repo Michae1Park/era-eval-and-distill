@@ -21,7 +21,6 @@ agent:
   result_chars: 16000
 
 history: append
-trace_result_chars: 6000
 
 agent_under_test: era
 retries: 2

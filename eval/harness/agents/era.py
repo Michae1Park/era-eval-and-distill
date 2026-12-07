@@ -28,7 +28,7 @@ class EraAgent:
     def version(self) -> str:
         head = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "--short", "HEAD"],
                               capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain", "--", "src"],
+        dirty = subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain", "--untracked-files=no"],
                                capture_output=True, text=True, check=True).stdout.strip()
         return head + ("-dirty" if dirty else "")
 
