@@ -111,13 +111,16 @@ def main() -> None:
     ap.add_argument("--reference", type=Path, required=True, help="a scored full-dev run, for timings and difficulty")
     ap.add_argument("--teacher", type=Path, nargs="*", default=[], help="scored runs of the current teacher; their outcomes replace the reference's")
     ap.add_argument("--no-model", type=Path, nargs="*", default=[], help="scored no-model control runs; tasks they pass are left out")
+    ap.add_argument("--exclude", type=Path, nargs="*", default=[], help="task lists (tsv) whose tasks are left out")
     ap.add_argument("--minutes", type=float, default=15)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=TASKS / "quick.tsv")
     args = ap.parse_args()
 
     solved_without_model = {task for run in args.no_model for task, passes in outcomes(run).items() if any(passes)}
-    dev = [t for t in map(json.loads, (TASKS / "dev.jsonl").open()) if rule_scored(t) and t["id"] not in solved_without_model]
+    excluded = {line.split("\t")[0] for path in args.exclude for line in path.read_text().splitlines()[1:]}
+    dev = [t for t in map(json.loads, (TASKS / "dev.jsonl").open())
+           if rule_scored(t) and t["id"] not in solved_without_model | excluded]
     seconds = estimate_seconds(dev, args.current, args.reference)
     difficulty = difficulty_by_task(args.reference, args.teacher)
     pool = [{"id": t["id"], "mode": t["mode"], "category": t["category"], "seconds": seconds[t["id"]],
@@ -130,7 +133,7 @@ def main() -> None:
     cells = {(t["mode"], t["category"]) for t in pool}
     print(f"{len(chosen)} tasks, {len({(t['mode'], t['category']) for t in chosen})}/{len(cells)} mode-category cells, "
           f"~{sum(t['seconds'] for t in chosen) / WORKERS / 60:.0f} min at k=1 with {WORKERS} workers, "
-          f"{dict(Counter(t['difficulty'] for t in chosen))}, {len(solved_without_model)} no-model passes left out -> {args.out.relative_to(ROOT)}")
+          f"{dict(Counter(t['difficulty'] for t in chosen))}, {len(solved_without_model)} no-model passes left out -> {args.out.resolve().relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
