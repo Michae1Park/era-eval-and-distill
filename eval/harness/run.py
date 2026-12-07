@@ -65,7 +65,7 @@ def main() -> None:
     ap.add_argument("--split", default="dev", choices=["dev", "test", "train"])
     ap.add_argument("--modes", default="ask,research,investigate,multi_turn")
     ap.add_argument("--ids", nargs="*")
-    ap.add_argument("--subset", help="tsv whose first column is task ids, e.g. tasks/quick.tsv or tasks/iteration.tsv")
+    ap.add_argument("--subset", help="tsv whose first column is task ids, e.g. tasks/quick.tsv")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--k", type=int, default=1)
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
