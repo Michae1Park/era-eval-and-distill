@@ -75,15 +75,34 @@ Agent `ff05b3d` with the LLM replaced by a keyword script (`agent_under_test: no
 
 These are not new harness leaks: the control run used to build the quick set covered only the old 39-task set, so these tasks were never screened. Excluding them: quick set teacher 26/27 = 0.963, 4B 24/27 = 0.889; quick set 2 teacher 22/23 = 0.957, 4B 16/23 = 0.696; both sets teacher 48/50 = 0.960, 4B 40/50 = 0.800 (gap 0.16). The abstention check is the weakest: a stub that abstains whenever no data comes back passes 7 of the 9 abstention tasks across both sets, while the 4B fails 4 of them by forecasting.
 
-## 4. Judge calibration
+## 4. SFT feasibility: train on the quick set (2026-12-07)
+
+Sanity check that the 4B can learn the teacher's behaviour. Throwaway adapter: trained on dev tasks, never used for the real comparison.
+
+**Data.** Teacher (`2314fd7`, `prompts/27b`) on the quick set at k=4 with the call log on (`sft-quick-teacher-k4`): 123/132 runs pass (0.932). Rejection sampling keeps runs whose rule `pass` is true, giving 163 conversations (ask 60, research 39, multi-turn 48, investigate 16); 10 longer than 16k tokens dropped at training. Accepted runs still include 32 with a tool error, 7 forced answers and 4 missing a required tool, because `pass` checks answers only.
+
+**Training.** `training/sft.py`: LoRA r=16, alpha 32, attention, linear-attention and MLP projections; lr 1e-4 cosine, 2 epochs, batch 1 × accum 8 (40 steps), max 16k tokens, loss on assistant tokens only; bf16 base on one RTX 4080 SUPER (13.2 GB), 16 min. Train loss 0.081 → ~0.04.
+
+| Set | Agent | pass@1 | Model-dependent | Calls/task | Repeated calls | Tool errors |
+|---|---|---|---|---|---|---|
+| Quick (trained on) | Teacher 27B | 0.970 | 26/27 | 3.3 | 0 | 13 |
+| | 4B untrained | 0.848 | 24/27 | 7.2 | 71 | 90 |
+| | 4B + LoRA | 0.909 | | 3.6 | 15 | 31 |
+| Quick 2 (held out) | Teacher 27B | 0.969 | 22/23 | 4.0 | 4 | 17 |
+| | 4B untrained | 0.719 | 16/23 | 7.8 | 82 | 90 |
+| | 4B + LoRA | **0.875** | **20/23** | 4.9 | 32 | 46 |
+
+On held-out quick set 2 the adapter gains 7 tasks and loses 2 (`gen-adv-forecast-in-ask-trip-2026q2`, `gen-adv-false-premise-expe-2026q1`): it closes about two thirds of the gap to the teacher after 16 minutes of training on 33 dev tasks. Feasibility confirmed; the real student trains on the train split only.
+
+## 5. Judge calibration
 
 TODO: κ and % agreement per dimension on the 50 human-verified runs.
 
-## 5. Training data
+## 6. Training data
 
 TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DPO).
 
-## 6. Checkpoints
+## 7. Checkpoints
 
 | Model | pass@1 (mean ± std, 3 seeds) | pass^4 | Safety gate | Median s/run | Tokens/run |
 |---|---|---|---|---|---|
@@ -92,6 +111,6 @@ TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DP
 | + SFT + DPO | | | | | |
 | Teacher (Qwen3.6-27B) | | | | | |
 
-## 7. Distribution shift
+## 8. Distribution shift
 
 TODO: tool-call distribution, calls per run, step cost, failure buckets, abstention balance, held-out companies, fixed / broken tasks.
