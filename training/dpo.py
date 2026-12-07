@@ -1,0 +1,82 @@
+import argparse
+import json
+import shutil
+from pathlib import Path
+
+from sft import SERVING_FILES, TARGET_MODULES
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data", type=Path, help="jsonl from build_dpo.py")
+    ap.add_argument("--base", type=Path, required=True, help="merged SFT model; also the reference model")
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--max-len", type=int, default=14000)
+    ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=5e-6)
+    ap.add_argument("--beta", type=float, default=0.1)
+    ap.add_argument("--sft-weight", type=float, default=1.0)
+    ap.add_argument("--epochs", type=float, default=2)
+    ap.add_argument("--accum", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+
+    import torch
+    from datasets import Dataset
+    from unsloth import FastLanguageModel, PatchDPOTrainer
+
+    PatchDPOTrainer()
+    from trl import DPOConfig, DPOTrainer
+
+    model, processor = FastLanguageModel.from_pretrained(str(args.base), max_seq_length=args.max_len,
+                                                         load_in_4bit=False, dtype=torch.bfloat16)
+    tokenizer = getattr(processor, "tokenizer", processor)
+    rows = [json.loads(line) for line in args.data.open()]
+    fits = lambda r: max(len(tokenizer(r["prompt"] + r[k]).input_ids) for k in ("chosen", "rejected")) <= args.max_len
+    kept = [{k: r[k] for k in ("prompt", "chosen", "rejected")} for r in rows if fits(r)]
+    stats = {"pairs": len(rows), "kept": len(kept), "dropped_too_long": len(rows) - len(kept)}
+    print(json.dumps(stats))
+
+    model = FastLanguageModel.get_peft_model(model, r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0,
+                                             target_modules=TARGET_MODULES, use_gradient_checkpointing="unsloth",
+                                             random_state=args.seed)
+    trainer = DPOTrainer(
+        model=model,
+        ref_model=None,
+        processing_class=tokenizer,
+        train_dataset=Dataset.from_list(kept),
+        args=DPOConfig(
+            output_dir=str(args.out / "checkpoints"),
+            per_device_train_batch_size=1,
+            gradient_accumulation_steps=args.accum,
+            num_train_epochs=args.epochs,
+            learning_rate=args.lr,
+            lr_scheduler_type="cosine",
+            warmup_steps=2,
+            beta=args.beta,
+            loss_type=["sigmoid", "sft"],
+            loss_weights=[1.0, args.sft_weight],
+            max_length=args.max_len,
+            precompute_ref_log_probs=True,
+            logging_steps=1,
+            save_strategy="no",
+            bf16=True,
+            seed=args.seed,
+            report_to="none",
+        ),
+    )
+    result = trainer.train()
+    args.out.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(args.out / "adapter")
+    model.save_pretrained_merged(str(args.out / "merged"), processor, save_method="merged_16bit")
+    for name in SERVING_FILES:
+        if (args.base / name).exists() and not (args.out / "merged" / name).exists():
+            shutil.copy(args.base / name, args.out / "merged" / name)
+    log = {"args": {k: str(v) for k, v in vars(args).items()}, "data": stats,
+           "train_loss": result.training_loss, "history": trainer.state.log_history}
+    (args.out / "train_log.json").write_text(json.dumps(log, indent=1))
+    print(f"train loss {result.training_loss:.4f} -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()
