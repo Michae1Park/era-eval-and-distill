@@ -18,13 +18,18 @@ Working log for picking up where we left off. Read this first when resuming. The
 
 ## Next up
 
-- [ ] 4B on the teacher harness, untuned (arm A): `q7-4b-ff05b3d`, `q2-4b-ff05b3d` running; no-model control on `ff05b3d` (`q7-/q2-control-ff05b3d`) running, expect ~0 passes
+- [x] 4B on the teacher harness, untuned (arm A): quick 0.848, quick2 0.719; no-model control 6/33 and 9/32
 - [ ] Add `agent.prompt_set: 27b` to `eval/harness/config.yaml` (after the running jobs), tag `eval-v1.10`
-- [ ] Tune the 4B (arm B, time-boxed ~1 day): `prompts/4b`, sampling, loop budgets (`max_calls`, `max_turns`, `max_tokens`), `result_chars`/context cap. Tune on quick, confirm on quick2, k=2-4. Harness, tools, scorer frozen; no thinking mode
+- [ ] (Postponed until after distillation) Tune the 4B (arm B, time-boxed ~1 day): `prompts/4b`, sampling, loop budgets (`max_calls`, `max_turns`, `max_tokens`), `result_chars`/context cap. Tune on quick, confirm on quick2, k=2-4. Harness, tools, scorer frozen; no thinking mode
 - [ ] Gap check: if tuned 4B is still > ~10 pts behind the teacher on both quick sets (and full dev), distill
 - [ ] Overnight full dev of the teacher on `ff05b3d` (on the user's go); cluster failures by cause, rebuild the quick set from them
 - [ ] Rerun the no-model control on full dev after any tool or harness change
 - [ ] Judge: freeze it, calibrate (κ vs human labels), run on the full-dev teacher run; judge-only tasks are never measured by the quick sets
+
+- [x] SFT feasibility (train and test on the quick set): 4B + LoRA quick 0.909, held-out quick2 0.875 (untrained 0.719, teacher 0.969); see results §4
+- [ ] Tighten the rejection filter for the real SFT set: also require no tool errors (except recovering from injected ones), no forced answer, required tools present; judge for text tasks; cap rollouts per prompt
+- [ ] Leakage check train vs dev/test, then teacher rollouts on train (n=2, call log on)
+- [ ] Raise the training length limit or handle the >16k conversations (6% dropped in the feasibility set)
 
 ## Later
 
