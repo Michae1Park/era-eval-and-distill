@@ -20,8 +20,8 @@ The bench, harness and rule scoring are frozen (ERA-Bench 1.0.0, git tag `eval-v
 Agent changes are committed on a branch in `../equity-research-agent`; each run pins the agent commit.
 
 ```bash
-uv run python eval/harness/run.py --label <l> --subset eval/bench/testcases/tasks/quick.tsv       # every change, < 20 min
-uv run python eval/harness/run.py --label <l> --subset eval/bench/testcases/tasks/iteration.tsv   # before keeping a change, ~1 h
+uv run python eval/harness/run.py --label <l> --subset eval/bench/testcases/tasks/quick.tsv   # every change, < 20 min
+uv run python eval/harness/run.py --label <l> --split dev                                    # overnight
 ```
 
 `--set a.b=v` overrides a config value, e.g. `generation.model=...`.
@@ -55,7 +55,7 @@ uv run python eval/judge/agreement.py results/<l>/dev
 
 ```bash
 uv run python eval/bench/src/build.py ../equity-research-agent   # tasks/{dev,test}.jsonl, manifest.json, training/data/train.jsonl, docs/bench-coverage.md
-uv run python eval/bench/src/iterset.py results/<teacher>/dev    # tasks/iteration.tsv and tasks/quick.tsv
+uv run python eval/bench/src/iterset.py --current results/<int4 run>/dev --reference results/<scored full-dev run>/dev   # tasks/quick.tsv
 uv run python eval/bench/src/render.py --catalog                 # pdf/ and html/ browse copies (gitignored)
 ```
 
