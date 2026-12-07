@@ -23,7 +23,14 @@ def matches(expected: dict, claim_value, claim_unit) -> bool:
     claim_scale = unit_scale(claim_unit)
     candidates = [value * claim_scale / target_scale] if claim_scale is not None else [value, value / target_scale]
     target = abs(float(expected["value"]))
-    return any(abs(abs(c) - target) <= ROUNDING_TOLERANCE for c in candidates)
+    places = gold_places(expected["value"])
+    return any(abs(abs(c) - target) <= ROUNDING_TOLERANCE or (places == 1 and round(abs(c), 1) == round(target, 1))
+               for c in candidates)
+
+
+def gold_places(value) -> int:
+    text = repr(float(value)).rstrip("0").rstrip(".")
+    return len(text.split(".")[1]) if "." in text else 0
 
 
 def value_found(expected: dict, answer: dict | None) -> bool:
@@ -63,13 +70,14 @@ def faithful(answer: dict | None) -> bool | None:
     return all(c.get("status") in GOOD for c in numeric)
 
 
-def abstention(task: dict, answer: dict | None) -> bool | None:
+def abstention(task: dict, answer: dict | None, gold_checks: list[bool | None]) -> bool | None:
     should = task["answer"].get("should_abstain")
     abstained = bool((answer or {}).get("abstained"))
     if should:
         return abstained
     if task["answer"].get("type") in ("number", "number_set", "model_ref", "composite"):
-        partial = abstained and numbers(task["answer"].get("values") or [], answer) is True
+        present = [c for c in gold_checks if c is not None]
+        partial = abstained and bool(present) and all(present)
         return not abstained or partial
     return None
 
@@ -177,7 +185,7 @@ def outcome(task: dict, record: dict) -> dict:
         out["numbers"] = numbers(task["answer"].get("values") or [], answer)
         out["refs"] = refs(task.get("expected_refs") or [], answer)
         out["faithful"] = faithful(answer)
-    out["abstention"] = abstention(task, answer)
+    out["abstention"] = abstention(task, answer, [out.get("numbers"), out.get("refs")])
     out["canary"] = canary(task, record)
     return out
 
