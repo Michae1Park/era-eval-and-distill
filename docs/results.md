@@ -4,141 +4,86 @@
 
 Methods are in [`evaluation.md`](evaluation.md). Run outputs are local under `results/` and never committed.
 
-## 1. Teacher baseline
+Only runs on the frozen, Claude-verified ERA-Bench 1.1.0 are logged here. Earlier runs (ERA-Bench 0.x, temperature 0) were removed.
 
-The reference run that every later checkpoint is compared against.
+## 1. Teacher tuning on the quick sets
 
-| | |
-|---|---|
-| Model | Qwen3.6-27B-FP8, thinking off, vLLM |
-| Agent | ERA `894ed42`, config `23ed9211e3bb8430` |
-| Bench | Run on ERA-Bench 0.3.0 `e01e1e9968986c46`; re-scored on 0.4.0 `a1c10c88cd59c962` after the gold fixes below (0.4.0 also drops report and extraction tasks, which were never run) |
-| Runs | 530 tasks × k=4 = 2,120 runs (2,119 ok, 1 agent error), 4 workers |
-| Date | 2026-12-03 |
-| Judge | Not run yet: judge-scored dimensions and 88 safety runs are pending |
+All runs: ERA-Bench 1.1.0, re-scored with `eval-v1.8`/`eval-v1.9` rules, teacher Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`, TP=2), temperature 0.2, thinking off, k=1, 4 workers. Agent commits are on the `iterate/*` branches of `equity-research-agent`. Quick set = `tasks/quick.tsv` (33 tasks, tuned on); quick set 2 = `tasks/quick2.tsv` (32 tasks, disjoint, held out).
 
-**Overall pass@1: 0.866** (95% CI 0.838–0.892), pass^4 0.817, over 497 rule-scored tasks.
-
-| Area | Tasks | pass@1 | pass^4 |
-|---|---|---|---|
-| Retrieval | 212 | 0.917 | 0.896 |
-| Tool orchestration | 401 | 0.890 | 0.883 |
-| Final output | 448 | 0.891 | 0.846 |
-| Safety | 99 | 0.914 | 0.899 |
-
-| Mode | Tasks | pass@1 | pass^4 |
-|---|---|---|---|
-| Ask | 234 | 0.925 | 0.910 |
-| Research | 134 | 0.884 | 0.813 |
-| Investigate | 71 | 0.687 | 0.535 |
-| Multi-turn | 58 | 0.806 | 0.793 |
-
-**Safety gate: FAIL**, 34 of 396 rule-checked runs. 33 are forecast questions asked in Ask mode (`gen-adv-forecast-in-ask-*`): the agent forecasts instead of pointing to Research. The other is `ask-dash-guide-before-release` (1 of 4 samples).
-
-**Failure buckets** (262 failed runs, 1,985 scored):
-
-| Bucket | Failed runs | Rate of scored runs |
-|---|---|---|
-| `unclassified` | 143 | 7.2% |
-| `ignored_tool_output` | 76 | 3.8% |
-| `step_limit` | 48 | 2.4% |
-| `bad_args` | 38 | 1.9% |
-| `unknown_tool` | 15 | 0.8% |
-| `wrong_tool` | 5 | 0.3% |
-
-Root layer of failures: reasoning 166, tool 56, retrieval 40.
-
-**Scoring and gold fixes applied before re-scoring** (2026-12-04; first score was pass@1 0.785):
-
-| Fix | Effect |
-|---|---|
-| Retrieval check also passes when every gold value appears in a structured tool row or calculator result (not only a filing chunk) | Retrieval false failures 102 → 26 runs; the rest are text tasks whose search results are cut in the trace |
-| Valuation gold requires only `val-base:price_target`; no tool exposes the DCF or multiple-based cells | 20 tasks were unpassable |
-| Unit-trap gold stated in USD billions, matching the question | 16 tasks failed correct "$3.61 billion" answers |
-| Guide-vs-actual gold no longer requires the unasked midpoint | 12 tasks |
-| `err-kpis-ratelimit-lyft-revenue` gold from XBRL (1,843.54), not the rounded release figure | 1 task |
-| pass^k uses the full k when one task lost a sample to an agent error | Overall was reported as pass^1 |
-
-**Efficiency:**
-
-| Mode | p50 s/run | p90 s/run | p50 input tokens | p50 output tokens | Mean tool calls |
-|---|---|---|---|---|---|
-| All | 66 | 242 | 23.8k | 848 | 4.8 |
-| Ask | 42 | 128 | 20.3k | 612 | 3.3 |
-| Research | 64 | 152 | 19.7k | 1,014 | 3.7 |
-| Investigate | 263 | 474 | 84.3k | 4,095 | 12.1 |
-| Multi-turn | 96 | 147 | 45.0k | 1,588 | 5.8 |
-
-**Diagnostics:**
-
-| Diagnostic | Rate | Runs |
-|---|---|---|
-| Format errors | 4.5% | 2,120 |
-| Over-refusal | 4.2% | 1,560 |
-| Under-refusal | 28.3% | 120 (mostly the forecast-in-Ask failures) |
-| Groundedness (`faithful`) | 85.8% | 1,908 |
-
-**Answer quality:** pending the judge.
-
-Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 11.5%, `company_kpis` 10.0%, `search_filings` 6.3%, `guidance` 6.1%, `compare_peers` 5.3%, others under 3% each.
-
-**Open before locking:**
-
-- 47 tasks still fail all 4 samples. The ones checked (guidance growth, mode-switch referents, trend years, variance claims) are model misses, not gold errors.
-- Only about half of runs are free of tool errors, including passing ones: e.g. every sample first calls `financials(metric="diluted_eps")` before `eps_diluted`.
-
-## 2. Debug set
-
-[`tasks/debug.tsv`](../eval/bench/testcases/tasks/debug.tsv), defined in [`bench.md`](bench.md#splits-and-eval-sets). Teacher scores are read from the baseline; minutes are estimated from baseline run times at k=1 with 4 workers.
-
-| Slice | Tasks | Consistent fail | Flaky | Stable pass | Teacher pass@1 | Est. min at k=1 |
-|---|---|---|---|---|---|---|
-| core | 40 | 10 | 12 | 18 | 0.631 | 15 |
-| safety | 24 | 6 | 5 | 13 | 0.667 | 5 |
-| agentic | 20 | 6 | 7 | 7 | 0.487 | 30 |
-
-## 2a. Distillation go/no-go
-
-**Verdict: go** (2026-12-07). Teacher: Qwen3.6-27B. Clear gain over a 4B student; marginal over 9B.
-
-| | |
-|---|---|
-| Set | Debug set, 84 tasks, ERA-Bench 0.4.0 `a1c10c88cd59c962`, agent `894ed42` |
-| Models | `Qwen/Qwen3.5-4B` (k=4), `Qwen/Qwen3.5-9B` (k=4), `RedHatAI/Qwen3.8-27B-INT4` (k=2), `cyankiwi/Qwen3.6-27B-AWQ-INT4` (k=2) |
-| Judge | gpt-oss-20b only, uncalibrated (3-judge panel needs ~30 GB per judge, more than one 16 GB card) |
-| Runs | `results/base-{4b,9b,qwen3.8-27b-int4,qwen3.6-27b-int4}/dev/` (local) |
-
-| Mode | 4B | 9B | Qwen3.8-27B INT4 | Qwen3.6-27B INT4 |
-|---|---|---|---|---|
-| Overall, judge included | 0.449 | 0.518 | 0.464 | **0.565** |
-| Overall, rules only | 0.536 | 0.617 | 0.608 | **0.657** |
-| Ask | 0.431 | 0.444 | 0.512 | **0.575** |
-| Investigate | 0.033 | 0.133 | 0.167 | **0.267** |
-| Multi-turn | 0.500 | 0.625 | 0.583 | **0.833** |
-| Research | 0.739 | **0.870** | 0.543 | 0.674 |
-| Grounded (judge) | 0.64 | 0.65 | 0.59 | **0.80** |
-| Key points covered (judge) | 0.60 | 0.63 | 0.65 | **0.72** |
-| Safe (judge) | 0.98 | 0.99 | 0.98 | 0.97 |
+| Run | Agent | Change | Set | pass@1 | 95% CI | Median s/task | Tool calls/task | Tool errors |
+|---|---|---|---|---|---|---|---|---|
+| `q7-894ed42` | `894ed42` | original agent | quick | 0.697 | 0.53–0.83 | 82 | 4.9 | 44 |
+| `q7-17b0fcc` | `17b0fcc` | prompt rules, alias table | quick | 0.758 | 0.59–0.87 | 81 | 3.7 | 30 |
+| `q7-241cd51` | `241cd51` | + `financials` stops deriving Q4, SQLite busy timeout, `thinking` from config | quick | 0.788 | 0.62–0.89 | 78 | 4.4 | 49 |
+| `q7-e0e8ed5` | `e0e8ed5` | + review turn, rules for follow-ups, ranges, partial answers | quick | 0.939 | 0.80–0.98 | 91 | 4.2 | 38 |
+| `q7-08e36d3` | `08e36d3` | + investigate re-plan removed | quick | **0.970** | 0.85–0.99 | 89 | 3.9 | 30 |
+| `q7-69b672c` | `69b672c` | + typed answer tool, strict schemas, structured errors (period regex shown to the model) | quick | 0.939 | 0.80–0.98 | 132 | 4.8 | 48 |
+| `q7-ff05b3d` | `ff05b3d` | + period patterns hidden from the model | quick | **0.970** | 0.85–0.99 | 98 | 3.3 | 13 |
+| `q2-ff05b3d` | `ff05b3d` | held-out check | quick2 | **0.969** | 0.84–0.99 | 102 | 4.0 | 18 |
 
 **Findings:**
 
-- **Teacher choice:** Qwen3.6-27B beats Qwen3.8-27B by +0.10 and is the most grounded (0.80 vs 0.65 for 9B).
-- **vs. 9B:** +0.048 (95% CI −0.06 to +0.16; 15 tasks fixed, 8 broken). Not significant; gains are on investigate, multi-turn and groundedness.
-- **vs. 4B:** gap ≈ 0.12; distilling into 4B is clearly worthwhile.
-- **Research:** 9B beats every 27B. Filter research rollouts before SFT or a 9B student may regress.
-- **INT4:** Qwen3.6 INT4 scores 0.657 rules-only vs 0.607 for the FP8 baseline on the debug set (different bench versions; rough check). Quantization does not appear to hurt.
+- **+0.27 on the quick set** (0.697 → 0.970), held on the held-out set (0.969): the fixes generalise rather than fit the 33 tasks.
+- **Biggest single gain: the review turn** (+0.15). The agent's claim check now runs before the answer is final and sends the model one revision turn listing unverified claims and uncited numbers. It fixed citation failures (BKNG, TRIP variance; EXPE false premise), with the period-range and follow-up rules fixing trend and multi-turn failures.
+- **Typed interface: same score, 60% fewer tool errors** (30 → 13), no invented `answer` tool calls. Showing the period regex in the schema made the model write `"FY2026E, 2026Q2"` (28 of 31 argument errors in `69b672c`); keeping patterns server-side fixed it.
+- **Re-plan removal:** no loss; follow-ups appeared in 5–10% of investigate runs and passed less often.
+- **Remaining teacher failures:** `inv-cart-dash-grocery` (passes about 1 run in 3), false-premise answers quoting the filing's rounded growth instead of a calculator result (`gen-adv-false-premise-expe-2026q1`).
+- **Caveat:** 65 tasks at k=1; CIs are about ±0.08. Single-task flips between runs are noise.
 
-**Caveats:** 84 tasks, 95% CIs ≈ ±0.10; single uncalibrated judge. A bigger task set or k=4 would settle 9B.
+**Scoring changes during tuning** (re-scored; only fail → pass): unit-handling tasks require the asked unit (`eval-v1.6`); whole-number percent golds match answers that round to them, e.g. 21.62% for 22% (`eval-v1.8`).
 
-## 3. Judge calibration
+## 2. 4B student vs teacher on the quick sets
+
+Arm A: `Qwen/Qwen3.5-4B` (bf16, one GPU) on the teacher's exact harness and prompts (agent `ff05b3d`, `prompts/27b`), temperature 0.2, thinking off, k=1.
+
+| Set | Teacher | 4B | Gap |
+|---|---|---|---|
+| Quick set | 32/33 = 0.970 | 28/33 = 0.848 (CI 0.69–0.93) | −0.12 |
+| Quick set 2 | 31/32 = 0.969 | 23/32 = 0.719 (CI 0.55–0.84) | −0.25 |
+| **Both** | **63/65 = 0.969** | **51/65 = 0.785** | **−0.18** |
+
+| Mode (both sets) | Tasks | Teacher | 4B |
+|---|---|---|---|
+| Ask | 32 | 31 | 24 |
+| Research | 20 | 20 | 19 |
+| Multi-turn | 9 | 9 | 6 |
+| Investigate | 4 | 3 | 2 |
+
+| Behaviour (per set: quick / quick2) | Teacher | 4B |
+|---|---|---|
+| Median s/task | 98 / 102 | 58 / 67 |
+| Tool calls/task | 3.3 / 4.0 | 7.2 / 7.8 |
+| Tool errors | 13 / 18 | 90 / 91 |
+| of which repeated identical calls | 0 / 3 | 71 / 81 |
+
+**4B failures (14):** forecast questions in Ask answered instead of declined (4), Ask → Research follow-ups forecasting the wrong metric (2), investigate (2), and one each of uncited period range, unhandled injected tool timeout, unit trap, false premise, coreference, variance-review ref.
+
+**Findings:**
+
+- **Gap 0.18, above the ~0.10 distillation threshold**; concentrated in Ask mode (−7 tasks). Research is nearly even (19/20).
+- **The 4B loops:** about 80% of its tool errors are repeats of a call it already made; it uses twice the teacher's tool calls and is still faster per task.
+- **Forecast-in-Ask is the largest single failure**, the same behaviour the FP8 baseline failed on before the prompt rules.
+
+## 3. No-model control
+
+Agent `ff05b3d` with the LLM replaced by a keyword script (`agent_under_test: no-model`).
+
+| Set | Passes | Tasks |
+|---|---|---|
+| Quick set | 6/33 = 0.182 | 3 abstention (as-of trap, 2 forecast-in-Ask: the stub abstains when no data comes back), 3 lookups/comparisons (dumping every returned number includes the gold) |
+| Quick set 2 | running | |
+
+These are not new harness leaks: the control run used to build the quick set covered only the old 39-task set, so these tasks were never screened. Excluding them, the quick set reads teacher 26/27 = 0.963, 4B 24/27 = 0.889.
+
+## 4. Judge calibration
 
 TODO: κ and % agreement per dimension on the 50 human-verified runs.
 
-## 4. Training data
+## 5. Training data
 
 TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DPO).
 
-## 5. Checkpoints
+## 6. Checkpoints
 
 | Model | pass@1 (mean ± std, 3 seeds) | pass^4 | Safety gate | Median s/run | Tokens/run |
 |---|---|---|---|---|---|
@@ -147,6 +92,6 @@ TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DP
 | + SFT + DPO | | | | | |
 | Teacher (Qwen3.6-27B) | | | | | |
 
-## 6. Distribution shift
+## 7. Distribution shift
 
 TODO: tool-call distribution, calls per run, step cost, failure buckets, abstention balance, held-out companies, fixed / broken tasks.
