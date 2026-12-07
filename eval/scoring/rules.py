@@ -24,8 +24,13 @@ def matches(expected: dict, claim_value, claim_unit) -> bool:
     candidates = [value * claim_scale / target_scale] if claim_scale is not None else [value, value / target_scale]
     target = abs(float(expected["value"]))
     places = gold_places(expected["value"])
-    return any(abs(abs(c) - target) <= ROUNDING_TOLERANCE or (places == 1 and round(abs(c), 1) == round(target, 1))
+    rounded = places == 1 or (places == 0 and _is_percent(expected["unit"]))
+    return any(abs(abs(c) - target) <= ROUNDING_TOLERANCE or (rounded and round(abs(c), places) == round(target, places))
                for c in candidates)
+
+
+def _is_percent(unit: str | None) -> bool:
+    return (unit or "").strip().lower() in ("percent", "%")
 
 
 def gold_places(value) -> int:
