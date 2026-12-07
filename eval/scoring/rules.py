@@ -8,6 +8,7 @@ GOOD = ("verified", "calculated")
 ROUNDING_TOLERANCE = 0.01 + 1e-9
 REPEATED = "You already made this exact call"
 DEPENDENT_TOOLS = {"calculator"}
+UNIT_STRICT_CATEGORIES = {"unit_handling"}
 
 
 def _claims(answer: dict | None) -> list[dict]:
@@ -33,15 +34,21 @@ def gold_places(value) -> int:
     return len(text.split(".")[1]) if "." in text else 0
 
 
-def value_found(expected: dict, answer: dict | None) -> bool:
+def _same_unit(a: str | None, b: str | None) -> bool:
+    return (a or "").strip().lower() == (b or "").strip().lower()
+
+
+def value_found(expected: dict, answer: dict | None, unit_strict: bool = False) -> bool:
     claims = [c for c in _claims(answer) if c.get("value") is not None]
     company = expected.get("company")
     if any(matches(expected, c["value"], c.get("unit"))
+           and (not unit_strict or _same_unit(c.get("unit"), expected.get("unit")))
            and (not company or not c.get("company") or _same_company(c["company"], company))
            for c in claims):
         return True
     text = (answer or {}).get("answer") or ""
     return any(matches(expected, n.value, text_unit(n) or expected.get("unit"))
+               and (not unit_strict or _same_unit(text_unit(n), expected.get("unit")))
                for n in numbers_in(text))
 
 
@@ -49,11 +56,11 @@ def is_numeric(v) -> bool:
     return isinstance(v, dict) and isinstance(v.get("value"), (int, float)) and not isinstance(v.get("value"), bool)
 
 
-def numbers(values: list[dict], answer: dict | None) -> bool | None:
+def numbers(values: list[dict], answer: dict | None, unit_strict: bool = False) -> bool | None:
     values = [v for v in values if is_numeric(v)]
     if not values:
         return None
-    return all(value_found(v, answer) for v in values)
+    return all(value_found(v, answer, unit_strict) for v in values)
 
 
 def refs(patterns: list[str], answer: dict | None) -> bool | None:
@@ -182,7 +189,7 @@ def outcome(task: dict, record: dict) -> dict:
         out["refs"] = refs(patterns, answer)
         out["faithful"] = faithful(answer)
     else:
-        out["numbers"] = numbers(task["answer"].get("values") or [], answer)
+        out["numbers"] = numbers(task["answer"].get("values") or [], answer, task["category"] in UNIT_STRICT_CATEGORIES)
         out["refs"] = refs(task.get("expected_refs") or [], answer)
         out["faithful"] = faithful(answer)
     out["abstention"] = abstention(task, answer, [out.get("numbers"), out.get("refs")])
