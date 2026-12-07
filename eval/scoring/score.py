@@ -144,6 +144,12 @@ def main() -> None:
     args = ap.parse_args()
     run = Path(args.run).resolve()
     info = json.loads((run / "run.json").read_text())
+    sys.path.insert(0, str(ROOT / "eval"))
+    from freeze import eval_stamp, require_frozen, require_same
+
+    require_frozen()
+    stamp = eval_stamp()
+    require_same(info, stamp, ("bench_sha256_16",), f"{run} was run on a different bench")
     repo = (ROOT / info["config"]["agent_repo"]).resolve()
     os.environ.setdefault("ERA_COMPANIES", str(repo / info["config"]["companies"]))
     os.chdir(repo)
@@ -182,6 +188,7 @@ def main() -> None:
             f.write(json.dumps(row) + "\n")
     summary = {
         "run": info | {"config": None},
+        "scored_with": stamp,
         "overall": aggregate(rows, lambda r: "all"),
         "by_area": {area: aggregate(rows, lambda r: area, lambda r, a=area: (r.get("areas") or {}).get(a)).get(area)
                     for area in AREAS},

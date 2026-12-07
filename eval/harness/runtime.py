@@ -2,11 +2,13 @@ import threading
 import time
 import traceback
 from dataclasses import dataclass, field
+from pathlib import Path
 
 INFRA_ERRORS = ("APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError",
                 "ConnectError", "ReadTimeout", "RemoteProtocolError", "ServiceUnavailableError")
 INFRA_MESSAGES = ("database is locked",)
 AGENT_STATUSES = ("ok", "agent_error", "timeout")
+HARNESS = str(Path(__file__).resolve().parent)
 
 
 class TaskTimeout(BaseException):
@@ -57,9 +59,8 @@ def classify(error: BaseException) -> str:
         return "infra_error"
     if any(message in str(e) for e in chain for message in INFRA_MESSAGES):
         return "infra_error"
-    frames = traceback.extract_tb(error.__traceback__)
-    deepest = frames[-1].filename if frames else ""
-    return "agent_error" if "era_agent" in deepest else "harness_error"
+    owned = [f.filename for f in traceback.extract_tb(error.__traceback__) if "era_agent" in f.filename or HARNESS in f.filename]
+    return "agent_error" if owned and "era_agent" in owned[-1] else "harness_error"
 
 
 def _chain(error: BaseException):

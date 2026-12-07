@@ -39,6 +39,9 @@ def main() -> None:
     ap.add_argument("a", type=Path, help="results/<label>/<split> (baseline)")
     ap.add_argument("b", type=Path, help="results/<label>/<split> (candidate)")
     args = ap.parse_args()
+    stamps = [json.loads((run / "summary.json").read_text())["scored_with"] for run in (args.a, args.b)]
+    if stamps[0] != stamps[1]:
+        raise SystemExit(f"runs were scored with different eval code or bench; re-score both first: {stamps}")
     a, b = task_means(args.a), task_means(args.b)
     shared = sorted(set(a) & set(b))
     by_mode = defaultdict(list)
