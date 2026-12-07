@@ -12,6 +12,7 @@ generation:
   model: openai:cyankiwi/Qwen3.6-27B-AWQ-INT4
   base_url: http://localhost:8001/v1
   thinking: false
+  temperature: 0.2
   max_tokens: 4000
 
 agent:
