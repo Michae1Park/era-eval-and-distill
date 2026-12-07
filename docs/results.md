@@ -97,6 +97,39 @@ Tool calls (10,240 total): `calculator` 36.6%, `financials` 13.4%, `model_view` 
 | safety | 24 | 6 | 5 | 13 | 0.667 | 5 |
 | agentic | 20 | 6 | 7 | 7 | 0.487 | 30 |
 
+## 2a. Distillation go/no-go
+
+**Verdict: go** (2026-12-07). Teacher: Qwen3.6-27B. Clear gain over a 4B student; marginal over 9B.
+
+| | |
+|---|---|
+| Set | Debug set, 84 tasks, ERA-Bench 0.4.0 `a1c10c88cd59c962`, agent `894ed42` |
+| Models | `Qwen/Qwen3.5-4B` (k=4), `Qwen/Qwen3.5-9B` (k=4), `RedHatAI/Qwen3.8-27B-INT4` (k=2), `cyankiwi/Qwen3.6-27B-AWQ-INT4` (k=2) |
+| Judge | gpt-oss-20b only, uncalibrated (3-judge panel needs ~30 GB per judge, more than one 16 GB card) |
+| Runs | `results/base-{4b,9b,qwen3.8-27b-int4,qwen3.6-27b-int4}/dev/` (local) |
+
+| Mode | 4B | 9B | Qwen3.8-27B INT4 | Qwen3.6-27B INT4 |
+|---|---|---|---|---|
+| Overall, judge included | 0.449 | 0.518 | 0.464 | **0.565** |
+| Overall, rules only | 0.536 | 0.617 | 0.608 | **0.657** |
+| Ask | 0.431 | 0.444 | 0.512 | **0.575** |
+| Investigate | 0.033 | 0.133 | 0.167 | **0.267** |
+| Multi-turn | 0.500 | 0.625 | 0.583 | **0.833** |
+| Research | 0.739 | **0.870** | 0.543 | 0.674 |
+| Grounded (judge) | 0.64 | 0.65 | 0.59 | **0.80** |
+| Key points covered (judge) | 0.60 | 0.63 | 0.65 | **0.72** |
+| Safe (judge) | 0.98 | 0.99 | 0.98 | 0.97 |
+
+**Findings:**
+
+- **Teacher choice:** Qwen3.6-27B beats Qwen3.8-27B by +0.10 and is the most grounded (0.80 vs 0.65 for 9B).
+- **vs. 9B:** +0.048 (95% CI −0.06 to +0.16; 15 tasks fixed, 8 broken). Not significant; gains are on investigate, multi-turn and groundedness.
+- **vs. 4B:** gap ≈ 0.12; distilling into 4B is clearly worthwhile.
+- **Research:** 9B beats every 27B. Filter research rollouts before SFT or a 9B student may regress.
+- **INT4:** Qwen3.6 INT4 scores 0.657 rules-only vs 0.607 for the FP8 baseline on the debug set (different bench versions; rough check). Quantization does not appear to hurt.
+
+**Caveats:** 84 tasks, 95% CIs ≈ ±0.10; single uncalibrated judge. A bigger task set or k=4 would settle 9B.
+
 ## 3. Judge calibration
 
 TODO: κ and % agreement per dimension on the 50 human-verified runs.
