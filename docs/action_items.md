@@ -11,8 +11,8 @@ Working log for picking up where we left off. Read this first when resuming. The
 | Eval | Frozen at tag `eval-v1`: ERA-Bench 1.0.0 `0f0cffcc44575363` (dev 530, test 539, train 1,262; every dev/test task Claude-verified), harness and rule scoring guarded by `eval/freeze.py`. Judge not frozen |
 | Earlier results | All runs before `eval-v1` (baseline-27b, debug-*, base-*) are preliminary and will be archived; their bench hash no longer scores |
 | Teacher | Qwen3.6-27B INT4 (`cyankiwi/Qwen3.6-27B-AWQ-INT4`), `eval/serve.sh qwen3.6-27b-int4 8001`, TP=2 on GPUs 0,1 |
-| Teacher baseline | `results/teacher-int4-v1/dev`, full dev, k=1, agent `894ed42` (running in tmux `base`) |
-| Iteration sets | `tasks/iteration.tsv` and `tasks/quick.tsv`, built from the teacher baseline by `iterset.py` once it finishes |
+| Teacher full dev | `results/teacher-int4-v1/dev`, k=1, agent `894ed42`: 56/530 done, stopped; resume overnight with the same label |
+| Quick set | `tasks/quick.tsv`: 39 dev tasks, 28/33 rule-scored mode-category cells, < 20 min; the iteration loop |
 | Agent iteration | On a branch in `../equity-research-agent` |
 
 ## Next up
