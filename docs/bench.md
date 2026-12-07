@@ -24,16 +24,16 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 | Set | File | Tasks | Use |
 |---|---|---|---|
 | `dev` | `tasks/dev.jsonl` | 530 | Full reference set; the teacher baseline runs here. Re-run only at milestones |
-| `quick` | `tasks/quick.tsv` | 39 (ids into dev) | Every agent change; under 20 min at k=1. Full dev runs overnight |
+| `quick` | `tasks/quick.tsv` | 33 (ids into dev) | Every agent change; under 20 min at k=1. Full dev runs overnight |
 | `test` | `tasks/test.jsonl` | 539 | Final numbers only; not looked at while iterating |
 | `train` | `training/data/train.jsonl` | 1,262 | Distillation prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
 
-**Quick set** (built by [`iterset.py`](../eval/bench/src/iterset.py) from the bench, using earlier runs only for timing and difficulty estimates):
+**Quick set** (built by [`iterset.py`](../eval/bench/src/iterset.py); frozen at `eval-v1.5`):
 
-- **Coverage first:** round-robin across modes, then (mode, category) cells, then difficulty, until an estimated 15 min at k=1 with 4 workers. Investigate is capped at 25% of the budget, and the slowest tasks of each cell are skipped (failing tasks may be up to 2x the cell median). 28 of the 33 rule-scored cells are covered; the missing ones are rare, slow investigate categories.
-- **Difficulty:** from the preliminary FP8 teacher run (k=4): `easy` passed 4/4, `medium` some, `hard` none. 22 easy, 7 medium, 10 hard.
-- **Rule-scored only:** judge-only tasks (e.g. `conduct`, `personalized_advice`) are left out, so the loop needs no judge.
-- **Frozen:** committed ids (seed 0).
+- **Model signal first:** tasks the no-model control passes are left out (17 of the earlier set). 70% of the estimated 15-min budget (k=1, 4 workers) goes to `hard` and `medium` tasks, round-robin across modes and (mode, category) cells; the remaining 30% adds one `easy` task per uncovered cell as a cheap regression check. Investigate is capped at 25% of the budget; tasks slower than their cell's median (2x for hard/medium) are skipped.
+- **Result:** 33 tasks (9 hard, 9 medium, 15 easy; 16 ask, 10 research, 5 multi-turn, 2 investigate), 25 of the 30 rule-scored cells.
+- **Difficulty:** `easy` = always passed, `medium` = sometimes, `hard` = never. Outcomes from the INT4 teacher's quick runs where available (`quick-t02-*`), else the preliminary FP8 teacher run (k=4).
+- **Rule-scored only:** judge-only tasks are left out, so the loop needs no judge.
 
 Generated eval tasks are capped at 24 per (category, kind) (40 for multi-step), spread round-robin across companies. Multi-step train tasks use as-ofs in 2024Q1–2025Q1; their model-ref patterns and XBRL values are checkable, so they serve as verifiable prompts. `prompt_only` train tasks have no gold answer; they are prompts for distillation (SFT) and preference data (DPO). XBRL train tasks have gold values, usable to filter rollouts.
 
