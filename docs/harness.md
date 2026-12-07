@@ -13,7 +13,15 @@ eval/serve.sh qwen3.6-27b-int4 8001         # teacher (INT4, TP=2 on GPUs 0,1) o
 
 ## Freeze
 
-The bench, harness and rule scoring are frozen (ERA-Bench 1.0.0, git tag `eval-v1.1`; `eval-v1` plus two scoring fixes). `run.py` and `score.py` refuse to start if `eval/freeze.py`, `eval/harness/`, `eval/scoring/`, `eval/bench/testcases/` or `training/data/` have uncommitted changes, and `run.py` also refuses an agent repo with uncommitted changes. Every run records `eval_sha256_16` (tree hash of those paths), `eval_commit`, the bench hash and the agent commit. Resuming a label under different settings and comparing runs scored by different eval code are refused. The judge (`eval/judge/`) is not frozen yet.
+The bench, harness and rule scoring are frozen (ERA-Bench 1.0.0, git tag `eval-v1.2`: `eval-v1` plus two scoring fixes and the no-model control). `run.py` and `score.py` refuse to start if `eval/freeze.py`, `eval/harness/`, `eval/scoring/`, `eval/bench/testcases/` or `training/data/` have uncommitted changes, and `run.py` also refuses an agent repo with uncommitted changes. Every run records `eval_sha256_16` (tree hash of those paths), `eval_commit`, the bench hash and the agent commit. Resuming a label under different settings and comparing runs scored by different eval code are refused. The judge (`eval/judge/`) is not frozen yet.
+
+## No-model control
+
+`agent_under_test: no-model` (`eval/harness/agents/nomodel.py`) runs the real agent loop, tools and claim verification with the LLM replaced by a keyword script: it calls the obvious tools for the companies, periods and metrics named in the question, then answers with every number the tools returned. Any task it passes is solved by deterministic code, not the model. Run it after any tool or harness change; a fix that raises its pass rate is putting the model's work into code.
+
+```bash
+uv run python eval/harness/run.py --label control-<agent commit> --split dev --workers 8 --set agent_under_test=no-model
+```
 
 ## Iterate the agent
 
