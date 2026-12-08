@@ -6,7 +6,7 @@ The agent repo is the system under test and is never modified here. All eval cod
 
 ## Plan
 
-The high-level TODO list is in [`docs/plan.md`](docs/plan.md): eval → data (SFT, DPO) → eval and shift analysis → decision and write-up. Day-to-day progress is in [`docs/action_items.md`](docs/action_items.md).
+The high-level TODO list is in [`docs/plan.md`](docs/plan.md): judge → teacher rollouts → SFT → DPO → final eval → shift and cost analysis → write-up, plus a forecasts-vs-consensus side study. Day-to-day progress is in [`docs/action_items.md`](docs/action_items.md).
 
 ## Docs
 
@@ -14,7 +14,7 @@ Each fact lives in one doc; the others link to it.
 
 | Doc | Answers | Owns |
 |---|---|---|
-| [`docs/plan.md`](docs/plan.md) | What are we doing? | The 9 steps |
+| [`docs/plan.md`](docs/plan.md) | What are we doing? | One ordered checklist to the write-up |
 | [`docs/action_items.md`](docs/action_items.md) | Where are we now? | Current state, next tasks, decisions, done log |
 | [`docs/bench.md`](docs/bench.md) | What do we test on? | Sources, splits and eval sets (incl. debug slices), schema, gold rules |
 | [`docs/bench-coverage.md`](docs/bench-coverage.md) | How many of each? | Generated counts; never edited by hand |
