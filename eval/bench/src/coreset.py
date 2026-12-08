@@ -8,7 +8,7 @@ from iterset import ROOT, TASKS, rule_scored
 
 TRAIN = ROOT / "training/data/train.jsonl"
 QUICK_SETS = (TASKS / "quick.tsv", TASKS / "quick2.tsv")
-TRAIN_MODE_SIZES = {"ask": 150, "research": 75, "investigate": 50, "multi_turn": 25}
+TRAIN_MODE_SIZES = {"ask": 90, "research": 50, "investigate": 40, "multi_turn": 20}
 
 
 def load(path: Path) -> list[dict]:
@@ -69,8 +69,8 @@ def write(tasks: list[dict], path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dev", type=int, default=150)
-    ap.add_argument("--test", type=int, default=150)
+    ap.add_argument("--dev", type=int, default=100)
+    ap.add_argument("--test", type=int, default=100)
     ap.add_argument("--judge", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()

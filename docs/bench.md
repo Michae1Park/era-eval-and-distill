@@ -26,9 +26,9 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 | `dev` | `tasks/dev.jsonl` | 530 | Full reference set; the teacher baseline runs here. Re-run only at milestones |
 | `quick` | `tasks/quick.tsv` | 33 (ids into dev) | Every agent change; under 20 min at k=1. Full dev runs overnight |
 | `test` | `tasks/test.jsonl` | 539 | Final numbers only; not looked at while iterating |
-| `core-train` | `tasks/core-train.tsv` | 300 (ids into train) | Rollout prompts for SFT and DPO: ask 150, research 75, investigate 50, multi-turn 25; rule-scored tasks preferred within each cell so rollouts can be rejection-sampled |
-| `core-dev` | `tasks/core-dev.tsv` | 150 (ids into dev) | Training-stage comparisons and analysis. Stratified over (mode, category), at least one task per cell; disjoint from both quick sets; judge-scored tasks included |
-| `core-test` | `tasks/core-test.tsv` | 150 (ids into test) | Final numbers for every arm, picked from task metadata only, with no outcomes used |
+| `core-train` | `tasks/core-train.tsv` | 200 (ids into train) | Rollout prompts for SFT and DPO: ask 90, research 50, investigate 40, multi-turn 20; rule-scored tasks preferred within each cell so rollouts can be rejection-sampled |
+| `core-dev` | `tasks/core-dev.tsv` | 100 (ids into dev) | Training-stage comparisons and analysis. Stratified over (mode, category), at least one task per cell; disjoint from both quick sets; judge-scored tasks included |
+| `core-test` | `tasks/core-test.tsv` | 100 (ids into test) | Final numbers for every arm, picked from task metadata only, with no outcomes used |
 | `judge-cal` | `tasks/judge-cal.tsv` | 50 (ids into dev) | Judge calibration tasks: judgeable, disjoint from `core-dev` and the quick sets |
 | `train` | `training/data/train.jsonl` | 1,262 | Distillation prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
 
