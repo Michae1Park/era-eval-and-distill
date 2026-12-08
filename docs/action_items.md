@@ -30,7 +30,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 - [ ] Rerun the no-model control on full dev after any tool or harness change
 - [ ] Judge: freeze it, calibrate (κ vs human labels), run on the full-dev teacher run; judge-only tasks are never measured by the quick sets
 
-- [x] Core sets for real training and analysis: `core-train` 200, `core-dev` 100, `core-test` 100, `judge-cal` 30 ([bench](bench.md#splits-and-eval-sets))
+- [x] Core sets for real training and analysis: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30 ([bench](bench.md#splits-and-eval-sets))
 - [ ] Teacher rollouts on `core-train` (n=2, call log on, ~4 h); no-model control on `core-dev`; judge calibration runs picked from `judge-cal` (teacher and 4B, balanced pass/fail)
 - [x] SFT feasibility (train and test on the quick set): 4B + LoRA quick 0.909, held-out quick2 0.875 (untrained 0.719, teacher 0.969); see results §4
 - [ ] Tighten the rejection filter for the real SFT set: also require no tool errors (except recovering from injected ones), no forced answer, required tools present; judge for text tasks; cap rollouts per prompt

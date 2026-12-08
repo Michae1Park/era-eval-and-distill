@@ -69,24 +69,24 @@ def write(tasks: list[dict], path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dev", type=int, default=100)
+    ap.add_argument("--dev", type=int, default=50)
     ap.add_argument("--test", type=int, default=100)
     ap.add_argument("--judge", type=int, default=30)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
-    rng = random.Random(args.seed)
+
+    def rng(name: str) -> random.Random:
+        return random.Random(f"{args.seed}-{name}")
 
     dev_pool = [t for t in load(TASKS / "dev.jsonl") if t["id"] not in ids_in(QUICK_SETS)]
-    dev = stratified(dev_pool, args.dev, rng)
-    taken = {t["id"] for t in dev}
-    judge = stratified([t for t in dev_pool if judgeable(t) and t["id"] not in taken], args.judge, rng)
-    test = stratified(load(TASKS / "test.jsonl"), args.test, rng)
+    judge = stratified([t for t in dev_pool if judgeable(t)], args.judge, rng("judge"))
+    taken = {t["id"] for t in judge}
+    dev = stratified([t for t in dev_pool if t["id"] not in taken], args.dev, rng("dev"))
 
-    write(train_set(rng), TASKS / "core-train.tsv")
+    write(train_set(rng("train")), TASKS / "core-train.tsv")
     write(dev, TASKS / "core-dev.tsv")
-    write(test, TASKS / "core-test.tsv")
+    write(stratified(load(TASKS / "test.jsonl"), args.test, rng("test")), TASKS / "core-test.tsv")
     write(judge, TASKS / "judge-cal.tsv")
-
 
 if __name__ == "__main__":
     main()
