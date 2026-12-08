@@ -94,7 +94,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-07 | LoRA (r=16, attention, linear-attention and MLP projections) with Unsloth + TRL on one 16 GB card; full fine-tuning (~70 GB) does not fit. Base in bf16 |
 | 2026-12-07 | SFT data = exact model calls from the agent's call log (system prompt, tools, messages, tool results, review turns), rendered with the student's chat template, thinking off; loss on assistant tokens only; only runs whose rule `pass` is true |
 | 2026-12-07 | DPO pairs are step-level: same context, the student's bad action (tool error, repeat, malformed answer, failed final answer) vs the teacher's action at that state, accepted only if it parses, is not a repeat, runs without error in the real toolbox, and passes the answer validator and gold checks. DPO builds on the merged SFT model, which is also the reference; sigmoid + SFT loss |
-| 2026-12-08 | Core sets: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30; plan in [`plan.md`](plan.md#core-set-iteration-from-2026-12-08) |
+| 2026-12-08 | Core sets: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30; plan in [`plan.md`](plan.md) |
 | 2026-12-08 | Judge: latest Gemma that fits GPU 2 (16 GB), calibrated against Claude labels with user spot-checks; multi-seed means eval seeds only |
 
 ## Done

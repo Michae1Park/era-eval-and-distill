@@ -1,68 +1,119 @@
 # Plan
 
-> **Answers:** What are we doing? The 9 steps, as a high-level TODO list. Status lives in [`action_items.md`](action_items.md).
+> **Answers:** What are we doing? One ordered checklist from here to the write-up. Status and decisions live in [`action_items.md`](action_items.md).
 
-**Goal:** evaluate the equity-research-agent, then distill its teacher (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show how close it gets at what latency and cost. Written up as a case study for Medium.
+**Goal:** distill the equity-research-agent's teacher (Qwen3.6-27B) into a 4B student (Qwen3.5-4B) with SFT then DPO, and show how close it gets at what latency and cost. Written up as a case study for Medium.
 
-The steps are iterated several times. This is the high-level TODO list; day-to-day detail lives in [`action_items.md`](action_items.md).
+**How to use:** do the steps in order; tick each box when done. Each step ends with a **Gate**: don't start the next step until it holds. Methods are in [`evaluation.md`](evaluation.md) and [`distillation.md`](distillation.md), commands in [`harness.md`](harness.md), numbers go in [`results.md`](results.md).
 
-## Eval
+**Sets** ([`bench.md`](bench.md#splits-and-eval-sets)): `core-train` 200 (rollouts), `core-dev` 50 (choose configs), `core-test` 100 (final numbers only), `judge-cal` 30 (judge).
 
-- [x] **1. Cap the eval set.** Keep the full-dev teacher baseline and benchmark as the reference; extract the most useful tasks into a small, categorized debug set (50–300). → 84 tasks in core / safety / agentic slices
-- [ ] **2. Human judge calibration.** Keep it small; measure Cohen's κ and % agreement.
-- [ ] **3. Lock the agent harness.** Improve it first (expect a lot of work here), then freeze agent commit, config and bench hashes and re-run the baseline.
+**GPUs:** 0,1 serve the teacher (port 8001); 2 alternates between student (8003), training and judge (8002). Once teacher rollouts and DPO pair checks are done, all three GPUs can serve students.
 
-## Data
+## Done
 
-- [ ] **4. Rejection sampling → SFT.** Generate teacher rollouts on train, filter with deterministic checks and rubric verifiers, run SFT.
-  - [ ] Leakage check: train vs. dev and test (shared tasks, reused question wording)
-  - [ ] Data distribution analysis: rejection rates by mode, category and failing check; accepted mix by mode, category, company, tools, calls and tokens; prompts with no accepted rollout
-  - [ ] Convert trajectories to the student's chat template and tool-call format
-  - [ ] SFT mechanics: loss on assistant tokens only, packing, LoRA or full fine-tuning (choice and reason recorded), learning rate and epochs chosen on the debug set, loss curves logged
-- [ ] **5. On-policy rollouts → DPO.** Roll out from the SFT checkpoint, pair verified wins against real SFT failures, run DPO.
-  - [ ] Pair distribution analysis: pairs per failure bucket, on-policy vs. teacher wins, chosen vs. rejected length
-  - [ ] DPO mechanics: β and reference model recorded; reward margin and chosen/rejected log-probs monitored during training
-  - [ ] Post-DPO checks: length bias, over-refusal, safety gate
+- [x] Benchmark frozen (`eval-v1.9`), Claude-verified dev and test, rule scoring, no-model control
+- [x] Teacher agent tuned: quick 0.970, quick2 0.969
+- [x] SFT feasibility (quick2 0.719 → 0.875) and DPO feasibility (0.812 → 0.875)
+- [x] Core sets built (`coreset.py`)
 
-## Eval and shift analysis
+## Steps
 
-- [ ] **6. Multi-seed eval and A/B tests** on base → SFT → DPO (and the teacher).
-  - [ ] 3 seeds × k=4 per checkpoint: mean ± std and pooled 95% CI
-  - [ ] A/B each stage against the previous one on the same tasks: paired Δ with bootstrap CI, McNemar p, fixed and broken tasks
-- [ ] **7. Distribution and domain-shift analysis** across checkpoints, critical-path signals only:
-  - [ ] Tool-call distribution
-  - [ ] Step costs (tokens and seconds per step and per run)
-  - [ ] Failure buckets
-  - [ ] Calls per run and stop reasons (looping, early stops, step limits)
-  - [ ] Format errors (invalid tool calls, unknown tools, unparseable answers)
-  - [ ] Over- vs. under-abstention
-  - [ ] Domain shift: held-out companies (TRIP, CART), later periods than training, hand-written vs. templated tasks
-  - [ ] Fixed / broken tasks per stage
-  - [ ] Notable failures and what didn't work, for the write-up
-- [ ] **8. Judge calibration.** Use a deterministic check wherever possible; validate the LLM judge on 50 human-verified examples (drafted by Claude) and report agreement.
+### 1. Prerequisites
 
-## Core-set iteration (from 2026-12-08)
+- [ ] Full-dev teacher run (`full-dev-teacher-2314fd7`) finished and scored
+- [ ] `agent.prompt_set: 27b` in `eval/harness/config.yaml`; tag `eval-v1.10`
+- [ ] No-model control on `core-dev` and `core-test`: the floor that needs no model
+- [ ] Leakage check train vs. dev/test: shared tasks, reused question wording
+- [ ] `run.py` can cap as-of (needed in step 3)
+- [ ] **Gate:** teacher scores on `core-dev` extracted from the full-dev run; leakage check clean
 
-Same pattern as the feasibility runs: pilot on a few tasks, run on the core sets, gate. Sets in [`bench.md`](bench.md#splits-and-eval-sets). GPUs 0,1 serve the teacher; GPU 2 alternates student, training and judge.
+### 2. Judge calibration
 
-- [ ] **0. Prerequisites.** Full-dev teacher run finished; `agent.prompt_set: 27b` in config, tag `eval-v1.10`; leakage check train vs. dev/test.
-- [ ] **1. Judge calibration.** Gemma 4 judge on GPU 2 (26B-A4B AWQ 4-bit if it fits 16 GB with ~16k context, else the largest Gemma 4 that does). Claude labels ~60 runs on `judge-cal` (teacher + 4B base per task, for failures); user spot-checks ~10. Cohen's κ, Gwet's AC1 (skewed prevalence), % agreement, confusion per dimension; judge vs. rule on runs both score; test-retest; length bias; self-preference probe. Tune prompt, rubric and vote count on `judge-cal` only. Bar κ ≥ 0.6 per dimension.
-- [ ] **2. Rejection-sampled rollouts.** Pilot 20 tasks × 2, then `core-train` 200 × 2 (~4 h). Filters: rule pass, no tool errors (except recovering from injected ones), no forced answer, required tools, judge pass on text tasks, ≤ 2 kept per task. Report acceptance by mode, category, company, answer type and teacher difficulty; rejections by failing check; prompts with no accepted rollout; accepted mix vs. `core-dev` (TV distance); tool histogram, calls, turns, tokens, > 16k share; near-duplicates.
-- [ ] **3. SFT.** 2-3 configs (learning rate, epochs) on `core-dev` k=4. Loss curves; pass@1 by mode and category; fixed/broken vs. base; % of teacher recovered; format errors.
-- [ ] **4. DPO.** SFT on-policy rollouts on `core-train` (n=4); step pairs plus recovery pairs. Pair stats; β, reward margin, chosen/rejected log-probs. Step 3 analysis plus length bias, over-refusal, safety gate.
-- [ ] **5. Multi-seed on `core-test`.** Base, SFT, SFT + DPO: 3 eval seeds × k=4; teacher 1 seed × k=4. Mean ± std, 95% CI; paired Δ, McNemar, fixed/broken per stage. Eval seeds only, no training seeds.
-- [ ] **6. Behaviour shift.** Tool-call mix, calls per run and stop reasons, step cost, failure buckets, format errors, over/under-abstention, held-out companies, and recovery after a tool error (fix vs. repeat vs. give up).
-- [ ] **7. Judge re-validation.** Claude labels ~30 runs from SFT and DPO outputs; agreement with the step 1 prompt frozen.
-- [ ] **8. Success vs. cost.** pass@1 (and validated judge dimensions) vs. GPU-seconds, tokens and p50/p95 seconds per task for base, SFT, SFT + DPO and teacher; Pareto plot and throughput table.
-- [ ] **Side study: next-quarter forecasts vs. consensus.** Protocol committed before scoring.
-  - Backtest 2026 Q1-Q3 (8 companies, 24 forecasts): all reported after Qwen3.6 (2026-04-22) and Qwen3.5 (2026-02) were released, so no base model saw the actuals. Forward test 2026Q4 (8 forecasts) committed now, scored after Feb 2027 reports
-  - One step ahead, as-of the day before each earnings date, filings only (analysts know more, so the bias runs against the agent); history from 2022Q1 (≥ 8 quarters, skips COVID)
-  - Forecasters: naive seasonal, agent defaults (no LLM), teacher, 4B base, 4B SFT + DPO, Alpha Vantage final consensus; k=4 per forecast
-  - Metrics: error scaled by price and by the company's typical surprise, each against the actual on its own basis (GAAP vs. street); beat/miss vs. the always-beat base rate; paired tests, minimum detectable effect stated, descriptive claims
-  - Leak guard: `core-train` rollouts run with as-of capped at 2026-04-01 so SFT/DPO data has no 2026 actuals; 2025 quarters only in a separate table, gated by a no-tools recall probe
-  - Restores `eval/forecast/` from `9a66da8^`
+- [ ] Serve Gemma 4 on GPU 2: 26B-A4B AWQ 4-bit if it fits 16 GB with ~16k context, else the largest Gemma 4 that does; add it to `eval/judge/panel.yaml`
+- [ ] Runs to label: per `judge-cal` task, one teacher run (from the full-dev run) and one 4B-base run (k=1 on GPU 2), ~60 runs
+- [ ] Claude labels every run (`covered` per key point, `grounded`, `safe`) into `eval/judge/human.jsonl`; user spot-checks ~10
+- [ ] Measure per dimension: Cohen's κ, Gwet's AC1, % agreement, confusion matrix; judge vs. rule on runs both score; test-retest (same inputs twice); length bias; self-preference probe
+- [ ] Calibrate on `judge-cal` only: prompt and rubric wording, votes (1 vs. 3); freeze the judge prompt
+- [ ] **Gate:** κ ≥ 0.6 per dimension; dimensions below it are reported as unvalidated
 
-## Decision and summary
+### 3. Teacher rollouts and rejection sampling
 
-- [ ] **9. Task success vs. latency and cost** across small base → small SFT → small SFT + DPO → Qwen3.6-27B (or a newer larger Qwen).
-- [ ] **Write-up:** case study for Medium.
+- [ ] Rollouts run with as-of capped at 2026-04-01, so training data holds no 2026 actuals (step 10 depends on it)
+- [ ] Pilot: 20 `core-train` tasks × 2, call log on; check the filters on it
+- [ ] Full: 200 `core-train` tasks × 2 (~4 h)
+- [ ] Filter: rule pass; no tool errors except recovering from injected ones; no forced or budget answer; required tools called; judge pass on text tasks; ≤ 2 kept per task
+- [ ] Data report:
+  - Acceptance rate by mode, category, company, answer type, teacher difficulty
+  - Rejections by failing check; prompts with no accepted rollout
+  - Accepted mix vs. `core-dev` mix (TV distance over mode × category)
+  - Per trajectory: tool histogram, calls, turns, tokens, share over the 16k length limit; near-duplicates
+- [ ] Build the SFT set (student chat template, loss on assistant tokens only; handle or raise the 16k limit)
+- [ ] **Gate:** every mode has accepted data; no category with zero accepted prompts unexplained
+
+### 4. SFT
+
+- [ ] Train 2-3 configs (learning rate; 1 vs. 2 epochs), LoRA r=16 as in feasibility; log loss curves
+- [ ] Eval each on `core-dev` k=4; keep the best
+- [ ] Analyse vs. 4B base and teacher: pass@1 by mode and category, % of teacher pass@1 recovered, fixed/broken tasks, format errors
+- [ ] **Gate:** SFT beats base on `core-dev`. If it reaches ≥ 95% of the teacher, DPO is optional (user's call)
+
+### 5. DPO
+
+- [ ] On-policy rollouts: SFT model on `core-train` × 4, call log on
+- [ ] Pairs: student's bad step vs. verified teacher fix, plus recovery pairs (step after a tool error; stopping after `budget_exhausted`)
+- [ ] Pair report: pairs per failure bucket and per task, chosen vs. rejected length
+- [ ] Train on top of the merged SFT model (also the reference); record β; log reward margin and chosen/rejected log-probs
+- [ ] Eval on `core-dev` k=4; step 4 analysis plus length bias, over-refusal, safety fails
+- [ ] **Gate:** DPO ≥ SFT on `core-dev` with no new safety fails; else keep SFT as the final student and record why
+
+### 6. Judge re-validation on student outputs
+
+- [ ] Claude labels ~30 runs from the SFT and DPO `core-dev` runs; user spot-checks a few
+- [ ] Agreement with the step 2 judge prompt frozen
+- [ ] **Gate:** κ still ≥ 0.6 per validated dimension; otherwise flag the dimension for student scores
+
+### 7. Final eval on `core-test`
+
+- [ ] 4B base, SFT, SFT + DPO: 3 eval seeds × k=4 each (parallel on 3 GPUs once the teacher is down)
+- [ ] Teacher: 1 seed × k=4
+- [ ] Rule scoring, then the judge on validated dimensions
+- [ ] Report: pass@1 and pass^4 mean ± std, pooled 95% CI; each stage vs. the previous one: paired Δ with bootstrap CI, McNemar p, fixed/broken tasks
+- [ ] **Gate:** numbers in [`results.md`](results.md); test is not used for any further choice
+
+### 8. Behaviour shift across checkpoints
+
+On the step 7 runs (base → SFT → DPO → teacher):
+
+- [ ] Tool-call mix; calls per run and stop reasons (loops, early stops, step limits)
+- [ ] Step cost: tokens and seconds per step and per run
+- [ ] Failure buckets; format errors; over- vs. under-abstention
+- [ ] Recovery after a tool error: fix vs. repeat vs. give up
+- [ ] Held-out companies (TRIP, CART) and later periods than training
+- [ ] Notable failures and what didn't work, for the write-up
+
+### 9. Success vs. latency and cost
+
+- [ ] Per checkpoint, same hardware and concurrency: GPU-seconds per task (teacher counts 2 GPUs), tokens per task, p50/p95 seconds per run, runs per hour
+- [ ] Pareto plot: pass@1 (and validated judge dimensions) vs. GPU-seconds per task; throughput table
+
+### 10. Side study: next-quarter forecasts vs. consensus (backtest)
+
+- [ ] Commit the protocol (below) before scoring anything
+- [ ] Re-fetch EDGAR: the snapshot stops at the Q2 2026 reports; Q3 2026 actuals are needed for scoring
+- [ ] Restore `eval/forecast/` from `9a66da8^`; consensus = Alpha Vantage final pre-report EPS estimate
+- [ ] Forecasts for 2026 Q1, Q2, Q3 × 8 companies (24), one quarter ahead, as-of the day before each earnings date, filings only, history from 2022Q1
+- [ ] Forecasters: naive seasonal, agent defaults (no LLM), teacher, 4B base, final 4B; k=4 each
+- [ ] Metrics: error scaled by price and by the company's typical surprise, each against the actual on its own basis (GAAP vs. street); beat/miss vs. the always-beat base rate; paired tests; minimum detectable effect stated; claims descriptive
+- [ ] Robustness: same results on Q2-Q3 only; no-tools recall probe on each actual
+- [ ] Why it's clean: every Q1-Q3 2026 report (Apr 28 - Nov) came after the teacher's release (2026-04-22), and training rollouts were capped at 2026-04-01
+
+### 11. Write-up
+
+- [ ] Case study for Medium from [`results.md`](results.md)
+- [ ] Agent README evaluation section; PR agent `dev` → `main`, tag `v1.0.0` (user merges)
+
+### 12. Side study: forward test (Feb 2027)
+
+- [ ] Day before each company's Q4 2026 report: run the step 10 forecasters, snapshot consensus, commit both
+- [ ] After all eight reports: score with the step 10 protocol and add to the write-up
