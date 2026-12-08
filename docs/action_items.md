@@ -30,9 +30,8 @@ Working log for picking up where we left off. Read this first when resuming. The
 - [ ] Rerun the no-model control on full dev after any tool or harness change
 - [ ] Judge: freeze it, calibrate (κ vs human labels), run on the full-dev teacher run; judge-only tasks are never measured by the quick sets
 
-- [x] Core sets for real training and analysis: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30 ([bench](bench.md#splits-and-eval-sets))
-- [ ] Cap as-of at 2026-04-01 for `core-train` rollouts (keeps 2026 actuals out of SFT/DPO data for the consensus study)
-- [ ] Teacher rollouts on `core-train` (n=2, call log on, ~4 h); no-model control on `core-dev`; judge calibration runs picked from `judge-cal` (teacher and 4B, balanced pass/fail)
+- [x] Core sets: `core` 300 (dev, by teacher-4B gap) and `core-test` 200 (test, mirrored mix); quick sets are validation ([bench](bench.md#splits-and-eval-sets)). Rebuild `core` once `dev-4b-base-2314fd7` finishes (its `pending` tasks get levels)
+- [ ] Teacher rollouts on `core` (n=2, call log on)
 - [x] SFT feasibility (train and test on the quick set): 4B + LoRA quick 0.909, held-out quick2 0.875 (untrained 0.719, teacher 0.969); see results §4
 - [ ] Tighten the rejection filter for the real SFT set: also require no tool errors (except recovering from injected ones), no forced answer, required tools present; judge for text tasks; cap rollouts per prompt
 - [ ] Leakage check train vs dev/test, then teacher rollouts on train (n=2, call log on)
@@ -95,6 +94,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-07 | SFT data = exact model calls from the agent's call log (system prompt, tools, messages, tool results, review turns), rendered with the student's chat template, thinking off; loss on assistant tokens only; only runs whose rule `pass` is true |
 | 2026-12-07 | DPO pairs are step-level: same context, the student's bad action (tool error, repeat, malformed answer, failed final answer) vs the teacher's action at that state, accepted only if it parses, is not a repeat, runs without error in the real toolbox, and passes the answer validator and gold checks. DPO builds on the merged SFT model, which is also the reference; sigmoid + SFT loss |
 | 2026-12-08 | Core sets: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30; plan in [`plan.md`](plan.md) |
+| 2026-12-08 | Simplified: one `core` 300 from dev (teacher baseline, rollouts, 4B baseline), `core-test` 200 from test (4B only, plus one teacher run); rule-scored only, judge deferred. Consensus backtest is teacher-only, so no as-of cap on rollouts |
 | 2026-12-08 | Judge: latest Gemma that fits GPU 2 (16 GB), calibrated against Claude labels with user spot-checks; multi-seed means eval seeds only |
 
 ## Done

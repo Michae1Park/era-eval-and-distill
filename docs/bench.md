@@ -26,13 +26,11 @@ Drafted values are written as references (`kpi:UBER:gross_bookings:mobility:2026
 | `dev` | `tasks/dev.jsonl` | 530 | Full reference set; the teacher baseline runs here. Re-run only at milestones |
 | `quick` | `tasks/quick.tsv` | 33 (ids into dev) | Every agent change; under 20 min at k=1. Full dev runs overnight |
 | `test` | `tasks/test.jsonl` | 539 | Final numbers only; not looked at while iterating |
-| `core-train` | `tasks/core-train.tsv` | 200 (ids into train) | Rollout prompts for SFT and DPO: ask 90, research 50, investigate 40, multi-turn 20; rule-scored tasks preferred within each cell so rollouts can be rejection-sampled |
-| `core-dev` | `tasks/core-dev.tsv` | 50 (ids into dev) | Training-stage comparisons and analysis. Stratified over (mode, category), at least one task per cell; disjoint from both quick sets and `judge-cal`; judge-scored tasks included |
-| `core-test` | `tasks/core-test.tsv` | 100 (ids into test) | Final numbers for every arm, picked from task metadata only, with no outcomes used |
-| `judge-cal` | `tasks/judge-cal.tsv` | 30 (ids into dev) | Judge calibration tasks: judgeable, disjoint from the quick sets; picked before `core-dev` |
-| `train` | `training/data/train.jsonl` | 1,262 | Distillation prompts only, never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
+| `core` | `tasks/core.tsv` | 300 (ids into dev) | Teacher baseline, teacher rollouts for SFT/DPO, 4B baseline. Rule-scored, disjoint from both quick sets |
+| `core-test` | `tasks/core-test.tsv` | 200 (ids into test) | 4B before vs. after training (and one teacher run for the % of teacher). Mirrors `core`'s (mode, category) mix; picked from metadata only |
+| `train` | `training/data/train.jsonl` | 1,262 | Not used by the current plan (rollouts come from `core`); never scored. Periods before 2025Q3 (dev and test start at 2025Q3); no TRIP or CART tasks, so those two are held-out companies (tagged `holdout_company` in dev and test) |
 
-**Core sets** (built by [`coreset.py`](../eval/bench/src/coreset.py), seed 0, one random stream per set so resizing one leaves the others unchanged): proportional over (mode, category) cells with a floor of one per cell; `rule_scored` and `judgeable` columns mark how each task is scored. They are not filtered on no-model passes; run the control on `core-dev` to get the floor.
+**Core sets** (built by [`coreset.py`](../eval/bench/src/coreset.py), seed 0): `core` takes rule-scored non-quick dev tasks by level, round-robin over (mode, category) cells so every cell is covered: `gap` (teacher pass rate ≥ 0.75, 4B base fails a sample) first, then `pending` (4B not run yet), `ceiling` (teacher < 0.75), then `easy` (both pass) to fill. `core-test` copies `core`'s cell mix from test. The quick sets serve as validation for training choices. Not filtered on no-model passes; the control on `core` gives the floor.
 
 **Quick set** (built by [`iterset.py`](../eval/bench/src/iterset.py); frozen at `eval-v1.5`):
 
