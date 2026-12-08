@@ -54,7 +54,13 @@ Same pattern as the feasibility runs: pilot on a few tasks, run on the core sets
 - [ ] **6. Behaviour shift.** Tool-call mix, calls per run and stop reasons, step cost, failure buckets, format errors, over/under-abstention, held-out companies, and recovery after a tool error (fix vs. repeat vs. give up).
 - [ ] **7. Judge re-validation.** Claude labels ~30 runs from SFT and DPO outputs; agreement with the step 1 prompt frozen.
 - [ ] **8. Success vs. cost.** pass@1 (and validated judge dimensions) vs. GPU-seconds, tokens and p50/p95 seconds per task for base, SFT, SFT + DPO and teacher; Pareto plot and throughput table.
-- [ ] **Side study: forecasts vs. consensus.** Backtest on the latest 1-3 reported quarters (8 companies): agent EPS forecast vs. Alpha Vantage consensus vs. actual, teacher and final student. Restores the removed `eval/forecast/` code (`9a66da8^`). Descriptive only (n ≤ 24, about half dropped for GAAP vs. adjusted basis).
+- [ ] **Side study: next-quarter forecasts vs. consensus.** Protocol committed before scoring.
+  - Backtest 2026 Q1-Q3 (8 companies, 24 forecasts): all reported after Qwen3.6 (2026-04-22) and Qwen3.5 (2026-02) were released, so no base model saw the actuals. Forward test 2026Q4 (8 forecasts) committed now, scored after Feb 2027 reports
+  - One step ahead, as-of the day before each earnings date, filings only (analysts know more, so the bias runs against the agent); history from 2022Q1 (≥ 8 quarters, skips COVID)
+  - Forecasters: naive seasonal, agent defaults (no LLM), teacher, 4B base, 4B SFT + DPO, Alpha Vantage final consensus; k=4 per forecast
+  - Metrics: error scaled by price and by the company's typical surprise, each against the actual on its own basis (GAAP vs. street); beat/miss vs. the always-beat base rate; paired tests, minimum detectable effect stated, descriptive claims
+  - Leak guard: `core-train` rollouts run with as-of capped at 2026-04-01 so SFT/DPO data has no 2026 actuals; 2025 quarters only in a separate table, gated by a no-tools recall probe
+  - Restores `eval/forecast/` from `9a66da8^`
 
 ## Decision and summary
 
