@@ -23,6 +23,8 @@ def main() -> None:
     ap.add_argument("--targets", nargs="+", default=["2026Q1", "2026Q2", "2026Q3"])
     ap.add_argument("--forward", action="store_true", help="targets not reported yet: forecasts only, actual left empty")
     ap.add_argument("--k", type=int, default=1)
+    ap.add_argument("--votes", type=int, default=1, help="proposer runs per forecast, combined by majority")
+    ap.add_argument("--events", action="store_true", help="feed the events review into the proposer")
     args = ap.parse_args()
     os.environ.setdefault("ERA_COMPANIES", str(AGENT / "companies.yaml"))
     os.chdir(AGENT)
@@ -39,6 +41,8 @@ def main() -> None:
     settings = knobs()
     settings["proposer"]["method"] = args.proposer
     settings["proposer"]["model"] = args.model
+    settings["proposer"]["votes"] = args.votes
+    settings["proposer"]["events"] = args.events
     search = None
     if args.proposer == "llm":
         import yaml
