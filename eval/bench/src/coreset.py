@@ -71,7 +71,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dev", type=int, default=100)
     ap.add_argument("--test", type=int, default=100)
-    ap.add_argument("--judge", type=int, default=50)
+    ap.add_argument("--judge", type=int, default=30)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     rng = random.Random(args.seed)
