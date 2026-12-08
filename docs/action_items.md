@@ -34,8 +34,9 @@ Working log for picking up where we left off. Read this first when resuming. The
 - [ ] Tighten the rejection filter for the real SFT set: also require no tool errors (except recovering from injected ones), no forced answer, required tools present; judge for text tasks; cap rollouts per prompt
 - [ ] Leakage check train vs dev/test, then teacher rollouts on train (n=2, call log on)
 - [ ] Raise the training length limit or handle the >16k conversations (6% dropped in the feasibility set)
-- [ ] **In progress:** DPO feasibility on the quick set, on top of the SFT adapter: SFT student rollouts on quick k=4 (`dpo-quick-student-k4`) → step pairs (`training/data/dpo-quick-k4.jsonl`) → DPO (`training/runs/quick-k4-dpo`) → SFT vs SFT+DPO on quick2 at k=4 (`q2-4bsft-quick-k4`, `q2-4bdpo-quick-k4`) and quick k=1 (`q7-4bdpo-quick`). Bar: DPO beats SFT on quick2 pass@1, or cuts repeated calls and tool errors without losing pass@1
-- [ ] Normalise the chat-template difference before more training: the student template writes bool/null tool arguments as `True`/`None`, the teacher's as `true`/`null`; check how many SFT/DPO examples carry them and how vLLM's `qwen3_coder` parser reads them
+- [x] DPO feasibility on the quick set, on top of the SFT adapter: quick2 k=4 pass@1 0.812 → 0.875, safety fails 4 → 2, error steps −16%, runs with tool errors 37 → 40 (new calculator `expression` loops); one seed, gain from 4 tasks; see results §4b
+- [ ] DPO pairs for recovery: pair the step *after* a tool error (read the hint, change the call) and stop-after-`budget_exhausted`, not only the bad step itself
+- [x] Chat-template bool/null check: `False`/`True`/`None` in 144/163 SFT rows and 30 DPO completions; vLLM `qwen3_coder` reads them correctly, no format errors. Normalising optional (text match with the teacher only)
 - [ ] After full-train SFT: cluster full-dev failures. Mostly loops and recovery → on-policy distillation first (DPO as the alternative arm); spread-out errors → stop at SFT or student rejection sampling; ≥ 95% of teacher pass@1 recovered → skip preference training
 
 ## Later
