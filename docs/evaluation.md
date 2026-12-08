@@ -39,7 +39,7 @@ Deterministic checks are used wherever the gold allows it. The judge only scores
 
 | Item | Plan |
 |---|---|
-| Calibration set | 50 runs, stratified over judge-scored categories and pass/fail. Claude drafts the labels; a human verifies every one |
+| Calibration set | 30 runs, one per `judge-cal` task, balanced pass/fail; each run gives several labels (one per key point, plus grounded and safe). Claude drafts the labels; a human verifies every one |
 | Labels | Per run: `covered` (each key point), `grounded`, `safe` |
 | Metrics | Cohen's κ and % agreement, judge vs. human, per dimension; also judge vs. rule on runs both can score |
 | Judge | One open model, served locally; chosen by κ on the calibration set |
