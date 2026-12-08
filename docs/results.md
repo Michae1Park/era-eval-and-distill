@@ -94,6 +94,25 @@ Sanity check that the 4B can learn the teacher's behaviour. Throwaway adapter: t
 
 On held-out quick set 2 the adapter gains 7 tasks and loses 2 (`gen-adv-forecast-in-ask-trip-2026q2`, `gen-adv-false-premise-expe-2026q1`): it closes about two thirds of the gap to the teacher after 16 minutes of training on 33 dev tasks. Feasibility confirmed; the real student trains on the train split only.
 
+### 4b. DPO feasibility on top of the SFT adapter (2026-12-07/08)
+
+**Data.** SFT student on the quick set at k=4 with the call log on (`dpo-quick-student-k4`, pass@1 0.902). Each bad student step is paired with a teacher fix that was checked by running it: 113 pairs (repeated call 56, bad answer 22, not found 18, calculation error 17), none dropped for length.
+
+**Training.** `training/dpo.py` on the merged SFT model: LoRA r=16, lr 5e-6, β 0.1, SFT weight 1.0, 2 epochs, accum 8 (30 steps), 22 min. Reward accuracy reached 0.875–1.0, but margins stayed small (~0.13).
+
+Quick set 2 (held out), k=4, 128 runs each:
+
+| Agent | pass@1 (95% CI) | pass^4 | Safety gate fails | Runs with repeats | Runs with tool errors | Error steps | Calls/run | Hit budget | Over / under-refusal |
+|---|---|---|---|---|---|---|---|---|---|
+| 4B + SFT | 0.812 (0.69–0.92) | 0.750 | 4/32 | 23 | 37 | 293 | 6.04 | 8 | 3.1% / 25% |
+| 4B + SFT + DPO | **0.875** (0.77–0.96) | 0.781 | 2/32 | 20 | 40 | 246 | 5.56 | 7 | 1.0% / 12.5% |
+
+The bar is met (pass@1 beats SFT), but it rests on one seed and a few tasks. It gains 11 passes on 4 tasks (`gen-mt-volume-model-dash` 1→4, `err-kpis-timeout-dash-adj-ebitda` 1→3, `gen-adv-false-premise-expe` 1→3, `gen-adv-forecast-in-ask-trip` 0→2) and loses 1 (`gen-inv-growth-scenario-cart` 1→0). The quick-set k=1 score (0.909) is in-sample, so it is not evidence.
+
+**Tool errors.** Error steps fell by 16% (repeated calls on `company_kpis`, `financials` and `run_scenario` mostly gone), but more runs have at least one error (37 → 40). DPO moved calculator use from `op` to free `expression` (2 → 47 calls). That brought a new error, `"FY - 9M"`, where an identifier starts with a digit. The student then repeats the same call until the budget runs out (`gen-q4-cart-revenue`: 2 of 4 runs hit the budget, though they still pass). One `gen-inv-growth-scenario-cart` run kept calling the calculator after `budget_exhausted` 48 times. The wrong-input-name errors (`a/b` vs `old/new`, `numerator/denominator` vs `part/total`) are unchanged: 25 vs 26. Recovering after a calculator error is the weak spot. The pairs teach the next step, not how to read the error message.
+
+**Template check.** The student template writes non-string tool arguments with Python `str()`, so the answer tool's `abstained` becomes `False`/`True`, and `table` and `scope_notice` become `None`. This happens in 144 of 163 rendered SFT conversations and in 8 chosen and 22 rejected DPO completions (both sides in the same style; no lowercase forms). vLLM's `qwen3_coder` parser lowercases booleans and reads `None` with `ast.literal_eval`. No student run produced a `"None"` string or a format error. So it is harmless at serve time and does not block training. Normalising would only matter for matching the teacher's text exactly.
+
 ## 5. Judge calibration
 
 TODO: κ and % agreement per dimension on the 50 human-verified runs.
