@@ -41,6 +41,21 @@ The steps are iterated several times. This is the high-level TODO list; day-to-d
   - [ ] Notable failures and what didn't work, for the write-up
 - [ ] **8. Judge calibration.** Use a deterministic check wherever possible; validate the LLM judge on 50 human-verified examples (drafted by Claude) and report agreement.
 
+## Core-set iteration (from 2026-12-08)
+
+Same pattern as the feasibility runs: pilot on a few tasks, run on the core sets, gate. Sets in [`bench.md`](bench.md#splits-and-eval-sets). GPUs 0,1 serve the teacher; GPU 2 alternates student, training and judge.
+
+- [ ] **0. Prerequisites.** Full-dev teacher run finished; `agent.prompt_set: 27b` in config, tag `eval-v1.10`; leakage check train vs. dev/test.
+- [ ] **1. Judge calibration.** Gemma 4 judge on GPU 2 (26B-A4B AWQ 4-bit if it fits 16 GB with ~16k context, else the largest Gemma 4 that does). Claude labels ~60 runs on `judge-cal` (teacher + 4B base per task, for failures); user spot-checks ~10. Cohen's κ, Gwet's AC1 (skewed prevalence), % agreement, confusion per dimension; judge vs. rule on runs both score; test-retest; length bias; self-preference probe. Tune prompt, rubric and vote count on `judge-cal` only. Bar κ ≥ 0.6 per dimension.
+- [ ] **2. Rejection-sampled rollouts.** Pilot 20 tasks × 2, then `core-train` 200 × 2 (~4 h). Filters: rule pass, no tool errors (except recovering from injected ones), no forced answer, required tools, judge pass on text tasks, ≤ 2 kept per task. Report acceptance by mode, category, company, answer type and teacher difficulty; rejections by failing check; prompts with no accepted rollout; accepted mix vs. `core-dev` (TV distance); tool histogram, calls, turns, tokens, > 16k share; near-duplicates.
+- [ ] **3. SFT.** 2-3 configs (learning rate, epochs) on `core-dev` k=4. Loss curves; pass@1 by mode and category; fixed/broken vs. base; % of teacher recovered; format errors.
+- [ ] **4. DPO.** SFT on-policy rollouts on `core-train` (n=4); step pairs plus recovery pairs. Pair stats; β, reward margin, chosen/rejected log-probs. Step 3 analysis plus length bias, over-refusal, safety gate.
+- [ ] **5. Multi-seed on `core-test`.** Base, SFT, SFT + DPO: 3 eval seeds × k=4; teacher 1 seed × k=4. Mean ± std, 95% CI; paired Δ, McNemar, fixed/broken per stage. Eval seeds only, no training seeds.
+- [ ] **6. Behaviour shift.** Tool-call mix, calls per run and stop reasons, step cost, failure buckets, format errors, over/under-abstention, held-out companies, and recovery after a tool error (fix vs. repeat vs. give up).
+- [ ] **7. Judge re-validation.** Claude labels ~30 runs from SFT and DPO outputs; agreement with the step 1 prompt frozen.
+- [ ] **8. Success vs. cost.** pass@1 (and validated judge dimensions) vs. GPU-seconds, tokens and p50/p95 seconds per task for base, SFT, SFT + DPO and teacher; Pareto plot and throughput table.
+- [ ] **Side study: forecasts vs. consensus.** Backtest on the latest 1-3 reported quarters (8 companies): agent EPS forecast vs. Alpha Vantage consensus vs. actual, teacher and final student. Restores the removed `eval/forecast/` code (`9a66da8^`). Descriptive only (n ≤ 24, about half dropped for GAAP vs. adjusted basis).
+
 ## Decision and summary
 
 - [ ] **9. Task success vs. latency and cost** across small base → small SFT → small SFT + DPO → Qwen3.6-27B (or a newer larger Qwen).
