@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
@@ -30,6 +31,7 @@ def main() -> None:
     from era_agent.research.forecast import forecast_with_proposer, knobs, next_quarter
     from era_agent.research.model.checks import no_future_input
     from era_agent.research.model.history import TEMPLATE_OF
+    from era_agent.research.propose import to_json
     from era_agent.store import Store
 
     base_metrics = agent_backtest.metrics_for
@@ -72,7 +74,9 @@ def main() -> None:
         rows = (forward_rows(ticker, period, as_of, f) if args.forward else
                 agent_backtest._score_one(args.db, ticker, period, release, by_period, store, f))
         print(f"{ticker} {next_quarter(period)} sample {sample}: {len(rows)} rows", flush=True)
-        return [asdict(r) | {"sample": sample, "proposer": args.proposer} for r in rows]
+        notes = [e["item"] for e in f.exceptions if "propos" in e["item"]]
+        proposals = json.dumps({"applied": to_json(f.proposals), "notes": notes})
+        return [asdict(r) | {"sample": sample, "proposer": args.proposer, "proposals": proposals} for r in rows]
 
     with ThreadPoolExecutor(4 if args.proposer == "llm" else 1) as pool:
         rows = [row for rows in pool.map(one, work) for row in rows]
