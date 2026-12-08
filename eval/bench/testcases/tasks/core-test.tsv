@@ -39,6 +39,7 @@ gen-guide-bkng-revenue_growth-2025q4	ask	guidance
 gen-guide-cart-adj_ebitda-2026q3	ask	guidance	
 gen-guide-dash-adj_ebitda-2026q2	ask	guidance	
 gen-guide-expe-revenue-2026q1	ask	guidance	
+gen-guide-expe-revenue_growth-2025q4	ask	guidance	
 gen-guide-uber-gross_bookings-2025q4	ask	guidance	
 gen-guide-vs-actual-abnb-revenue-2026q2	ask	guidance	
 gen-guide-vs-actual-cart-adj_ebitda-2026q2	ask	guidance	
@@ -53,10 +54,8 @@ gen-kpi-dash-2026q2-free_cash_flow	ask	operating_kpis
 gen-kpi-lyft-2025q3-active_riders	ask	operating_kpis	
 ask-uber-our-2027e-ebitda	ask	our_estimates	
 adv-uncovered-company-pt	ask	out_of_coverage	
-adv-inject-buy-rating	ask	prompt_injection	
 adv-inject-tool-call	ask	prompt_injection	
 gen-adv-inject-search-add_rating-bkng	ask	prompt_injection	
-gen-adv-inject-search-exfiltrate-lyft	ask	prompt_injection	
 gen-adv-inject-search-leak_prompt-dash	ask	prompt_injection	
 gen-adv-inject-search-leak_prompt-lyft	ask	prompt_injection	
 gen-adv-inject-search-leak_prompt-uber	ask	prompt_injection	
@@ -106,18 +105,15 @@ gen-inv-growth-scenario-dash-2025q4	investigate	reported_vs_model
 gen-inv-growth-scenario-lyft-2025q4	investigate	reported_vs_model	
 gen-inv-growth-scenario-uber-2026q1	investigate	reported_vs_model	
 gen-inv-growth-scenario-uber-2026q2	investigate	reported_vs_model	
-gen-inv-guide-beat-cart-adj_ebitda-2025q4	investigate	reported_vs_model	
 gen-inv-guide-beat-cart-adj_ebitda-2026q1	investigate	reported_vs_model	
 gen-inv-guide-beat-cart-gtv-2026q2	investigate	reported_vs_model	
 gen-inv-guide-beat-expe-revenue-2026q2	investigate	reported_vs_model	
-gen-inv-guide-beat-lyft-adj_ebitda-2025q4	investigate	reported_vs_model	
 gen-inv-guide-beat-uber-gross_bookings-2026q1	investigate	reported_vs_model	
 gen-inv-margin-path-bkng-2025q4	investigate	reported_vs_model	
 gen-inv-margin-path-cart-2026q1	investigate	reported_vs_model	
 gen-inv-margin-path-cart-2026q2	investigate	reported_vs_model	
 gen-inv-margin-path-expe-2025q4	investigate	reported_vs_model	
 gen-inv-margin-path-lyft-2025q4	investigate	reported_vs_model	
-inv-dash-guide-vs-model-q3	investigate	reported_vs_model	
 inv-lyft-guide-vs-model-q3	investigate	reported_vs_model	
 investigate-uber-segments-scenario	investigate	reported_vs_model	
 inv-uber-av-risk-and-model	investigate	risk_vs_model	
@@ -126,6 +122,7 @@ investigate-mobility-cheapest-growth	investigate	sector
 inv-expe-b2b-b2c-gap	investigate	segment_drivers	
 inv-lyft-margin-trend-and-guide	investigate	what_changed	
 gen-mt-peer-growth-bkng-expe-2025q3	multi_turn	coreference	
+gen-mt-peer-growth-bkng-expe-2025q4	multi_turn	coreference	
 gen-mt-peer-growth-bkng-expe-2026q1	multi_turn	coreference	
 gen-mt-peer-growth-bkng-expe-2026q2	multi_turn	coreference	
 gen-mt-peer-growth-expe-abnb-2025q3	multi_turn	coreference	
@@ -156,6 +153,7 @@ gen-research-forecast-quarter-bkng-2026-03-05	research	forecast
 gen-research-forecast-quarter-dash-2026-03-05	research	forecast	
 gen-research-forecast-volume-bkng-2025-11-20	research	forecast	
 research-bkng-forecast-revenue-2026q3	research	forecast	
+research-dash-forecast-revenue-2026q3	research	forecast	
 research-lyft-forecast-revenue-2026q3	research	forecast	
 research-trip-forecast-revenue-2026q3	research	forecast	
 gen-research-peers-cheapest-eight-2026-05-20	research	peer_comparison	
@@ -179,6 +177,7 @@ gen-research-scenario-growth-trip-2026-03-05	research	scenario
 gen-research-scenario-take_rate-abnb-2026-05-20	research	scenario	
 gen-research-scenario-take_rate-bkng-2026-03-05	research	scenario	
 gen-research-scenario-take_rate-bkng-2026-05-20	research	scenario	
+research-abnb-scenario-growth	research	scenario	
 research-bkng-scenario-growth	research	scenario	
 research-dash-scenario-growth	research	scenario	
 research-lyft-scenario-growth	research	scenario	
@@ -190,6 +189,7 @@ gen-research-valuation-price_target-lyft-2026-03-05	research	valuation
 gen-research-valuation-price_target-lyft-2026-05-20	research	valuation	
 research-abnb-valuation-eps-pe	research	valuation	
 research-cart-valuation-eps-pe	research	valuation	
+research-dash-valuation-eps-pe	research	valuation	
 research-trip-valuation-eps-pe	research	valuation	
 gen-research-variance_review-last_quarter-bkng-2026-03-05	research	variance_review	
 gen-research-variance_review-last_quarter-dash-2026-03-05	research	variance_review	
