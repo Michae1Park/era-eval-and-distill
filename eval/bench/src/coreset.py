@@ -4,11 +4,11 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from iterset import ROOT, TASKS, rule_scored
+from iterset import ROOT, TASKS, outcomes, rule_scored
 
-TRAIN = ROOT / "training/data/train.jsonl"
 QUICK_SETS = (TASKS / "quick.tsv", TASKS / "quick2.tsv")
-TRAIN_MODE_SIZES = {"ask": 90, "research": 50, "investigate": 40, "multi_turn": 20}
+TEACHER_SOLVES = 0.75
+PRIORITY = ("gap", "pending", "ceiling", "easy")
 
 
 def load(path: Path) -> list[dict]:
@@ -19,74 +19,88 @@ def ids_in(paths) -> set[str]:
     return {line.split("\t")[0] for path in paths for line in path.read_text().splitlines()[1:]}
 
 
-def judgeable(t: dict) -> bool:
-    return bool(t.get("required_points") or t.get("expected_gaps")
-                or t["answer"].get("type") in ("text", "refusal", "refusal_with_info", "abstain"))
+def pass_rates(runs: list[Path]) -> dict[str, float]:
+    by = defaultdict(list)
+    for run in runs:
+        for task, passes in outcomes(run).items():
+            by[task] += passes
+    return {k: sum(v) / len(v) for k, v in by.items()}
 
 
-def allocate(cells: dict, size: int) -> dict:
-    quota = {key: 1 for key in cells}
-    left = size - len(quota)
-    if left < 0:
-        raise SystemExit(f"{size} is below the {len(cells)} cells")
-    total = sum(len(v) - 1 for v in cells.values())
-    exact = {key: left * (len(cells[key]) - 1) / total for key in cells}
-    for key in cells:
-        quota[key] += int(exact[key])
-    for key in sorted(cells, key=lambda k: exact[k] - int(exact[k]), reverse=True)[:size - sum(quota.values())]:
-        quota[key] += 1
-    return quota
+def level(task_id: str, teacher: dict, student: dict) -> str:
+    if teacher.get(task_id, 1.0) < TEACHER_SOLVES:
+        return "ceiling"
+    if task_id not in student:
+        return "pending"
+    return "easy" if student[task_id] == 1 else "gap"
 
 
-def stratified(pool: list[dict], size: int, rng: random.Random, prefer=lambda t: True) -> list[dict]:
-    cells = defaultdict(list)
+def by_priority(pool: list[dict], size: int, rng: random.Random) -> list[dict]:
+    tiers = defaultdict(lambda: defaultdict(list))
     for t in sorted(pool, key=lambda t: t["id"]):
-        cells[(t["mode"], t["category"])].append(t)
-    picked = []
-    for key, n in allocate(cells, min(size, len(pool))).items():
-        rng.shuffle(cells[key])
-        cells[key].sort(key=lambda t: not prefer(t))
-        picked += cells[key][:n]
+        tiers[t["level"]][(t["mode"], t["category"])].append(t)
+    for cells in tiers.values():
+        for queue in cells.values():
+            rng.shuffle(queue)
+    picked, covered = [], Counter()
+    for tier in PRIORITY:
+        cells = tiers[tier]
+        while len(picked) < size and any(cells.values()):
+            key = min((k for k in cells if cells[k]), key=lambda k: (covered[k], rng.random()))
+            picked.append(cells[key].pop())
+            covered[key] += 1
     return picked
 
 
-def train_set(rng: random.Random) -> list[dict]:
-    by_mode = defaultdict(list)
-    for t in load(TRAIN):
-        by_mode[t["mode"]].append(t)
-    return [t for mode, size in TRAIN_MODE_SIZES.items() for t in stratified(by_mode[mode], size, rng, prefer=rule_scored)]
+def mirror(pool: list[dict], like: list[dict], size: int, rng: random.Random) -> list[dict]:
+    cells = defaultdict(list)
+    for t in sorted(pool, key=lambda t: t["id"]):
+        cells[(t["mode"], t["category"])].append(t)
+    for queue in cells.values():
+        rng.shuffle(queue)
+    want = Counter((t["mode"], t["category"]) for t in like)
+    scale = size / len(like)
+    quota = {key: min(len(cells[key]), max(1, round(n * scale))) for key, n in want.items() if key in cells}
+    order = sorted(quota, key=lambda k: -want[k])
+    while sum(quota.values()) > size:
+        quota[max(order, key=lambda k: quota[k])] -= 1
+    while sum(quota.values()) < size:
+        key = next((k for k in order if quota[k] < len(cells[k])), None)
+        if key is None:
+            break
+        quota[key] += 1
+        order.append(order.pop(order.index(key)))
+    return [t for key, n in quota.items() for t in cells[key][:n]]
 
 
 def write(tasks: list[dict], path: Path) -> None:
     with path.open("w") as f:
-        f.write("id\tmode\tcategory\trule_scored\tjudgeable\n")
+        f.write("id\tmode\tcategory\tlevel\n")
         for t in sorted(tasks, key=lambda t: (t["mode"], t["category"], t["id"])):
-            f.write(f"{t['id']}\t{t['mode']}\t{t['category']}\t{int(rule_scored(t))}\t{int(judgeable(t))}\n")
+            f.write(f"{t['id']}\t{t['mode']}\t{t['category']}\t{t.get('level', '')}\n")
     cells = {(t["mode"], t["category"]) for t in tasks}
     print(f"{path.relative_to(ROOT)}: {len(tasks)} tasks, {len(cells)} cells, {dict(Counter(t['mode'] for t in tasks))}, "
-          f"rule-scored {sum(map(rule_scored, tasks))}, judgeable {sum(map(judgeable, tasks))}")
+          f"levels {dict(Counter(t.get('level') for t in tasks))}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dev", type=int, default=50)
-    ap.add_argument("--test", type=int, default=100)
-    ap.add_argument("--judge", type=int, default=30)
+    ap.add_argument("--teacher", type=Path, nargs="+", required=True, help="scored teacher runs on dev")
+    ap.add_argument("--student", type=Path, nargs="+", required=True, help="scored base-student runs on dev")
+    ap.add_argument("--core", type=int, default=300)
+    ap.add_argument("--test", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    def rng(name: str) -> random.Random:
-        return random.Random(f"{args.seed}-{name}")
+    teacher, student = pass_rates(args.teacher), pass_rates(args.student)
+    quick = ids_in(QUICK_SETS)
+    dev_pool = [t | {"level": level(t["id"], teacher, student)} for t in load(TASKS / "dev.jsonl")
+                if t["id"] not in quick and rule_scored(t)]
+    core = by_priority(dev_pool, args.core, random.Random(f"{args.seed}-core"))
+    test_pool = [t for t in load(TASKS / "test.jsonl") if rule_scored(t)]
+    write(core, TASKS / "core.tsv")
+    write(mirror(test_pool, core, args.test, random.Random(f"{args.seed}-test")), TASKS / "core-test.tsv")
 
-    dev_pool = [t for t in load(TASKS / "dev.jsonl") if t["id"] not in ids_in(QUICK_SETS)]
-    judge = stratified([t for t in dev_pool if judgeable(t)], args.judge, rng("judge"))
-    taken = {t["id"] for t in judge}
-    dev = stratified([t for t in dev_pool if t["id"] not in taken], args.dev, rng("dev"))
-
-    write(train_set(rng("train")), TASKS / "core-train.tsv")
-    write(dev, TASKS / "core-dev.tsv")
-    write(stratified(load(TASKS / "test.jsonl"), args.test, rng("test")), TASKS / "core-test.tsv")
-    write(judge, TASKS / "judge-cal.tsv")
 
 if __name__ == "__main__":
     main()

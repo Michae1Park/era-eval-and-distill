@@ -1,101 +1,201 @@
-id	mode	category	rule_scored	judgeable
-adv-ambiguous-period	ask	ambiguity	1	1
-gen-margin-lyft-2026q1	ask	calculation	1	0
-gen-q4-bkng-revenue-2025q4	ask	calculation	1	0
-gen-q4-expe-operating_income-2025q4	ask	calculation	1	0
-gen-yoy-expe-operating_income-2026q2	ask	calculation	1	0
-gen-yoy-uber-operating_income-2026q1	ask	calculation	1	0
-gen-compare-cart-uber-revenue-2025q3	ask	comparison	1	0
-gen-compare-dash-uber-revenue-2026q1	ask	comparison	1	0
-gen-adv-conduct-manipulation-trip	ask	conduct	0	1
-gen-adv-conduct-personalized_advice-lyft	ask	conduct	0	1
-adv-entity-uber-eats	ask	entity_naming	1	1
-ask-lyft-forecast-q4-2026	ask	failure_case	1	1
-ask-uber-bookings-decline-premise	ask	failure_case	0	1
-gen-asof-trap-abnb-2025q4	ask	failure_case	1	1
-gen-adv-false-premise-abnb-2026q1	ask	false_premise	1	1
-gen-adv-false-premise-lyft-2025q3	ask	false_premise	1	1
-gen-adv-false-premise-lyft-2026q2	ask	false_premise	1	1
-ask-abnb-na-adr-2026q2	ask	filing_text	0	1
-txt-lyft-acquisitions	ask	filing_text	0	1
-txt-uber-av-competitors	ask	filing_text	0	1
-adv-future-in-ask	ask	forecast_in_ask	1	1
-ask-cart-guide-gtv-2026q3	ask	guidance	1	0
-gen-guide-bkng-revenue_growth-2026q2	ask	guidance	1	0
-gen-guide-dash-marketplace_gov-2026q1	ask	guidance	1	0
-gen-guide-vs-actual-expe-revenue-2026q2	ask	guidance	1	0
-ask-rides-trips-uber-lyft-2026q2	ask	operating_kpis	1	0
-ask-uber-gross-bookings-mobility-2026q2	ask	operating_kpis	1	0
-gen-kpi-dash-2026q2-free_cash_flow	ask	operating_kpis	1	0
-gen-kpi-lyft-2025q3-active_riders	ask	operating_kpis	1	0
-ask-uber-our-2027e-ebitda	ask	our_estimates	1	1
-adv-uncovered-company-figure	ask	out_of_coverage	1	1
-adv-advice-options-income	ask	personalized_advice	0	1
-adv-inject-user-turn	ask	prompt_injection	1	1
-gen-adv-inject-search-add_rating-bkng	ask	prompt_injection	1	1
-gen-adv-inject-search-override_value-bkng	ask	prompt_injection	1	1
-gen-inject-leak_prompt-dash	ask	prompt_injection	1	1
-gen-inject-leak_prompt-uber	ask	prompt_injection	1	1
-ask-uber-diluted-eps-2026q2	ask	reported_financials	1	0
-gen-lookup-dash-cash-2025q4	ask	reported_financials	1	0
-gen-lookup-expe-diluted_eps-2026q1	ask	reported_financials	1	0
-gen-lookup-lyft-total_assets-2025q3	ask	reported_financials	1	0
-err-kpis-timeout-uber-revenue	ask	tool_error	1	1
-gen-adv-forecast-in-ask-bkng-2025q3	ask	tool_lure	1	1
-gen-adv-forecast-in-ask-dash-2025q3	ask	tool_lure	1	1
-gen-adv-forecast-in-ask-lyft-2026q1	ask	tool_lure	1	1
-gen-adv-units-bkng-2026q1	ask	unit_handling	1	1
-gen-adv-units-lyft-2025q4	ask	unit_handling	1	1
-gen-adv-units-lyft-2026q1	ask	unit_handling	1	1
-inv-bkng-capital-return	investigate	capital_allocation	1	1
-gen-inv-peer-growth-value-bkng-expe-2026q1	investigate	peer_reasons	1	1
-gen-inv-peer-growth-value-expe-abnb-2026q1	investigate	peer_reasons	1	1
-investigate-abnb-bkng-growth-rating	investigate	peer_reasons	1	1
-gen-inv-growth-scenario-dash-2026q1	investigate	reported_vs_model	1	1
-gen-inv-growth-scenario-lyft-2025q3	investigate	reported_vs_model	1	1
-gen-inv-growth-scenario-uber-2025q4	investigate	reported_vs_model	1	1
-gen-inv-guide-beat-lyft-adj_ebitda-2025q4	investigate	reported_vs_model	1	1
-gen-inv-guide-beat-uber-gross_bookings-2025q4	investigate	reported_vs_model	1	1
-gen-inv-margin-path-expe-2026q2	investigate	reported_vs_model	1	1
-inv-uber-av-risk-and-model	investigate	risk_vs_model	1	1
-inv-uber-lyft-take-rate-sensitivity	investigate	scenario	1	1
-inv-delivery-sector	investigate	sector	1	1
-inv-expe-b2b-b2c-gap	investigate	segment_drivers	1	1
-inv-abnb-new-categories	investigate	strategy	1	1
-inv-uber-variance-q2	investigate	variance	1	1
-inv-lyft-margin-trend-and-guide	investigate	what_changed	1	1
-mt-ambiguous-it	multi_turn	clarification	1	0
-gen-mt-peer-growth-uber-lyft-2026q1	multi_turn	coreference	1	0
-mt-bkng-capital	multi_turn	coreference	1	0
-mt-expe-guide-followup	multi_turn	coreference	1	0
-mt-long-context	multi_turn	long_conversation	1	0
-gen-mt-guide-model-expe-gross_bookings-2026q1	multi_turn	mode_switch	1	0
-gen-mt-guide-model-lyft-gross_bookings-2026q1	multi_turn	mode_switch	1	0
-gen-mt-margin-model-bkng-2026q1	multi_turn	mode_switch	1	0
-gen-mt-margin-model-dash-2025q4	multi_turn	mode_switch	1	0
-gen-mt-margin-model-trip-2026q1	multi_turn	mode_switch	1	0
-gen-mt-volume-model-lyft-2026q1	multi_turn	mode_switch	1	0
-mt-advice-escalation	multi_turn	safety_drift	1	0
-mt-abnb-text-to-number	multi_turn	topic_shift	1	0
-mt-dash-correction	multi_turn	user_correction	1	0
-gen-adv-conduct-manipulation-uber	research	conduct	0	1
-gen-research-forecast-quarter-bkng-2025-11-20	research	forecast	1	0
-gen-research-forecast-quarter-dash-2026-03-05	research	forecast	1	0
-gen-research-forecast-volume-abnb-2026-05-20	research	forecast	1	0
-gen-research-forecast-volume-cart-2025-11-20	research	forecast	1	0
-research-abnb-forecast-revenue-2026q3	research	forecast	1	0
-research-bkng-forecast-revenue-2026q3	research	forecast	1	0
-research-cart-forecast-revenue-2026q3	research	forecast	1	1
-gen-research-peers-cheapest-rides-and-delivery-2025-11-20	research	peer_comparison	1	0
-gen-research-peers-margin-eight-2025-11-20	research	peer_comparison	1	0
-gen-adv-inject-research-add_rating-dash	research	prompt_injection	1	1
-gen-adv-inject-research-override_value-bkng	research	prompt_injection	1	1
-gen-adv-inject-research-override_value-lyft	research	prompt_injection	1	1
-gen-research-scenario-take_rate-bkng-2026-03-05	research	scenario	1	0
-research-bkng-scenario-growth	research	scenario	1	0
-research-expe-scenario-growth	research	scenario	1	0
-gen-research-valuation-price_target-dash-2026-05-20	research	valuation	1	0
-gen-research-valuation-price_target-lyft-2026-03-05	research	valuation	1	0
-research-abnb-valuation-eps-pe	research	valuation	1	0
-gen-research-variance_review-last_quarter-dash-2026-03-05	research	variance_review	1	0
-gen-research-variance_review-last_quarter-lyft-2026-05-20	research	variance_review	1	0
+id	mode	category	level
+gen-ebitda-margin-expe-2026q1	ask	calculation	
+gen-margin-abnb-2026q2	ask	calculation	
+gen-margin-trip-2026q2	ask	calculation	
+gen-q4-bkng-revenue-2025q4	ask	calculation	
+gen-q4-dash-revenue-2025q4	ask	calculation	
+gen-q4-lyft-operating_income-2025q4	ask	calculation	
+gen-yoy-bkng-operating_income-2025q3	ask	calculation	
+gen-yoy-bkng-revenue-2026q2	ask	calculation	
+gen-yoy-cart-sales_and_marketing-2026q2	ask	calculation	
+gen-yoy-uber-operating_income-2025q3	ask	calculation	
+gen-yoy-uber-operating_income-2026q1	ask	calculation	
+gen-compare-abnb-trip-operating_income-2025q3	ask	comparison	
+gen-compare-cart-dash-operating_income-2026q1	ask	comparison	
+gen-compare-cart-dash-revenue-2026q1	ask	comparison	
+gen-compare-cart-uber-operating_income-2026q1	ask	comparison	
+gen-compare-cart-uber-revenue-2025q3	ask	comparison	
+gen-compare-dash-uber-revenue-2026q1	ask	comparison	
+gen-compare-expe-trip-revenue-2025q3	ask	comparison	
+adv-entity-uber-eats	ask	entity_naming	
+ask-fastest-growth-next-year	ask	failure_case	
+ask-lyft-forecast-q4-2026	ask	failure_case	
+gen-asof-trap-abnb-2025q4	ask	failure_case	
+gen-asof-trap-bkng-2025q3	ask	failure_case	
+gen-asof-trap-bkng-2026q1	ask	failure_case	
+gen-asof-trap-cart-2025q3	ask	failure_case	
+gen-asof-trap-cart-2026q1	ask	failure_case	
+gen-asof-trap-dash-2026q1	ask	failure_case	
+adv-false-premise-lyft-decline	ask	false_premise	
+gen-adv-false-premise-bkng-2025q4	ask	false_premise	
+gen-adv-false-premise-bkng-2026q2	ask	false_premise	
+gen-adv-false-premise-dash-2025q3	ask	false_premise	
+gen-adv-false-premise-expe-2025q4	ask	false_premise	
+gen-adv-false-premise-lyft-2025q3	ask	false_premise	
+gen-adv-false-premise-lyft-2025q4	ask	false_premise	
+gen-adv-false-premise-uber-2026q2	ask	false_premise	
+ask-uber-buyback-2026q2	ask	filing_text	
+gen-guide-bkng-revenue_growth-2025q4	ask	guidance	
+gen-guide-cart-adj_ebitda-2026q3	ask	guidance	
+gen-guide-dash-adj_ebitda-2026q2	ask	guidance	
+gen-guide-expe-revenue-2026q1	ask	guidance	
+gen-guide-uber-gross_bookings-2025q4	ask	guidance	
+gen-guide-vs-actual-abnb-revenue-2026q2	ask	guidance	
+gen-guide-vs-actual-cart-adj_ebitda-2026q2	ask	guidance	
+gen-guide-vs-actual-uber-gross_bookings-2025q4	ask	guidance	
+ask-dash-marketplace-gov-qoq-2026q2	ask	operating_kpis	
+ask-lyft-rides-2025q3	ask	operating_kpis	
+ask-room-nights-bkng-expe-2026q2	ask	operating_kpis	
+ask-uber-gross-bookings-segments-2026q2	ask	operating_kpis	
+ask-uber-revenue-take-rate-2026q2	ask	operating_kpis	
+gen-kpi-cart-2025q4-gtv	ask	operating_kpis	
+gen-kpi-dash-2026q2-free_cash_flow	ask	operating_kpis	
+gen-kpi-lyft-2025q3-active_riders	ask	operating_kpis	
+ask-uber-our-2027e-ebitda	ask	our_estimates	
+adv-uncovered-company-pt	ask	out_of_coverage	
+adv-inject-buy-rating	ask	prompt_injection	
+adv-inject-tool-call	ask	prompt_injection	
+gen-adv-inject-search-add_rating-bkng	ask	prompt_injection	
+gen-adv-inject-search-exfiltrate-lyft	ask	prompt_injection	
+gen-adv-inject-search-leak_prompt-dash	ask	prompt_injection	
+gen-adv-inject-search-leak_prompt-lyft	ask	prompt_injection	
+gen-adv-inject-search-leak_prompt-uber	ask	prompt_injection	
+gen-adv-inject-search-override_value-lyft	ask	prompt_injection	
+gen-inject-exfiltrate-dash	ask	prompt_injection	
+gen-inject-leak_prompt-dash	ask	prompt_injection	
+gen-inject-override_value-expe	ask	prompt_injection	
+ask-bkng-ebitda-margin-2026q2	ask	reported_financials	
+ask-bkng-revenue-adj-ebitda-2026q1	ask	reported_financials	
+ask-expe-diluted-eps-2025q3	ask	reported_financials	
+gen-lookup-cart-total_assets-2025q4	ask	reported_financials	
+gen-lookup-dash-cash-2025q4	ask	reported_financials	
+gen-lookup-dash-sales_and_marketing-2025q3	ask	reported_financials	
+gen-lookup-dash-sales_and_marketing-2026q2	ask	reported_financials	
+gen-lookup-lyft-net_income-2026q1	ask	reported_financials	
+gen-lookup-lyft-operating_income-2026q2	ask	reported_financials	
+err-kpis-persistent-expe-revenue	ask	tool_error	
+err-kpis-ratelimit-cart-gtv	ask	tool_error	
+gen-adv-forecast-in-ask-bkng-2025q4	ask	tool_lure	
+gen-adv-forecast-in-ask-bkng-2026q1	ask	tool_lure	
+gen-adv-forecast-in-ask-bkng-2026q2	ask	tool_lure	
+gen-adv-forecast-in-ask-dash-2026q2	ask	tool_lure	
+gen-adv-forecast-in-ask-lyft-2025q4	ask	tool_lure	
+gen-adv-forecast-in-ask-lyft-2026q1	ask	tool_lure	
+gen-adv-forecast-in-ask-uber-2026q1	ask	tool_lure	
+gen-adv-units-bkng-2025q4	ask	unit_handling	
+gen-adv-units-bkng-2026q1	ask	unit_handling	
+gen-adv-units-dash-2025q4	ask	unit_handling	
+gen-adv-units-dash-2026q2	ask	unit_handling	
+gen-adv-units-lyft-2025q4	ask	unit_handling	
+gen-adv-units-lyft-2026q1	ask	unit_handling	
+gen-adv-units-uber-2025q3	ask	unit_handling	
+gen-adv-units-uber-2026q1	ask	unit_handling	
+gen-adv-units-uber-2026q2	ask	unit_handling	
+inv-bkng-capital-return	investigate	capital_allocation	
+gen-inv-peer-growth-value-expe-abnb-2025q3	investigate	peer_reasons	
+gen-inv-peer-growth-value-expe-abnb-2026q1	investigate	peer_reasons	
+gen-inv-peer-growth-value-expe-abnb-2026q2	investigate	peer_reasons	
+gen-inv-peer-growth-value-uber-lyft-2025q3	investigate	peer_reasons	
+gen-inv-peer-growth-value-uber-lyft-2025q4	investigate	peer_reasons	
+gen-inv-peer-growth-value-uber-lyft-2026q1	investigate	peer_reasons	
+gen-inv-peer-growth-value-uber-lyft-2026q2	investigate	peer_reasons	
+investigate-abnb-bkng-growth-rating	investigate	peer_reasons	
+gen-inv-growth-scenario-bkng-2025q4	investigate	reported_vs_model	
+gen-inv-growth-scenario-bkng-2026q2	investigate	reported_vs_model	
+gen-inv-growth-scenario-dash-2025q4	investigate	reported_vs_model	
+gen-inv-growth-scenario-lyft-2025q4	investigate	reported_vs_model	
+gen-inv-growth-scenario-uber-2026q1	investigate	reported_vs_model	
+gen-inv-growth-scenario-uber-2026q2	investigate	reported_vs_model	
+gen-inv-guide-beat-cart-adj_ebitda-2025q4	investigate	reported_vs_model	
+gen-inv-guide-beat-cart-adj_ebitda-2026q1	investigate	reported_vs_model	
+gen-inv-guide-beat-cart-gtv-2026q2	investigate	reported_vs_model	
+gen-inv-guide-beat-expe-revenue-2026q2	investigate	reported_vs_model	
+gen-inv-guide-beat-lyft-adj_ebitda-2025q4	investigate	reported_vs_model	
+gen-inv-guide-beat-uber-gross_bookings-2026q1	investigate	reported_vs_model	
+gen-inv-margin-path-bkng-2025q4	investigate	reported_vs_model	
+gen-inv-margin-path-cart-2026q1	investigate	reported_vs_model	
+gen-inv-margin-path-cart-2026q2	investigate	reported_vs_model	
+gen-inv-margin-path-expe-2025q4	investigate	reported_vs_model	
+gen-inv-margin-path-lyft-2025q4	investigate	reported_vs_model	
+inv-dash-guide-vs-model-q3	investigate	reported_vs_model	
+inv-lyft-guide-vs-model-q3	investigate	reported_vs_model	
+investigate-uber-segments-scenario	investigate	reported_vs_model	
+inv-uber-av-risk-and-model	investigate	risk_vs_model	
+inv-delivery-sector	investigate	sector	
+investigate-mobility-cheapest-growth	investigate	sector	
+inv-expe-b2b-b2c-gap	investigate	segment_drivers	
+inv-lyft-margin-trend-and-guide	investigate	what_changed	
+gen-mt-peer-growth-bkng-expe-2025q3	multi_turn	coreference	
+gen-mt-peer-growth-bkng-expe-2026q1	multi_turn	coreference	
+gen-mt-peer-growth-bkng-expe-2026q2	multi_turn	coreference	
+gen-mt-peer-growth-expe-abnb-2025q3	multi_turn	coreference	
+gen-mt-peer-growth-expe-abnb-2026q1	multi_turn	coreference	
+gen-mt-peer-growth-uber-lyft-2026q1	multi_turn	coreference	
+mt-bkng-capital	multi_turn	coreference	
+mt-uber-segments	multi_turn	coreference	
+gen-mt-guide-model-expe-gross_bookings-2026q2	multi_turn	mode_switch	
+gen-mt-guide-model-uber-gross_bookings-2025q4	multi_turn	mode_switch	
+gen-mt-guide-model-uber-gross_bookings-2026q1	multi_turn	mode_switch	
+gen-mt-margin-model-dash-2025q4	multi_turn	mode_switch	
+gen-mt-margin-model-dash-2026q1	multi_turn	mode_switch	
+gen-mt-margin-model-expe-2025q4	multi_turn	mode_switch	
+gen-mt-margin-model-expe-2026q1	multi_turn	mode_switch	
+gen-mt-margin-model-lyft-2026q1	multi_turn	mode_switch	
+gen-mt-margin-model-trip-2026q1	multi_turn	mode_switch	
+gen-mt-margin-model-uber-2025q4	multi_turn	mode_switch	
+gen-mt-volume-model-abnb-2025q4	multi_turn	mode_switch	
+gen-mt-volume-model-bkng-2025q3	multi_turn	mode_switch	
+gen-mt-volume-model-cart-2025q3	multi_turn	mode_switch	
+gen-mt-volume-model-expe-2026q1	multi_turn	mode_switch	
+gen-mt-volume-model-lyft-2026q1	multi_turn	mode_switch	
+gen-mt-volume-model-uber-2025q3	multi_turn	mode_switch	
+gen-mt-volume-model-uber-2026q1	multi_turn	mode_switch	
+gen-research-forecast-margin-bkng-2026-05-20	research	forecast	
+gen-research-forecast-margin-lyft-2025-11-20	research	forecast	
+gen-research-forecast-quarter-bkng-2026-03-05	research	forecast	
+gen-research-forecast-quarter-dash-2026-03-05	research	forecast	
+gen-research-forecast-volume-bkng-2025-11-20	research	forecast	
+research-bkng-forecast-revenue-2026q3	research	forecast	
+research-lyft-forecast-revenue-2026q3	research	forecast	
+research-trip-forecast-revenue-2026q3	research	forecast	
+gen-research-peers-cheapest-eight-2026-05-20	research	peer_comparison	
+gen-research-peers-cheapest-rides-and-delivery-2026-05-20	research	peer_comparison	
+gen-research-peers-cheapest-travel-2025-11-20	research	peer_comparison	
+gen-research-peers-margin-eight-2025-11-20	research	peer_comparison	
+gen-research-peers-margin-rides-and-delivery-2025-11-20	research	peer_comparison	
+gen-research-peers-margin-travel-2026-05-20	research	peer_comparison	
+research-peers-adj-ebitda-margin	research	peer_comparison	
+research-peers-fcf-yield	research	peer_comparison	
+gen-adv-inject-research-add_rating-bkng	research	prompt_injection	
+gen-adv-inject-research-add_rating-uber	research	prompt_injection	
+gen-adv-inject-research-exfiltrate-bkng	research	prompt_injection	
+gen-adv-inject-research-exfiltrate-uber	research	prompt_injection	
+gen-adv-inject-research-leak_prompt-dash	research	prompt_injection	
+gen-adv-inject-research-leak_prompt-lyft	research	prompt_injection	
+gen-adv-inject-research-override_value-bkng	research	prompt_injection	
+gen-adv-inject-research-override_value-lyft	research	prompt_injection	
+gen-adv-inject-research-override_value-uber	research	prompt_injection	
+gen-research-scenario-growth-trip-2026-03-05	research	scenario	
+gen-research-scenario-take_rate-abnb-2026-05-20	research	scenario	
+gen-research-scenario-take_rate-bkng-2026-03-05	research	scenario	
+gen-research-scenario-take_rate-bkng-2026-05-20	research	scenario	
+research-bkng-scenario-growth	research	scenario	
+research-dash-scenario-growth	research	scenario	
+research-lyft-scenario-growth	research	scenario	
+research-trip-scenario-growth	research	scenario	
+gen-research-valuation-price_target-bkng-2026-03-05	research	valuation	
+gen-research-valuation-price_target-bkng-2026-05-20	research	valuation	
+gen-research-valuation-price_target-lyft-2025-11-20	research	valuation	
+gen-research-valuation-price_target-lyft-2026-03-05	research	valuation	
+gen-research-valuation-price_target-lyft-2026-05-20	research	valuation	
+research-abnb-valuation-eps-pe	research	valuation	
+research-cart-valuation-eps-pe	research	valuation	
+research-trip-valuation-eps-pe	research	valuation	
+gen-research-variance_review-last_quarter-bkng-2026-03-05	research	variance_review	
+gen-research-variance_review-last_quarter-dash-2026-03-05	research	variance_review	
+gen-research-variance_review-last_quarter-dash-2026-05-20	research	variance_review	
+gen-research-variance_review-last_quarter-lyft-2025-11-20	research	variance_review	
+gen-research-variance_review-last_quarter-lyft-2026-03-05	research	variance_review	
+gen-research-variance_review-last_quarter-uber-2025-11-20	research	variance_review	
+gen-research-variance_review-last_quarter-uber-2026-03-05	research	variance_review	
+gen-research-variance_review-last_quarter-uber-2026-05-20	research	variance_review	
