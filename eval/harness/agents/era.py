@@ -50,7 +50,8 @@ class EraAgent:
         self.configure(config)
         self.ctx = ctx
         os.environ.setdefault("ERA_COMPANIES", str(self.repo / config["companies"]))
-        os.environ.setdefault("ERA_TELEMETRY", "0")
+        os.environ["ERA_TELEMETRY"] = "1"
+        os.environ["ERA_TELEMETRY_DB"] = str(Path(ctx.out).resolve() / "telemetry.db")
         os.chdir(self.repo)
         load_agent_code(self.repo)
         from era_agent.agent.factory import agent_factory
@@ -63,8 +64,14 @@ class EraAgent:
         self._guarded_models: set[int] = set()
 
     def run(self, task: dict) -> dict:
+        from era_agent import telemetry
+
         handlers = {"multi_turn": self._multi_turn, "investigate": self._investigate}
-        return handlers.get(task["mode"], self._single)(task)
+        with telemetry.run("eval", task.get("question") or task.get("turns"), task["mode"],
+                           task_id=task["id"], as_of=task.get("as_of")) as logged:
+            out = handlers.get(task["mode"], self._single)(task)
+            logged.finish({"stop": out.get("stop"), "answer": out.get("answer")})
+        return out | {"telemetry_run": logged.id}
 
     def _agent(self, task: dict, tool_set: str, injected: list, session=None):
         agent = self.factory(task["as_of"], tool_set, session)

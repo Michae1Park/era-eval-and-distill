@@ -38,8 +38,13 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     os.environ.setdefault("ERA_COMPANIES", str(ROOT / "eval/forecast/corpus/companies-q3.yaml"))
+    out = RESULTS / args.label
+    out.mkdir(parents=True, exist_ok=True)
+    os.environ["ERA_TELEMETRY"] = "1"
+    os.environ["ERA_TELEMETRY_DB"] = str(out / "telemetry.db")
     os.chdir(AGENT)
     sys.path.insert(0, str(AGENT / "src"))
+    from era_agent import telemetry
     from era_agent.agent.factory import agent_factory
     from era_agent.agent.review import drivers
     from era_agent.asof import AsOf
@@ -64,8 +69,12 @@ def main() -> None:
         ticker, target, as_of = item
         for attempt in range(RETRIES + 1):
             agent = factory(as_of, "research")
+            question = QUESTION.format(name=NAMES[ticker], target=target)
             try:
-                run = agent.run(QUESTION.format(name=NAMES[ticker], target=target))
+                with telemetry.run("backtest", question, "research", ticker=ticker, target=target,
+                                   as_of=as_of, attempt=attempt) as logged:
+                    run = agent.run(question)
+                    logged.finish({"stop": run.stop, "answer": run.answer})
                 break
             except Exception as e:  # noqa: BLE001
                 if attempt == RETRIES:
@@ -91,7 +100,7 @@ def main() -> None:
                          "actual": float(d["actual"]), "defaults": float(d["forecast"]),
                          "agent": model.value(metric, target), "consensus": float(s["consensus"]) if s else None,
                          "consensus_same_basis": (s or {}).get("same_basis") == "True"})
-        trace = {"ticker": ticker, "target": target, "as_of": as_of, "stop": run.stop, "answer": run.answer,
+        trace = {"telemetry_run": logged.id, "ticker": ticker, "target": target, "as_of": as_of, "stop": run.stop, "answer": run.answer,
                  "changes": changes, "rejected": rejected, "scenario_error": (scenario or {}).get("error"),
                  "steps": [asdict(s) | {"result": json.dumps(s.result, default=str)[:4000] if s.result else None}
                            for s in run.steps]}
@@ -100,8 +109,6 @@ def main() -> None:
 
     with ThreadPoolExecutor(args.workers) as pool:
         results = list(pool.map(one, work))
-    out = RESULTS / args.label
-    out.mkdir(parents=True, exist_ok=True)
     rows = [r for rs, _ in results for r in rs]
     with (out / "forecasts.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
