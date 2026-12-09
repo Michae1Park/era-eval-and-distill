@@ -10,14 +10,70 @@
 
 **GPUs:** 0,1 serve the teacher (port 8001); 2 alternates between student (8003), training and judge (8002). Once teacher rollouts and DPO pair checks are done, all three GPUs can serve students.
 
+## Current priority: agent overhaul (from 2026-12-09)
+
+Distillation (steps 1–12 below) is **paused** until the overhaul passes its gates: distilling an agent that only routes and reports would teach the student the wrong thing. The results baseline is frozen at tag `baseline-v1` (this repo) and `eval-baseline-v1` (agent repo, `a211d08`). Work happens on branch **`overhaul`** in both repos. Design and reasoning: [`action_items.md`](action_items.md#agent-overhaul).
+
+**Problem:** the agent doesn't reason; it routes. Tools return finished conclusions (`model_view`, `variance_review`, `compare_peers`), the model is read-only to the LLM, the answer schema only holds numeric claims (judgments get flagged as unverified), and there is no thinking budget. Research tasks are one-call lookups (median 1 tool call, pass@1 0.992), and the LLM forecast proposer helps only as often as it hurts (12/24 changed EPS forecasts in the 2025 holdout).
+
+**Goal:** the LLM questions the model, reconciles sources (guidance, events, macro, consensus), forms a view, and acts on it (draft assumption changes and scenarios). Code still computes every number; every judgment cites evidence; the deterministic baseline is always shown alongside so the LLM's value-add is measured.
+
+### O0. Data basis (agent repo)
+
+- [ ] Split adjustment: per-share history (EPS, shares) restated for splits effective by the as-of (BKNG 25-for-1 on 2026-04-02)
+- [ ] Discontinued operations: history restated to continuing operations when a filing reclassifies a business (TRIP TheFork from Q2 2026)
+- [ ] Backtest rerun on the fixed basis: `defaults-2025`, `defaults-2026q1q3`
+- [ ] **Gate:** BKNG 2026Q1 EPS and TRIP 2026Q2–Q3 revenue forecasts are on the actuals' basis; no other forecast changes by more than rounding
+
+### O1. Judgment eval (this repo); build before changing the agent
+
+- [ ] ~40 judgment tasks, Research and Investigate, all 8 companies, as-ofs where actuals exist: assumption at risk; model vs. guidance vs. consensus; where we differ from the street and who's right; what would make the estimate wrong; what changed and what it does to the model. Each with required points (evidence, the right driver, a scenario run) and as-of-safe gold
+- [ ] Outcome scoring (backtest): proposed changes vs. defaults on actuals; flagged risks vs. the next quarter's surprises; direction calls vs. consensus
+- [ ] Process metrics from traces: share of answers that challenge an assumption, distinct evidence sources, scenario and `set_assumption` use
+- [ ] Judge calibration on these tasks (plan step 2 method): user labels a sample; κ per rubric dimension
+- [ ] Baseline: the current agent (`eval-baseline-v1`) on the judgment tasks, k=4
+- [ ] Regression set: `core` + quick sets + retrieval + forecast backtest at `baseline-v1` numbers
+- [ ] **Gate:** judgment tasks frozen with a baseline score; judge κ ≥ 0.6 on the dimensions used
+
+### O2. Tools (agent repo)
+
+- [ ] `model_assumptions`: every driver with value, source (default, guidance anchor, proposal), formula and 8-quarter history
+- [ ] `explain_line`: decompose a forecast line into its drivers
+- [ ] `consensus`: street EPS and revenue estimates as of a date (leak-safe)
+- [ ] `events`: the events review callable on demand
+- [ ] `set_assumption` (bounded, evidence required, writes a draft version) and `compare_versions` (draft vs. base: changed lines, EPS and price-target effect)
+- [ ] `note`: hypotheses and findings with evidence, carried through the run
+- [ ] `variance_review`, `compare_peers`: return decompositions and data, not narratives
+- [ ] **Gate:** unit tests; no regression on the regression set; no-model control doesn't gain on any task the change touches
+
+### O3. Research loop (agent repo)
+
+- [ ] Research and Investigate prompts: orient → interrogate assumptions against evidence → conclude → act (draft and scenario) → challenge the view → answer. Ask mode stays strict
+- [ ] Thinking mode on, with a larger budget, for Research and Investigate (revisits the 2026-12-07 no-thinking decision)
+- [ ] Investigate replans after each sub-result (revisits the 2026-12-07 re-plan removal; measure on the judgment tasks)
+- [ ] Answer schema: `view`, `assumptions_at_risk`, `disagreements`, `proposed_changes`, `would_change_my_mind`, `confidence`; numeric claims still verified exactly, typed judgments accepted with evidence
+- [ ] **Gate:** judgment score beats the O1 baseline with a paired CI excluding zero; no regression
+
+### O4. Interactive forecasting (agent repo)
+
+- [ ] The research agent drives assumption changes through `set_assumption` (replaces the one-shot S4 proposer)
+- [ ] Backtest: 2025 holdout and 2026 Q1–Q3 vs. defaults and consensus; per-forecast paired test, not only MdAPE
+- [ ] **Gate:** beats defaults on the 2025 holdout (sign test p < 0.05); then Q4 2026 forward forecasts rerun and frozen before Feb 2027 actuals
+
+### O5. Re-baseline and resume distillation
+
+- [ ] Full-dev teacher rerun, retrieval eval, README Agent Eval tables updated; tag `baseline-v2`
+- [ ] Resume plan step 1 onward with the overhauled teacher
+
 ## Done
 
 - [x] Benchmark frozen (`eval-v1.9`), Claude-verified dev and test, rule scoring, no-model control
 - [x] Teacher agent tuned: quick 0.970, quick2 0.969
 - [x] SFT feasibility (quick2 0.719 → 0.875) and DPO feasibility (0.812 → 0.875)
 - [x] Core sets built (`coreset.py`)
+- [x] Full-dev teacher baseline (480 tasks × 4): pass@1 0.936; judged retrieval (context sufficiency@8 0.898); forecast backtests 2025 and 2026 Q1–Q3 with EPS and revenue consensus; Q4 2026 forward forecasts (actuals TBD); all in [`results.md`](results.md) §5–8 and the README; tag `baseline-v1`
 
-## Steps
+## Distillation steps (paused during the overhaul)
 
 ### 1. Prerequisites
 

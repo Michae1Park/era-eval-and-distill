@@ -4,7 +4,96 @@
 
 Working log for picking up where we left off. Read this first when resuming. The high-level TODO list is [`plan.md`](plan.md); tick it when a step finishes. Methods are in [`evaluation.md`](evaluation.md) and [`distillation.md`](distillation.md), numbers in [`results.md`](results.md).
 
-## Current state (2026-12-07)
+## Current state (2026-12-09): agent overhaul
+
+**Priority:** the agent overhaul ([`plan.md`](plan.md#current-priority-agent-overhaul-from-2026-12-09), steps O0–O5). Distillation is paused until it's done.
+
+| Item | State |
+|---|---|
+| Branches | `overhaul` in both repos. This repo branched from `distill` at `0ee243b`; the agent repo from `dev` at `a211d08`. Commit on `overhaul`; never merge without the user's go |
+| Frozen baseline | Tags `baseline-v1` (this repo, `0ee243b`) and `eval-baseline-v1` (agent, `a211d08`). Local only; pushing is pending the user's go. Run outputs in `results/` are gitignored and exist only on this machine (a tarball was offered, not made) |
+| Baseline numbers | [`results.md`](results.md) §5–8 and the README "Agent Eval" section: full-dev teacher pass@1 0.936 (pass^4 0.865); judged retrieval context sufficiency@8 0.898, Recall@8 0.960; forecast backtests 2025 and 2026 Q1–Q3 with EPS and revenue consensus; Q4 2026 forward forecasts (baseline only; actuals Feb 2027) |
+| Servers | Teacher `cyankiwi/Qwen3.6-27B-AWQ-INT4` on port 8001, GPUs 0,1 (running). 4B server stopped; GPU 2 is free. Restart the 4B with `eval/serve.sh qwen3.5-4b 8003` |
+| Q3 corpus for backtests | Agent `data/v4-q3` (gitignored), with the DB copy at `data/v4-q3/bt/parent_child.db`. Config overrides are in `eval/forecast/corpus/companies-q3.yaml` and `config-q3.yaml`. Run with `ERA_COMPANIES=<this repo>/eval/forecast/corpus/companies-q3.yaml CUDA_VISIBLE_DEVICES=2 uv run python eval/forecast/backtest.py ... --db <agent>/data/v4-q3/bt/parent_child.db`, then `eval/forecast/score.py --label <label>` |
+| Retrieval eval | `eval/retrieval/run.py` (strict, stage ablation; run with `CUDA_VISIBLE_DEVICES=2`) and `eval/retrieval/judge.py` (teacher-judged relevance and sufficiency on the exact top 8). Outputs are in `results/retrieval/erabench-ask/` |
+| Reporting | `python eval/core_report.py <subset.tsv> <scored run dirs...> [--by mode\|category]`. All of dev is `eval/subsets/dev-all.tsv`. The full-dev teacher run dirs are `full-dev-teacher-2314fd7`, `dev-teacher-fill-2314fd7`, `dev-teacher-fill2-2314fd7`, `core-teacher-topup-2314fd7` and `dev-teacher-topup3-3528edc`, each with `/dev` |
+
+## Agent overhaul
+
+### Why: the agent routes, it doesn't reason
+
+The user's test: if a spreadsheet, or a web app with a "calculate guidance" button, could do what the agent does, the agent isn't doing its job. Evidence from the baseline:
+
+| Finding | Evidence |
+|---|---|
+| Research is lookups | Templated questions answered by one tool: median 1 call; 307 of 528 runs made exactly one call; 0 required points; pass@1 0.992. Only valuation needs 11–19 calls |
+| The LLM forecast layer is a coin flip | The improved proposer (agent `a211d08`: 3 votes, events input, below-the-line drivers) cut median EPS error 24.3% → 18.4% (2026) and 58.8% → 45.1% (2025), but was closer than the defaults on only 9/17 and 12/24 changed forecasts (p = 1.0). Consensus is still better on the 2025 holdout (EPS 22.2% vs. 34.4%; revenue 1.9% vs. 2.6%, p = 0.001) |
+| Its reasoning errors | ABNB: revenue guidance read as nights growth (code already applied that guidance); TRIP: management tone taken as evidence; UBER: a value that contradicted its own rationale ([`results.md`](results.md) §8.3) |
+| Investigate is unreliable | pass@4 0.930 but pass^4 0.408; tool-use area 0.694 |
+
+**What causes it in the agent:**
+
+| # | Cause | Where |
+|---|---|---|
+| 1 | Tools return finished conclusions, so the LLM just routes and repeats them | `agent/tools.py`: `model_view`, `variance_review`, `compare_peers` |
+| 2 | The model is read-only: no assumption changes, drafts or diffs; changes live in a one-shot pipeline step (S4) | `research/pipeline.py`, `research/propose.py` |
+| 3 | The answer schema only holds numeric claims; the review loop flags judgments as unverified | `agent/loop.py` (`REVIEW`), answer schema, prompts |
+| 4 | No reasoning budget: `thinking=False` in the proposer; Investigate plans once | `research/propose.py`, `agent/plan.py` |
+| 5 | Missing or wrong inputs: no consensus tool; events only as a pipeline step; history not adjusted for splits (BKNG 25-for-1 on 2026-04-02) or discontinued operations (TRIP TheFork, Q2 2026) | data layer, `research/model/history.py` |
+
+### Design
+
+**Principle:** code computes every number. The LLM decides what to believe and what to change, backed by cited evidence. The deterministic baseline is always computed alongside so the LLM's value-add is measured. This moves work out of tools and into the LLM; it never moves LLM work into tools.
+
+**Tools:** primitives and actions instead of conclusions.
+
+| Tool | What it does | Enables |
+|---|---|---|
+| `model_assumptions` | Every driver: value, source (default, anchor or proposal), formula, history | Questioning assumptions |
+| `explain_line` | Decomposes a forecast line into drivers | Finding what drives a number |
+| `consensus` | Street EPS and revenue estimates as of a date (leak-safe) | Reconciling with the street |
+| `events` | The events review on demand | Reconciling with what changed |
+| `set_assumption` | A bounded value, evidence required, written to a draft version | Acting on a view |
+| `compare_versions` | Draft vs. base: changed lines, EPS and price-target effect | Showing impact |
+| `note` | Hypotheses and findings with evidence, kept through the run | Working memory |
+| `variance_review`, `compare_peers` | Return decompositions and data, not narratives | The LLM explains |
+
+**Harness:**
+- A research workflow in the prompt: orient → interrogate → conclude → act → challenge → answer.
+- Thinking and a larger budget for Research and Investigate; Ask stays strict and cheap.
+- Investigate replans after each sub-result.
+- Review keeps exact checks on numbers but accepts typed judgments that cite evidence.
+
+**Answer schema additions:** `view`, `assumptions_at_risk` (driver, why, evidence, scenario impact), `disagreements` (model vs. guidance vs. consensus, which one to believe and why), `proposed_changes` (from → to, evidence, draft version), `would_change_my_mind`, `confidence`.
+
+**Eval (this repo, built first):**
+- Judgment tasks with rubrics, judged by a calibrated LLM judge.
+- Outcome backtests: do the changes beat the defaults, do flagged risks materialize, are direction calls right vs. consensus.
+- Process metrics from traces.
+- Regression against `baseline-v1`.
+
+**Trade-offs:**
+- More tokens and latency in Research and Investigate.
+- A harder distillation target for the 4B.
+- Rubric scores depend on judge calibration.
+
+## Next up (overhaul)
+
+- [ ] **O0 data basis (agent `overhaul`):** find where per-share history and revenue history are built (`research/model/history.py`, `research/datapack.py`, the facts layer). Add split adjustment from the split events in the filings (or XBRL `StockholdersEquityNoteStockSplitConversionRatio`) and continuing-operations restatement when filings reclassify. Rerun `defaults-2025` and `defaults-2026q1q3`; check BKNG 2026Q1 and TRIP 2026Q2–Q3
+- [ ] **O1 judgment eval (this repo `overhaul`):** design the task schema (rubric points, gold evidence, as-of), draft ~40 tasks, outcome scorer, process metrics, judge calibration with user labels. Then run the current agent (`eval-baseline-v1`) k=4 as the baseline. The bench is frozen at `eval-v1.9`: add judgment tasks as a new versioned set with its own tag, without changing frozen tasks
+- [ ] Then O2 → O3 → O4 → O5 in order, each behind its gate ([`plan.md`](plan.md#current-priority-agent-overhaul-from-2026-12-09))
+
+## Carried over from the baseline work
+
+- [ ] **Retrieval audit (user):** mark agree or disagree on the 80 verdicts in `results/retrieval/erabench-ask/judge-audit.md`. Report the agreement rate next to the retrieval headline
+- [ ] **README walkthrough with the user:** task success is done (`c67462e`). Retrieval and forecasts sections are next for review
+- [ ] **Q4 2026 proposer forecasts:** don't rerun until the backtest's consensus comparison is settled (user, 2026-12-09); it now needs O4 anyway
+- [ ] **BKNG and TRIP basis breaks:** footnoted in the README and results §8; fixed properly in O0
+- [ ] **Push tags** `baseline-v1` and `eval-baseline-v1`: waiting on the user's go
+- [ ] **`core-test` runs** (control, 4B, teacher) for distillation: still to do once distillation resumes
+- [ ] **Retrieval real misses** (~16 of 236): guidance-vs-actual questions missing the prior quarter's guidance range; two-company questions missing one company. Fix in the agent (search planning) during O2/O3
+
+## State at 2026-12-07 (distillation track, paused)
 
 | Item | State |
 |---|---|
@@ -18,7 +107,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | Prompt sets | Agent `2314fd7`: `prompts/27b` (teacher, default) and `prompts/4b` (starts as a copy), picked by `agent.prompt_set`; byte-identical rendering checked |
 | Agent branches | Local `dev` (`2314fd7`, tracks `origin/dev`, ahead 10, not pushed) holds the whole tuned teacher; the `iterate/*` branches and worktrees were removed. Final eval results go on `dev`, then PR `dev` → `main`, tag `v1.0.0`, close the repo |
 
-## Next up
+## Next up (distillation, paused)
 
 - [x] 4B on the teacher harness, untuned (arm A): quick 0.848, quick2 0.719; no-model control 6/33 and 9/32
 - [ ] Add `agent.prompt_set: 27b` to `eval/harness/config.yaml` (after the running jobs), tag `eval-v1.10`
@@ -96,6 +185,11 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-08 | Core sets: `core-train` 200, `core-dev` 50, `core-test` 100, `judge-cal` 30; plan in [`plan.md`](plan.md) |
 | 2026-12-08 | Simplified: one `core` 300 from dev (teacher baseline, rollouts, 4B baseline), `core-test` 200 from test (4B only, plus one teacher run); rule-scored only, judge deferred. Consensus backtest is teacher-only, so no as-of cap on rollouts |
 | 2026-12-08 | Judge: latest Gemma that fits GPU 2 (16 GB), calibrated against Claude labels with user spot-checks; multi-seed means eval seeds only |
+| 2026-12-08 | Full dev is the headline baseline (unbiased); `core` (300 from dev, by teacher–4B gap) is for training and comparisons, `core-test` (200 from test) only for 4B before vs. after; quick sets are validation |
+| 2026-12-08 | Retrieval is reported on the final top 8 the agent receives, judged: context sufficiency@8 headline, answer-bearing Hit/Recall/nDCG@8; strict gold-quote scoring is the lower bound; stage metrics are engineering diagnostics only |
+| 2026-12-09 | The forecast LLM proposer stays an ablation; production forecasts are the no-LLM defaults until the LLM beats them per forecast on the holdout |
+| 2026-12-09 | Consensus compared for EPS (same-basis quarters only) and revenue (all quarters); KPI consensus has no free source |
+| 2026-12-09 | Baseline frozen as tags `baseline-v1` / `eval-baseline-v1`. **Agent overhaul** on branch `overhaul` in both repos; distillation paused. This revisits 2026-12-03 (the agent repo is no longer frozen: it changes on `overhaul`, and the baseline is the tag), 2026-12-07 no thinking mode (thinking to be tested for Research and Investigate), and 2026-12-07 re-plan removal (to be re-measured on judgment tasks, not the quick sets) |
 
 ## Done
 
