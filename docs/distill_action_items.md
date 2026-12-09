@@ -4,17 +4,16 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-Nothing running.
+**Rebuild SFT conversations from traces.** Replays the agent's message construction (system prompt, tool schemas, history) at the baseline commit from `traces.jsonl`. Validate on `sft-quick-teacher-k4` against its `telemetry.db` first, then build for `core`.
 
 ## Decisions (2026-12-09)
 
 - Allow at most 1 recovered tool error per run (injected errors not counted).
-- Weight toward gap tasks and what the 4B finds hard, balanced across modes. Easy tasks only as a small replay share (to confirm).
+- Weight toward gap tasks and what the 4B finds hard, balanced across modes. About 20% easy runs as replay, covering safety categories.
 - Drop the 5 `core` tasks whose question matches a `core-test` question (all easy).
 
 ## Next
 
-- Agree on the easy replay share and the per-task cap.
 - Rebuild SFT conversations from `traces.jsonl` (the core teacher runs have no `telemetry.db`). Validate first on `sft-quick-teacher-k4`, which has both traces and a call log: rebuild from its traces and diff against its `telemetry.db`.
 
 ## Machine state
