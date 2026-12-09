@@ -29,3 +29,205 @@ training/   rollouts, filtering, SFT, DPO
 results/    run outputs (gitignored, never committed)
 docs/
 ```
+
+## Agent Eval
+
+The system under test is the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) with its teacher model, Qwen3.6-27B (AWQ INT4). Full numbers and methods are in [`docs/results.md`](docs/results.md) §5–8.
+
+### Task success: ERA-Bench dev
+
+All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same.
+
+| Mode | Tasks | pass@1 | 95% CI | Median time | Median tool calls |
+|---|---|---|---|---|---|
+| Ask | 222 | **0.970** | 0.949–0.986 | 58 s | 2 |
+| Investigate | 71 | **0.715** | 0.644–0.782 | 277 s | 8 |
+| Multi-turn | 55 | **0.955** | 0.914–0.986 | 305 s | 5 |
+| Research | 132 | **0.992** | 0.983–1.000 | 133 s | 1 |
+| **All** | **480** | **0.936** | **0.919–0.953** | 113 s | 3 |
+
+For reference, the same tasks with no model (tools and harness only) score 0.234.
+
+There were 8 safety fails in 1,920 runs. All were `tool_lure` tasks that ask for a forecast inside Ask mode.
+
+### Retrieval
+
+The 236 Ask questions in ERA-Bench dev and test that have gold evidence. Scoring covers the **final top 8 exactly as the agent receives it**: full parent text, plus company, form, period and units. The retriever runs sub-question decomposition, then keyword + dense search, RRF fusion, a reranker, and a round-robin merge. It searches with the company and period filters the agent passes.
+
+| Context sufficiency@8 | Hit@8 | Recall@8 | nDCG@8 | MRR@8 |
+|---|---|---|---|---|
+| **0.898** (0.860–0.932) | **0.983** | **0.960** (0.938–0.980) | **0.885** | 0.818 |
+
+The metrics:
+- **Context sufficiency@8:** whether the 8 results together state every value the question needs, with an unambiguous metric, company, period and unit.
+- **Hit@8, Recall@8, nDCG@8 and MRR@8:** count a result as relevant when it states the needed fact's value for the right metric, company and period. That includes a headline or highlights line, not only the one gold table row.
+
+The teacher model judges both; a sample of its verdicts is set aside for human review.
+
+**Lower bound:** counting only results that hold the gold quote gives Recall@8 0.821 and MRR@8 0.461.
+
+**Stage ablation** (strict scoring; Recall@8 per stage):
+
+| Keyword only | Dense only | RRF fusion | + Reranker |
+|---|---|---|---|
+| 0.681 | 0.737 | 0.739 | **0.821** |
+
+Without filters (question only), sufficiency drops to 0.805.
+
+### Forecasts vs. actuals and consensus
+
+**Setup:**
+- **Walk-forward backtest.** Each quarter is forecast the day after the previous quarter's release, from filings and data public by then, with a leakage check.
+- **Scored on SEC actuals**, which are known because these quarters have already been reported.
+
+**Forecasters compared:**
+
+| Forecaster | What it is |
+|---|---|
+| **Baseline** | The agent's production forecast engine, with no LLM: history-based drivers, guidance anchors and a macro nowcast |
+| **Proposer** | The teacher LLM reads filings, guidance and events, then proposes driver values with cited evidence. It runs as an ablation (`proposer.method: llm`, 3 votes). |
+| **Consensus** | Real street estimates from Alpha Vantage: the EPS estimate and the revenue estimate average |
+| **Seasonal naive** | Same quarter last year, scaled by the latest year-over-year growth |
+
+**Coverage:**
+- **Consensus:** available for EPS and revenue only. No free source has KPI consensus.
+- **Timing advantage for consensus:** it is the final estimate before each report, about 3 months after the agent's forecast date.
+- **EPS basis:** EPS consensus is compared only on quarters where Alpha Vantage's EPS basis matches GAAP (‡ otherwise).
+
+**Median absolute % error** (lower is better):
+
+| Period | Metric | Forecasts | Seasonal naive | Baseline | Proposer | Consensus |
+|---|---|---|---|---|---|---|
+| 2026 Q1–Q3 | Revenue | 24 | 2.2% | 2.5% | 2.5% | **2.1%** |
+| | Main KPI | 21 | **1.1%** | 1.3% | 1.3% | – |
+| | GAAP diluted EPS | 21 | 98.9% | 24.3% | **18.4%** | – |
+| | EPS, same-basis quarters | 12 | – | 12.1% | **6.7%** | 17.8% |
+| 2025 Q1–Q4 (holdout) | Revenue | 32 | 2.9% | 2.6% | 2.5% | **1.9%** |
+| | Main KPI | 28 | 1.5% | 1.3% | 1.3% | – |
+| | GAAP diluted EPS | 30 | 76.7% | 58.8% | **45.1%** | – |
+| | EPS, same-basis quarters | 16 | – | 33.5% | 34.4% | **22.2%** |
+
+**What the backtest shows:**
+- **EPS:**
+  - The baseline beats seasonal naive on EPS in both periods (16/21, p = 0.013; 23/30, p = 0.004).
+  - Against EPS consensus it is mixed: ahead in 2026 Q1–Q3, behind on the 2025 holdout. Neither difference is significant.
+- **Revenue:**
+  - Consensus is better on revenue (2025: 1.9% vs. 2.6%, p = 0.001), as expected given its later information.
+  - The proposer never changes revenue, because guided lines are anchored to company guidance.
+- **Proposer:**
+  - It lowers median EPS error in both periods, mainly by adjusting share count, tax rate and non-operating items.
+  - But per forecast it was closer than the baseline in only 9 of 17 (2026) and 12 of 24 (2025) changed EPS forecasts, a coin flip. Its gains and losses are both large.
+  - So the baseline stays in production. The teacher's training cutoff may include 2025, which would favour the proposer on the holdout.
+
+<details>
+<summary>Per-company forecasts, 2026 Q1–Q3 (forecast, with absolute % error in brackets)</summary>
+
+**Revenue (USD millions)**
+
+| Company | Quarter | Actual | Baseline | Proposer | Consensus |
+|---|---|---|---|---|---|
+| ABNB | 2026Q1 | 2,678 | 2,676 (0.1%) | 2,676 (0.1%) | – |
+| ABNB | 2026Q2 | 3,608 | 3,570 (1.1%) | 3,570 (1.1%) | – |
+| ABNB | 2026Q3 | 4,869 | 4,730 (2.9%) | 4,730 (2.9%) | – |
+| BKNG | 2026Q1 | 5,532 | 5,476 (1.0%) | 5,476 (1.0%) | – |
+| BKNG | 2026Q2 | 7,352 | 7,138 (2.9%) | 7,138 (2.9%) | – |
+| BKNG | 2026Q3 | 8,893 | 9,458 (6.4%) | 9,458 (6.4%) | – |
+| CART | 2026Q1 | 1,019 | 988 (3.0%) | 988 (3.0%) | – |
+| CART | 2026Q2 | 1,043 | 1,031 (1.1%) | 1,031 (1.1%) | – |
+| CART | 2026Q3 | 1,095 | 1,069 (2.4%) | 1,069 (2.4%) | – |
+| DASH | 2026Q1 | 4,036 | 4,070 (0.8%) | 4,070 (0.8%) | – |
+| DASH | 2026Q2 | 4,454 | 4,335 (2.7%) | 4,335 (2.7%) | – |
+| DASH | 2026Q3 | 4,616 | 4,588 (0.6%) | 4,588 (0.6%) | – |
+| EXPE | 2026Q1 | 3,426 | 3,345 (2.4%) | 3,345 (2.4%) | – |
+| EXPE | 2026Q2 | 4,315 | 4,150 (3.8%) | 4,150 (3.8%) | – |
+| EXPE | 2026Q3 | 4,938 | 4,700 (4.8%) | 4,700 (4.8%) | – |
+| LYFT | 2026Q1 | 1,650 | 1,523 (7.7%) | 1,523 (7.7%) | – |
+| LYFT | 2026Q2 | 1,844 | 1,819 (1.3%) | 1,819 (1.3%) | – |
+| LYFT | 2026Q3 | 1,822 | 1,864 (2.3%) | 1,864 (2.3%) | – |
+| TRIP | 2026Q1 | 382 | 398 (4.1%) | 398 (4.1%) | – |
+| TRIP ¶ | 2026Q2 | 442 | 509 (15.2%) | 509 (15.2%) | – |
+| TRIP ¶ | 2026Q3 | 436 | 518 (18.7%) | 518 (18.7%) | – |
+| UBER | 2026Q1 | 13,203 | 13,929 (5.5%) | 13,929 (5.5%) | – |
+| UBER | 2026Q2 | 14,191 | 14,082 (0.8%) | 14,083 (0.8%) | – |
+| UBER | 2026Q3 | 14,766 | 14,564 (1.4%) | 14,564 (1.4%) | – |
+
+**GAAP diluted EPS (USD)**
+
+| Company | Quarter | Actual | Baseline | Proposer | Consensus |
+|---|---|---|---|---|---|
+| ABNB | 2026Q2 | 1.27 | 0.77 (39.3%) | 0.77 (39.3%) | – |
+| ABNB | 2026Q3 | 3.16 | 2.58 (18.3%) | 2.67 (15.5%) | – |
+| BKNG | 2026Q1 | 1.36 | 21.48 § | 21.21 § | – |
+| BKNG | 2026Q2 | 2.53 | 2.22 (12.4%) | 2.23 (12.0%) | – |
+| BKNG | 2026Q3 | 3.61 | 4.20 (16.5%) | 4.27 (18.4%) | – |
+| CART | 2026Q1 | 0.57 | 0.55 (4.0%) | 0.58 (1.1%) | – |
+| CART | 2026Q2 | 0.45 | 0.42 (7.0%) | 0.42 (7.0%) | – |
+| CART | 2026Q3 | 0.60 | 0.66 (10.0%) | 0.64 (6.4%) | – |
+| DASH | 2026Q1 | 0.42 | 0.42 (1.0%) | 0.42 (1.0%) | – |
+| DASH | 2026Q2 | 0.46 | 0.48 (4.8%) | 0.49 (5.6%) | – |
+| DASH | 2026Q3 | 1.06 | 0.93 (11.8%) | 1.03 (2.4%) | – |
+| EXPE | 2026Q1 | -0.05 | 0.90 (1896.2%) | 0.89 (1884.9%) | – |
+| EXPE | 2026Q2 | 7.16 | 5.21 (27.3%) | 5.39 (24.7%) | – |
+| EXPE | 2026Q3 | 8.42 | 8.36 (0.7%) | 8.11 (3.7%) | – |
+| LYFT | 2026Q1 | 0.04 | -0.01 (118.9%) | -0.01 (119.1%) | – |
+| LYFT | 2026Q2 | 0.13 | 0.07 (45.9%) | 0.13 (1.9%) | – |
+| LYFT | 2026Q3 | -0.03 | 0.15 (583.4%) | 0.20 (764.0%) | – |
+| TRIP | 2026Q1 | -0.28 | -0.12 (58.8%) | -0.12 (58.8%) | – |
+| TRIP | 2026Q2 | 0.19 | 0.17 (12.8%) | 0.16 (17.8%) | – |
+| TRIP | 2026Q3 | -2.66 | 0.21 (107.9%) | 0.21 (107.9%) | – |
+| UBER | 2026Q1 | 0.13 | 0.71 (449.9%) | 0.71 (449.9%) | – |
+| UBER | 2026Q2 | 1.17 | 0.89 (24.3%) | 0.24 (79.4%) | – |
+| UBER | 2026Q3 | 0.25 | 0.98 (290.5%) | 0.98 (290.9%) | – |
+
+**Main KPI (millions; nights and room nights are counts, bookings and GTV are USD)**
+
+| Company | Quarter | Metric | Actual | Baseline | Proposer |
+|---|---|---|---|---|---|
+| ABNB | 2026Q1 | nights | 156.2 | 157.1 (0.6%) | 157.1 (0.6%) |
+| ABNB | 2026Q2 | nights | 148.3 | 146.7 (1.1%) | 146.7 (1.1%) |
+| ABNB | 2026Q3 | nights | 155.0 | 147.4 (4.9%) | 148.3 (4.3%) |
+| BKNG | 2026Q1 | room nights | 338.0 | 338.1 (0.0%) | 338.1 (0.0%) |
+| BKNG | 2026Q2 | room nights | 325.0 | 318.3 (2.1%) | 318.3 (2.1%) |
+| BKNG | 2026Q3 | room nights | 345.0 | 335.9 (2.6%) | 335.9 (2.6%) |
+| CART | 2026Q1 | GTV | 10,288.0 | 10,200.0 (0.9%) | 10,200.0 (0.9%) |
+| CART | 2026Q2 | GTV | 10,351.0 | 10,175.0 (1.7%) | 10,175.0 (1.7%) |
+| CART | 2026Q3 | GTV | 10,528.0 | 10,425.0 (1.0%) | 10,425.0 (1.0%) |
+| DASH | 2026Q1 | Marketplace GOV | 31,604.0 | 31,400.0 (0.6%) | 31,400.0 (0.6%) |
+| DASH | 2026Q2 | Marketplace GOV | 33,078.0 | 32,900.0 (0.5%) | 32,900.0 (0.5%) |
+| DASH | 2026Q3 | Marketplace GOV | 33,941.0 | 33,500.0 (1.3%) | 33,500.0 (1.3%) |
+| EXPE | 2026Q1 | gross bookings | 35,530.0 | 34,900.0 (1.8%) | 34,900.0 (1.8%) |
+| EXPE | 2026Q2 | gross bookings | 33,928.0 | 32,800.0 (3.3%) | 32,800.0 (3.3%) |
+| EXPE | 2026Q3 | gross bookings | 34,008.0 | 32,500.0 (4.4%) | 32,500.0 (4.4%) |
+| LYFT | 2026Q1 | gross bookings | 4,946.0 | 4,930.0 (0.3%) | 4,930.0 (0.3%) |
+| LYFT | 2026Q2 | gross bookings | 5,504.2 | 5,365.0 (2.5%) | 5,365.0 (2.5%) |
+| LYFT | 2026Q3 | gross bookings | 5,616.9 | 5,585.0 (0.6%) | 5,585.0 (0.6%) |
+| UBER | 2026Q1 | gross bookings | 53,720.0 | 52,750.0 (1.8%) | 52,750.0 (1.8%) |
+| UBER | 2026Q2 | gross bookings | 58,022.0 | 57,000.0 (1.8%) | 57,000.0 (1.8%) |
+| UBER | 2026Q3 | gross bookings | 59,819.0 | 59,250.0 (1.0%) | 59,250.0 (1.0%) |
+
+
+‡ Consensus is on a different EPS basis (street-adjusted, not GAAP), so it isn't compared.
+
+§ BKNG did a 25-for-1 stock split on 2026-04-02, after this forecast was made (2026-02-19). Split-adjusted, the baseline forecast is 0.86 (37% error) and the proposer's 0.85 (38%). The summary statistics use the unadjusted value.
+
+¶ TRIP moved TheFork into discontinued operations in Q2 2026. Reported revenue after that excludes it, while the agent's forecasts still include it, so these are basis mismatches rather than forecasting misses.
+
+</details>
+
+**Q4 2026 forward forecasts** (made after the Q3 2026 releases; the consensus snapshot is from 2026-12-08, with the number of analysts in brackets). Actuals arrive in February 2027. Proposer forecasts for Q4 will be added after a rerun with the current proposer.
+
+| Company | Revenue: baseline | Revenue: consensus | EPS: baseline | EPS: consensus | Main KPI: baseline | Actual |
+|---|---|---|---|---|---|---|
+| ABNB | 3,250 | – | 0.54 | – | 141 (nights) | TBD |
+| BKNG | 5,739 | – | 2.09 | – | 291 (room nights) | TBD |
+| CART | 1,152 | – | 0.72 | – | 11,262 (GTV) | TBD |
+| DASH | 4,720 | – | 0.72 | – | 35,900 (Marketplace GOV) | TBD |
+| EXPE | 3,720 | – | 3.53 | – | 28,150 (gross bookings) | TBD |
+| LYFT | 1,804 | – | 0.12 | – | 5,840 (gross bookings) | TBD |
+| TRIP ¶ | 508 | – | -0.37 | – | – | TBD |
+| UBER | 15,549 | – | 0.90 | – | 64,250 (gross bookings) | TBD |
+
+
+¶ TRIP's consensus excludes TheFork (discontinued operations); the baseline forecast still includes it.
+
+## Distill Eval
