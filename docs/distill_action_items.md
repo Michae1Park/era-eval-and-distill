@@ -20,12 +20,21 @@ Then: 4B base on `core-test`, k=4.
 **DPO on `core` (since 2026-12-09 21:35 KST), unattended via `training/pipeline_dpo_core.sh`, log `results/logs/pipeline-dpo-core.log`:**
 1. SFT model sampled on `core`, k=8, with telemetry (`core-4b-sft-k8-2314fd7`, 2,400 runs, SFT server alone on 8004 at 0.85).
 2. Score; serve the teacher as `Qwen/Qwen3.6-27B-FP8` on 8001 (the AWQ build is not on this machine).
-3. `build_dpo.py` step-level pairs → `training/data/dpo-core-k8.jsonl`; `dpo.py` with the feasibility defaults (β 0.1, lr 5e-6, 2 epochs) → `training/runs/core-sft-dpo`.
+3. `build_dpo.py` step-level pairs → `training/data/dpo-core-k8.jsonl`; `dpo.py` β 0.1, lr 5e-6, **1 epoch** (≈10× the quick-set pairs) → `training/runs/core-sft-dpo`.
 4. Serve on 8005; `core-test` k=4 as `core-test-4b-sft-dpo-core-2314fd7`; paired stats vs SFT.
 
-No dev split: DPO settings are fixed in advance and `core-test` is used once. The k=8 samples can also feed an RFT round later.
+No dev split: DPO settings are fixed in advance and `core-test` is used once.
 
-Then: per-company breakdown.
+Dry run on the first ~700 sampled runs (no teacher): 875 bad steps (bad_answer 306, repeated_call 272, not_found 226, failed_answer 39, calculation_error 26). Fixed before the real run:
+- Telemetry went to the agent worktree (relative `ERA_TELEMETRY_DB` resolves there); `results/core-4b-sft-k8-2314fd7/telemetry.db` is a symlink to it. **Use an absolute `ERA_TELEMETRY_DB` path.**
+- `training/.venv` lacked the agent's packages (langgraph, sentence-transformers, …); installed, nothing else changed.
+- `build_dpo.py` loaded the main agent checkout; it now uses the run's recorded config (`run.json`).
+
+RFT, ready: `build_sft.py <run> --out <convos>` then `select_rft.py <run> <convos> --out training/data/rft-core-k8.jsonl` (same cleanup rules, drops tasks solved in all 8 runs). On the partial sample, 68 of 80 tasks were solved 8/8, so the RFT set will be small.
+
+Then: `compare_runs.py core-test.tsv <SFT> <DPO>` into `distill_note.md`.
+
+
 
 ## Decisions (2026-12-09)
 
@@ -50,7 +59,7 @@ Then: per-company breakdown.
 | 4B servers | Base on 8003 and SFT on 8004, 0.42 GPU memory each, for the `core-test` evals | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
 | Warehouse LLM container | `agentic-warehouse-automation-llm-1` stopped to free the GPU | `docker start agentic-warehouse-automation-llm-1` once done |
 | Agent worktree | `~/workspace/equity-research-agent-2314fd7`, detached at the baseline agent commit; `data/` and `.env` link to the main checkout | `git -C ~/workspace/equity-research-agent worktree remove ../equity-research-agent-2314fd7` when no longer needed |
-| Training venv | `training/.venv` rebuilt locally 2026-12-09 (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130) | `uv venv training/.venv` + pip install those |
+| Training venv | `training/.venv` rebuilt locally 2026-12-09 (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130) plus the agent's dependencies | `uv venv training/.venv` + pip install those and the agent's `pyproject.toml` dependencies |
 | Other remote | Not used anymore; everything runs on this machine | |
 
 ## Done
@@ -76,4 +85,5 @@ Then: per-company breakdown.
 | 2026-12-09 | Found the random segfaults come from faulty cores 0–15; rebuilt `training/.venv` pinned to 16–31 |
 | 2026-12-09 | `core-test` baseline was killed at 63/800 when a wait task was stopped; restarted with `setsid` (resumed, 737 left). Launch long jobs with `setsid nohup ... & disown` |
 | 2026-12-09 | Base and SFT 4B finished on `core-test` (800 runs each), scored and compared |
+| 2026-12-09 | Per-company base vs SFT on `core-test` (`compare_runs.py`); RFT selection script; DPO pipeline dry-run and 3 fixes |
 | 2026-12-09 | Triage of SFT on `core-test`: metric-name recovery, rate-limit retry loops, one injection, one forecast safety fail; research not under-searching |

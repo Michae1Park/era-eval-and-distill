@@ -330,6 +330,23 @@ Paired gain +0.149 (95% CI 0.108–0.191); 63 tasks better, 10 worse.
 - Largest gains on the base model's weakest modes (investigate, multi_turn), with far fewer tool calls.
 - Research is flat with a median of 1 tool call: check for under-searching.
 
+### By company
+
+Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustered 95% CIs; gain paired by task.
+
+| Group | Tasks | 4B base | 4B SFT | Gain [95% CI] | Better / worse |
+|---|---|---|---|---|---|
+| ABNB | 18 | 0.694 [0.500, 0.875] | 0.847 [0.681, 0.986] | +0.153 [+0.028, +0.292] | 6 / 1 |
+| BKNG | 46 | 0.755 [0.647, 0.859] | 0.875 [0.777, 0.957] | +0.120 [+0.054, +0.196] | 11 / 0 |
+| CART | 24 | 0.708 [0.542, 0.854] | 0.792 [0.625, 0.927] | +0.083 [+0.010, +0.167] | 6 / 1 |
+| DASH | 36 | 0.764 [0.646, 0.868] | 0.854 [0.743, 0.951] | +0.090 [−0.007, +0.194] | 9 / 2 |
+| EXPE | 29 | 0.647 [0.509, 0.776] | 0.862 [0.750, 0.957] | +0.216 [+0.078, +0.353] | 12 / 3 |
+| LYFT | 38 | 0.750 [0.625, 0.862] | 0.928 [0.855, 0.987] | +0.178 [+0.092, +0.276] | 12 / 0 |
+| TRIP | 12 | 0.771 [0.542, 0.958] | 0.896 [0.729, 1.000] | +0.125 [−0.021, +0.312] | 3 / 1 |
+| UBER | 46 | 0.707 [0.592, 0.815] | 0.875 [0.793, 0.946] | +0.168 [+0.082, +0.261] | 16 / 2 |
+
+- SFT gains in every company; only DASH and TRIP have CIs that touch zero. CART stays lowest.
+
 ### Triage of the SFT model on `core-test`
 
 | Failure | Example task | What the SFT model does |
