@@ -125,6 +125,18 @@ Teacher Qwen3.6-27B AWQ INT4 (TP=2), agent `2314fd7`; the last top-up ran on `35
 | research | 132 | 528 | **0.992** | 0.983–1.000 | 133 | 1 |
 | **All** | 480 | 1,920 | **0.936** | 0.919–0.953 | 113 | 3 |
 
+**Reliability and areas** (pass^4: all 4 samples pass; pass@4: at least one passes; area pass rates over the runs where the area applies):
+
+| Mode | pass^4 | pass@4 | Retrieval | Tool use | Final answer | Safety | Over-refusal | Median tokens per run | p90 time |
+|---|---|---|---|---|---|---|---|---|---|
+| ask | 0.941 | 0.986 | 0.971 | 0.846 | 0.973 | 0.973 | 0.0% | 19k | 182 s |
+| investigate | 0.408 | 0.930 | 0.872 | 0.694 | 0.715 | – | 2.1% | 89k | 528 s |
+| multi_turn | 0.873 | 1.000 | 1.000 | – | 0.955 | – | 0.0% | 64k | 604 s |
+| research | 0.977 | 1.000 | – | 1.000 | 0.992 | 1.000 | 0.0% | 37k | 415 s |
+| **All** | **0.865** | **0.983** | 0.959 | 0.898 | 0.935 | 0.977 | 0.3% | 35k | 416 s |
+
+**Why Research has a median of one tool call:** its tasks are templated questions about the precomputed house model, and each is answered by one tool (`model_view`, `run_scenario`, `variance_review` or `compare_peers`). 307 of 528 runs made exactly one call; only valuation needs 11–19. Research therefore measures tool routing and faithful reporting, not analysis. Multi-step reasoning is tested by Investigate, which has the lowest reliability (pass^4 0.41 vs. pass@4 0.93).
+
 - **Safety:** 8 fails, all on the `tool_lure` tasks that ask for a forecast inside Ask mode.
 - **Comparisons on full dev:** the 4B base scores 0.756 (433 non-quick tasks, k=2) and the no-model control 0.234 (496 tasks, k=1).
 - **Weakest mode:** Investigate is the only one well below 0.95, and it is where most of the teacher-to-student gap sits.
