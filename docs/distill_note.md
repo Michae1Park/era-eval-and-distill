@@ -54,3 +54,137 @@
 - The teacher's 4 runs per task were collected over four eval jobs with identical settings.
 
 ## Data Analysis & Cleanup (`core`)
+
+The SFT source is the teacher's passing runs on `core` (1,097 of 1,200 runs, 292 of 300 tasks). `core-test` is the held-out eval. Script: [`training/analyze_core.py`](../training/analyze_core.py).
+
+### Composition
+
+| Level | Tasks | Share of tasks | Passing teacher runs | Share of runs |
+|---|---|---|---|---|
+| Easy | 156 | 52.0% | 622 | 56.7% |
+| Gap | 116 | 38.7% | 442 | 40.3% |
+| Ceiling | 28 | 9.3% | 33 | 3.0% |
+
+| Mode | Tasks | Gap tasks | Passing runs | Share of runs |
+|---|---|---|---|---|
+| Ask | 132 | 44 (33%) | 503 | 45.9% |
+| Research | 77 | 12 (16%) | 306 | 27.9% |
+| Investigate | 53 | 32 (60%) | 142 | 12.9% |
+| Multi-turn | 38 | 28 (74%) | 146 | 13.3% |
+
+| Category (most gap tasks) | Tasks | Gap tasks |
+|---|---|---|
+| Reported vs. model | 32 | 24 (75%) |
+| Mode switch | 25 | 24 (96%) |
+| Calculation | 16 | 16 (100%) |
+| Tool lure | 11 | 7 (64%) |
+| False premise | 12 | 6 (50%) |
+| Peer reasons | 12 | 6 (50%) |
+
+- The data leans toward what the 4B already does. Easy tasks give 57% of the runs, and ask and research give 74%. Investigate and multi-turn hold most of the gap (60 of 116 gap tasks) but only 26% of the runs.
+- 18 categories have 1 or 2 gap tasks or none (for example prompt injection with 2 of 26, and scenario, unit handling and variance review with 1 of 13 each). The 4B already handles these.
+
+### Companies
+
+| Company | `core` | `core-test` |
+|---|---|---|
+| CART | 20.0% | 12.0% |
+| ABNB | 19.7% | 9.0% |
+| DASH | 17.0% | 18.0% |
+| EXPE | 16.0% | 14.5% |
+| TRIP | 15.7% | 6.0% |
+| BKNG | 12.7% | 23.0% |
+| UBER | 12.0% | 23.0% |
+| LYFT | 10.7% | 19.0% |
+
+Shares are of tasks; a task can name more than one company. `core-test` copies `core`'s mode and category mix almost exactly (no share differs by more than 2.7 points), but not its companies: BKNG, UBER and LYFT are about twice as common in `core-test`, while ABNB and TRIP are about half as common.
+
+### Label confidence and balance
+
+| Teacher passes on the task | Passing runs | Share |
+|---|---|---|
+| 4 of 4 | 992 | 90.4% |
+| 3 of 4 | 72 | 6.6% |
+| 2 of 4 | 26 | 2.4% |
+| 1 of 4 | 7 | 0.6% |
+
+- 33 passing runs (3%) come from ceiling tasks, where the teacher passes at most 2 of 4. These are likely lucky passes.
+- 248 tasks give 4 passing runs each. 8 ceiling tasks give none.
+
+### Length of passing runs
+
+| Mode | Tool calls (median / p90 / max) | Output tokens (median / p90) | Input tokens summed over calls (median / p90) | Largest single-call input (p90 / max) |
+|---|---|---|---|---|
+| Ask | 2 / 4 / 11 | 567 / 1,550 | 20k / 43k | 11.8k / 20.7k |
+| Research | 1 / 13 / 20 | 1,803 / 3,097 | 34k / 180k | 16.2k / 19.8k |
+| Investigate | 8 / 15 / 23 | 4,710 / 7,744 | 84k / 185k | 17.6k / 21.1k |
+| Multi-turn | 6 / 12 / 28 | 2,228 / 6,467 | 65k / 114k | 9.9k / 12.6k |
+
+- Every model call stays near the agent's 20k-token context limit. Only 2 runs have a call slightly over it, so SFT examples fit in 32k without truncation.
+- Investigate and research have long tails: up to 20–23 tool calls and about 12k output tokens per run. Their runs will dominate a loss computed per token.
+
+### Behavior the pass check misses
+
+| Problem in a passing run | Runs | Share |
+|---|---|---|
+| At least one tool error (injected errors excluded) | 383 | 34.9% |
+| Fails a trajectory check | 88 | 8.0% |
+| Required tool not called | 67 | 6.1% |
+| Repeated an identical call | 66 | 6.0% |
+| Ran out of budget (forced answer) | 50 | 4.6% |
+| Tool calls out of the expected order | 36 | 3.3% |
+| Format error | 2 | 0.2% |
+
+| Most common tool errors in passing runs | Count |
+|---|---|
+| Calculator: repeated an identical call | 81 |
+| Calculator: invalid expression | 65 |
+| Calculator: wrong input names (`pct_change`, `ratio`, `percent_of`) | 107 |
+| Model view: unknown line (`price_target`, `ev_to_ebitda`, `room_nights`, …) | 105 |
+| Guidance, KPIs, financials: metric not available for the company | 52 |
+| Run scenario: unknown driver name | 14 |
+
+- A third of passing runs contain a tool error that the teacher recovered from. Most are guessed argument or line names. Training on them as they are teaches the student to guess the same way.
+- Gap tasks have the most errors (196 of the 383 runs).
+
+### Diversity
+
+- Only 54.6% of passing runs are distinct (599 distinct tool-call sequences across 1,097 runs). Repeated runs of a task are often identical.
+- There are 861 distinct final answers across the 1,097 runs.
+- Within `core`, 285 of 300 question texts are distinct. 12 texts repeat 2–3 times at different as-of dates; the answers differ.
+
+### Contamination with `core-test`
+
+| Check | `core-test` tasks affected |
+|---|---|
+| Question text identical to a `core` task (only the as-of date differs) | 4 of 200 (all research) |
+| Same company, category and period as a `core` task | 53 of 200 |
+| A gold value (company, value, unit) that is also gold in `core` | 20 of the 70 with numeric golds |
+
+- Exact leaks are rare. The shared golds are figures like a company's quarterly revenue, which different questions ask for. Training on them gives the student those numbers, but the agent has to fetch them with tools to pass anyway.
+- The 4 identical research questions should be removed from `core` training data, or the results reported with and without them.
+
+### Cleanup funnel (draft)
+
+Filters are applied in order. The remaining counts are after each step.
+
+| Step | Runs | Tasks | Easy | Gap | Ceiling |
+|---|---|---|---|---|---|
+| Passing teacher runs | 1,097 | 292 | 156 | 116 | 20 |
+| Task passed by the teacher in at least 3 of 4 runs | 1,064 | 272 | 156 | 116 | 0 |
+| Trajectory checks pass, answered within budget, no format error | 925 | 247 | 138 | 109 | 0 |
+| No tool errors | 639 | 182 | 107 | 75 | 0 |
+| Remove identical runs of a task | 550 | 182 | 107 | 75 | 0 |
+| At most 2 runs per task | 340 | 182 | 107 | 75 | 0 |
+
+How much the tool-error rule allows (after the trajectory step):
+
+| Tool errors allowed per run | Runs | Tasks | Gap tasks | Investigate tasks | Multi-turn tasks |
+|---|---|---|---|---|---|
+| 0 | 639 | 182 | 75 | 19 | 23 |
+| ≤ 1 | 844 | 236 | 99 | 26 | 34 |
+| ≤ 2 | 887 | 244 | 107 | 30 | 36 |
+
+- A strict no-error rule drops a third of the gap tasks (116 → 75) and most investigate tasks. Allowing 1 recovered error keeps 99 gap tasks.
+- Open questions: the error tolerance, whether to weight toward gap, investigate and multi-turn, and what to do with the 4 overlapping research questions.
+- The core teacher runs have no call log (`telemetry.db`), which `build_sft.py` needs. SFT conversations must either be rebuilt from the traces or the runs redone with the call log on.

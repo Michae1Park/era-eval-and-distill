@@ -4,11 +4,12 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-**Data analysis of `core` (teacher runs as SFT source) vs `core-test`**: composition, balance, label confidence, length, behavior, diversity, coverage, contamination. CPU only. Script in the scratchpad; results go to the "Data Analysis & Cleanup" section of `distill_note.md`.
+Nothing running.
 
 ## Next
 
-- Teacher rollouts on `core` with the call log on, to build the SFT set. First check whether the existing teacher runs logged calls that can be reused.
+- Decide the cleanup rules (tool-error tolerance, weighting toward gap/investigate/multi-turn, the 4 research questions that overlap `core-test`). See the draft funnel in `distill_note.md`.
+- Get SFT conversations for the kept runs. The core teacher runs have no `telemetry.db`, so either build them from `traces.jsonl` or redo the runs with the call log on.
 
 ## Machine state
 
@@ -32,3 +33,4 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 | 2026-12-09 | `distill_note.md`: level definitions written as sentences |
 | 2026-12-09 | `distill_note.md`: added the `core-test` breakdown by mode |
 | 2026-12-09 | Stopped the 4B top-up run (`core-4b-base-topup-2314fd7`) after about 45 of 600 runs: it would have taken hours, and the limit was 30 min. The 4B stays at k=2 on `core`; the partial results folder is unused |
+\n| 2026-12-09 | Data analysis of `core` vs `core-test` (`training/analyze_core.py`); results and a draft cleanup funnel in `distill_note.md` |\n
