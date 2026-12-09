@@ -2,35 +2,48 @@
 
 ## Setup
 
-| | |
-|---|---|
-| **Teacher** | 27B int4 (config `8dd7828e`) |
-| **Student** | 4B base (config `9d21ba39`) |
-| **Agent / bench** | `era` @ `2314fd7` / 1.1.0 |
-| **Eval set** | `core`: 300 dev tasks ([`core.tsv`](../eval/bench/testcases/tasks/core.tsv)); `core-test`: 200 test tasks |
-| **Scoring** | Rule-scored pass; `pass: null` excluded |
+**Models** (served with vLLM, bfloat16, 32k context, prefix caching off)
 
-| Level | Tasks | Definition |
+| Role | Model | Hardware |
 |---|---|---|
-| `easy` | 156 | Teacher and 4B both pass |
-| `gap` | 115 | Teacher ≥ 0.75, 4B fails a sample |
-| `ceiling` | 29 | Teacher < 0.75 |
+| Teacher | Qwen3.6-27B, AWQ INT4 quantization (`cyankiwi/Qwen3.6-27B-AWQ-INT4`) | 2 GPUs, tensor parallel |
+| Student | Qwen3.5-4B base (`Qwen/Qwen3.5-4B`) | 1 GPU |
+
+**Generation and agent settings** (same for both models)
+
+| Setting | Value |
+|---|---|
+| Thinking | Off |
+| Temperature | 0.2 |
+| Max output tokens per call | 4,000 |
+| Max tool calls / turns | 20 / 20 |
+| Max context | 20,000 tokens |
+| Tool result cap | 16,000 characters |
+| Timeout per task | Ask 15 min, research 20 min, multi-turn 30 min, investigate 45 min |
+| Scoring | Rule-based pass/fail; tasks that can't be rule-scored are excluded |
+
+**Eval sets**
+
+| Set | Tasks | Source |
+|---|---|---|
+| `core` | 300 | Dev split: 132 ask, 76 research, 53 investigate, 39 multi-turn |
+| `core-test` | 200 | Test split, same mode mix as `core` |
+
+| `core` level | Tasks | Definition |
+|---|---|---|
+| Easy | 156 | Teacher and 4B both pass |
+| Gap | 115 | Teacher passes ≥ 75% of samples; 4B fails at least one |
+| Ceiling | 29 | Teacher passes < 75% of samples |
 
 ## Baseline (`core`)
 
-| Model | Samples/task | Pass | `easy` | `gap` | `ceiling` |
+| Model | Samples per task | Pass | Easy | Gap | Ceiling |
 |---|---|---|---|---|---|
-| Teacher 27B int4 | 4 | **0.913** | 0.994 | 0.954 | 0.319 |
-| 4B base | 2 | **0.655** | 1.000 | 0.278 | 0.293 |
+| Teacher (27B INT4) | 4 | **0.913** | 0.994 | 0.954 | 0.319 |
+| Student (4B base) | 2 | **0.655** | 1.000 | 0.278 | 0.293 |
 | No-model control | 1 | 0.223 | 0.314 | 0.139 | 0.069 |
 
-| Model | Runs (`results/…`) |
-|---|---|
-| Teacher | `full-dev-teacher-2314fd7`, `dev-teacher-fill-2314fd7`, `dev-teacher-fill2-2314fd7`, `core-teacher-topup-2314fd7` |
-| 4B base | `dev-4b-base-2314fd7` |
-| Control | `full-dev-control-2314fd7` |
-
 **Notes**
-- `gap` is the distillation target (0.95 teacher vs. 0.28 4B).
-- Levels were assigned from these same runs, so per-level scores are biased. Compare students on the 300-task total and on `core-test`.
-- Teacher scores combine four runs that share one config.
+- Gap tasks are the distillation target: the teacher scores 0.95 and the 4B scores 0.28.
+- Levels were assigned from these same runs, so the per-level scores are biased. Compare students on the 300-task total and on `core-test`.
+- Teacher scores combine four runs with identical settings (one full dev run, two fill runs and one top-up).
