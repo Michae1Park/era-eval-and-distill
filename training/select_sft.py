@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "eval/bench/testcases/tasks"
+NEAR_TEST = {"gen-mt-margin-model-dash-2026q2", "gen-research-peers-cheapest-travel-2026-03-05", "gen-research-peers-margin-travel-2025-11-20"}
 TEACHER = ["full-dev-teacher-2314fd7", "dev-teacher-fill-2314fd7", "dev-teacher-fill2-2314fd7", "core-teacher-topup-2314fd7"]
 SOLVES = 0.75
 MAX_TOOL_ERRORS = 1
@@ -41,7 +42,7 @@ def main() -> None:
 
     core, test = tsv(TASKS / "core.tsv"), tsv(TASKS / "core-test.tsv")
     meta = {t["id"]: t for f in ("dev.jsonl", "test.jsonl") for t in map(json.loads, (TASKS / f).open())}
-    overlap = {t for t in core if question(meta[t]) in {question(meta[x]) for x in test}}
+    overlap = {t for t in core if question(meta[t]) in {question(meta[x]) for x in test}} | NEAR_TEST
 
     scores, rates = {}, defaultdict(list)
     for run in TEACHER:

@@ -197,18 +197,18 @@ All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch
 |---|---|---|---|---|---|
 | Passing teacher runs replayed | 1,097 | 1,781 | 292 | 156 | 116 |
 | Replay matches the trace | 1,046 | 1,701 | 279 | 152 | 110 |
-| Task not in `core-test` | 1,026 | 1,681 | 274 | 147 | 110 |
-| Teacher passes the task in ≥ 3 of 4 runs | 999 | 1,582 | 257 | 147 | 110 |
-| Trajectory checks pass, answered within budget | 882 | 1,451 | 234 | 130 | 104 |
-| At most 1 recovered tool error | 805 | 1,210 | 223 | 129 | 94 |
-| Identical runs of a task removed | 678 | 1,053 | 223 | 129 | 94 |
-| At most 2 runs per task | 419 | 669 | 223 | 129 | 94 |
-| All gap runs plus ~20% easy (1 run per task, spread over categories) | 222 | 442 | 138 | 44 | 94 |
+| Task not in `core-test` (5 identical questions, 3 near-identical) | 1,014 | 1,661 | 271 | 145 | 109 |
+| Teacher passes the task in ≥ 3 of 4 runs | 987 | 1,562 | 254 | 145 | 109 |
+| Trajectory checks pass, answered within budget | 870 | 1,431 | 231 | 128 | 103 |
+| At most 1 recovered tool error | 793 | 1,190 | 220 | 127 | 93 |
+| Identical runs of a task removed | 670 | 1,039 | 220 | 127 | 93 |
+| At most 2 runs per task | 413 | 659 | 220 | 127 | 93 |
+| All gap runs plus ~20% easy replay (1 run per task, spread over categories) | 220 | 436 | 137 | 44 | 93 |
 
 | Mode | Conversations in the final set |
 |---|---|
 | ask | 96 |
-| multi_turn | 51 |
+| multi_turn | 49 |
 | investigate | 43 |
 | research | 32 |
 
@@ -242,3 +242,4 @@ Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl`.
 
 - The closest matches are templated questions on the same company and metric at a different period, e.g. `gen-mt-margin-model-dash-2026q2` asks "What was DoorDash's adjusted EBITDA in Q2 2026?" in its first turn, which is also a `core-test` question.
 - Trajectories are not near-duplicates across tasks beyond trivially short runs.
+- The 3 tasks at cosine ≥ 0.98 are now dropped from the SFT set (`NEAR_TEST` in `select_sft.py`).

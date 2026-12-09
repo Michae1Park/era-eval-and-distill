@@ -4,7 +4,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-**Rebuild SFT conversations from traces: done.** Replay finished (1,043 match, 53 mismatch, 1 error); `training/data/sft-core.jsonl` has 222 runs, 442 conversations. `training/replay_traces.py` replays a run's traces through the real agent at the baseline commit with a stand-in model that returns the recorded responses. The agent's own telemetry writes `telemetry.db`, so `build_sft.py` works unchanged.
+**Rebuild SFT conversations from traces: done.** Replay finished (1,043 match, 53 mismatch, 1 error); `training/data/sft-core.jsonl` has 220 runs, 436 conversations. `training/replay_traces.py` replays a run's traces through the real agent at the baseline commit with a stand-in model that returns the recorded responses. The agent's own telemetry writes `telemetry.db`, so `build_sft.py` works unchanged.
 - Validation on `sft-quick-teacher-k4`: 131 of 132 runs replay with identical tool results and answers (1 `search_filings` result differs). The SFT conversations built from the replayed log are identical to those from the real call log: 163 of 163, with tool-call IDs ignored.
 - **Running (started 2026-12-09 ~11:50 KST):** replay of all 1,097 passing `core` teacher runs, 9 CPU processes, output in `results/replay-core-teacher/<run>-<shard>/` (`telemetry.db`, `traces.jsonl`, `replay.jsonl`, `log.txt`). Rerunning the same command resumes, skipping runs already in that shard's `traces.jsonl`:
   ```bash
@@ -21,6 +21,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 - Allow at most 1 recovered tool error per run (injected errors not counted).
 - Weight toward gap tasks and what the 4B finds hard, balanced across modes. About 20% easy runs as replay, covering safety categories.
 - Drop the 5 `core` tasks whose question matches a `core-test` question (all easy).
+- Also drop the 3 `core` tasks whose question is near-identical (embedding cosine ≥ 0.98) to a `core-test` question.
 
 ## Next
 
