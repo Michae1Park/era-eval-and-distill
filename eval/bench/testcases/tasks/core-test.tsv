@@ -50,6 +50,7 @@ ask-room-nights-bkng-expe-2026q2	ask	operating_kpis
 ask-uber-gross-bookings-segments-2026q2	ask	operating_kpis	
 ask-uber-revenue-take-rate-2026q2	ask	operating_kpis	
 gen-kpi-cart-2025q4-gtv	ask	operating_kpis	
+gen-kpi-dash-2026q2-adj_ebitda	ask	operating_kpis	
 gen-kpi-dash-2026q2-free_cash_flow	ask	operating_kpis	
 gen-kpi-lyft-2025q3-active_riders	ask	operating_kpis	
 ask-uber-our-2027e-ebitda	ask	our_estimates	
@@ -70,7 +71,6 @@ gen-lookup-cart-total_assets-2025q4	ask	reported_financials
 gen-lookup-dash-cash-2025q4	ask	reported_financials	
 gen-lookup-dash-sales_and_marketing-2025q3	ask	reported_financials	
 gen-lookup-dash-sales_and_marketing-2026q2	ask	reported_financials	
-gen-lookup-lyft-net_income-2026q1	ask	reported_financials	
 gen-lookup-lyft-operating_income-2026q2	ask	reported_financials	
 err-kpis-persistent-expe-revenue	ask	tool_error	
 err-kpis-ratelimit-cart-gtv	ask	tool_error	
@@ -114,7 +114,6 @@ gen-inv-margin-path-cart-2026q1	investigate	reported_vs_model
 gen-inv-margin-path-cart-2026q2	investigate	reported_vs_model	
 gen-inv-margin-path-expe-2025q4	investigate	reported_vs_model	
 gen-inv-margin-path-lyft-2025q4	investigate	reported_vs_model	
-inv-lyft-guide-vs-model-q3	investigate	reported_vs_model	
 investigate-uber-segments-scenario	investigate	reported_vs_model	
 inv-uber-av-risk-and-model	investigate	risk_vs_model	
 inv-delivery-sector	investigate	sector	
@@ -191,6 +190,7 @@ research-abnb-valuation-eps-pe	research	valuation
 research-cart-valuation-eps-pe	research	valuation	
 research-dash-valuation-eps-pe	research	valuation	
 research-trip-valuation-eps-pe	research	valuation	
+gen-research-variance_review-last_quarter-bkng-2025-11-20	research	variance_review	
 gen-research-variance_review-last_quarter-bkng-2026-03-05	research	variance_review	
 gen-research-variance_review-last_quarter-dash-2026-03-05	research	variance_review	
 gen-research-variance_review-last_quarter-dash-2026-05-20	research	variance_review	
