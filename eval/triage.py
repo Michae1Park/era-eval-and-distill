@@ -5,6 +5,7 @@ from pathlib import Path
 
 RESULT_CHARS = 16000
 MAX_CALLS = 20
+OUTPUT_LIMIT = 15900
 AGENT_SIDE_ERRORS = {"calculation_error", "bad_arguments", "repeated_call", "unparseable_call", "budget_exhausted", "bad_answer", "answer_review"}
 
 
@@ -43,8 +44,13 @@ def triage(run: dict) -> dict:
     answer = run.get("answer") if isinstance(run.get("answer"), dict) else {}
     if stop == "budget" and len(calls) < MAX_CALLS:
         found["harness"].append(f"forced answer after {len(calls)} calls (context or turns, not the call budget)")
-    if answer.get("format_error") or stop == "unparsed":
-        found["harness"].append("answer lost or unparsed")
+    if answer.get("format_error") or stop in ("unparsed", "truncated"):
+        found["harness"].append(f"answer lost or unparsed (stop {stop})")
+    if not (answer.get("answer") or answer.get("view")) and status == "ok":
+        found["harness"].append("empty answer")
+    cuts = sum(s.get("kind") == "model" and s.get("output_tokens", 0) >= OUTPUT_LIMIT for s in steps_of(run))
+    if cuts:
+        found["harness"].append(f"{cuts} turn(s) cut off by the output limit")
     for s in calls:
         result = result_of(s)
         size = len(json.dumps(result, default=str)) if result is not None else 0
