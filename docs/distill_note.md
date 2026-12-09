@@ -46,4 +46,4 @@
 **Notes**
 - Gap tasks are the distillation target: the teacher scores 0.95 and the 4B scores 0.28.
 - Levels were assigned from these same runs, so the per-level scores are biased. Compare students on the 300-task total and on `core-test`.
-- Teacher scores combine four runs with identical settings (one full dev run, two fill runs and one top-up).
+- The teacher's 4 runs per task were collected over four eval jobs with identical settings.
