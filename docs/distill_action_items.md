@@ -4,7 +4,9 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-**Rebuild SFT conversations from traces.** Replays the agent's message construction (system prompt, tool schemas, history) at the baseline commit from `traces.jsonl`. Validate on `sft-quick-teacher-k4` against its `telemetry.db` first, then build for `core`.
+**Rebuild SFT conversations from traces: replay validated.** `training/replay_traces.py` replays a run's traces through the real agent at the baseline commit with a stand-in model that returns the recorded responses. The agent's own telemetry writes `telemetry.db`, so `build_sft.py` works unchanged.
+- Validation on `sft-quick-teacher-k4`: 131 of 132 runs replay with identical tool results and answers (1 `search_filings` result differs). The SFT conversations built from the replayed log are identical to those from the real call log: 163 of 163, with tool-call IDs ignored.
+- Next: replay the kept `core` teacher runs and build the SFT set.
 
 ## Decisions (2026-12-09)
 
@@ -41,3 +43,4 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 | 2026-12-09 | Data analysis of `core` vs `core-test` (`training/analyze_core.py`); results and a draft cleanup funnel in `distill_note.md` |
 | 2026-12-09 | Decided: at most 1 recovered tool error, weight toward gap, drop the 5 overlapping tasks |
+| 2026-12-09 | Trace replay validated against the real call log (163/163 conversations identical) |
