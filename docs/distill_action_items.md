@@ -10,7 +10,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **SFT on `sft-core.jsonl` (started 2026-12-09):** LoRA r16, lr 1e-4, 2 epochs, `--max-len 122880`, output `training/runs/core-sft` (log `training/runs/core-sft/train.out`). Restart:
 ```bash
-uv run python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
+training/.venv/bin/python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
 ```
 Then: 4B base on `core-test`, k=4.
 
@@ -35,6 +35,7 @@ Then: 4B base on `core-test`, k=4.
 | 4B server | Not running (stopped by the reboot) | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
 | Warehouse LLM container | `agentic-warehouse-automation-llm-1` stopped to free the GPU | `docker start agentic-warehouse-automation-llm-1` once done |
 | Agent worktree | `~/workspace/equity-research-agent-2314fd7`, detached at the baseline agent commit; `data/` and `.env` link to the main checkout | `git -C ~/workspace/equity-research-agent worktree remove ../equity-research-agent-2314fd7` when no longer needed |
+| Training venv | `training/.venv` rebuilt locally 2026-12-09 (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130) | `uv venv training/.venv` + pip install those |
 | Other remote | Not used anymore; everything runs on this machine | |
 
 ## Done
