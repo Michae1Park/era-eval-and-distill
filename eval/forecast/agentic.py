@@ -3,6 +3,7 @@ import csv
 import json
 import os
 import sys
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 AGENT = (ROOT / ".." / "equity-research-agent").resolve()
 RESULTS = ROOT / "results" / "forecast"
 DEFAULTS = RESULTS / "o0-defaults-2026q1q3"
+OLD_AGENT = RESULTS / "teacher-v2-2026q1q3"
 QUESTION = ("Forecast {name}'s {target} quarter. Our model's estimate for {target} is a mechanical baseline. "
             "Question its assumptions against the evidence, decide which ones to change and to what, test your "
             "changes with run_scenario for {target}, and list each change in proposed_changes (driver, from, to, "
@@ -29,6 +31,29 @@ def street(metric: str) -> dict:
     return {(r["ticker"], r["target"]): r for r in csv.DictReader((DEFAULTS / name).open())}
 
 
+def old_agent() -> dict:
+    found = defaultdict(list)
+    for r in csv.DictReader((OLD_AGENT / "forecasts.csv").open()):
+        if r["metric"] in METRICS:
+            found[(r["ticker"], r["target"], r["metric"])].append(float(r["forecast"]))
+    return {k: median(v) for k, v in found.items()}
+
+
+def ensemble(runs: list[dict], defaults: dict[str, float]) -> dict[str, float]:
+    moves = defaultdict(list)
+    for changes in runs:
+        for name, value in changes.items():
+            moves[name].append(value)
+    kept = {}
+    for name, values in moves.items():
+        base = defaults.get(name, 0.0)
+        for sign in (1, -1):
+            same = [v for v in values if (v - base) * sign > 0]
+            if len(same) * 2 > len(runs):
+                kept[name] = median(same)
+    return kept
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("tickers", nargs="+")
@@ -36,6 +61,7 @@ def main() -> None:
     ap.add_argument("--targets", nargs="+", default=["2026Q1", "2026Q2", "2026Q3"])
     ap.add_argument("--db", type=Path, default=AGENT / "data/v4-q3/bt/parent_child.db")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--votes", type=int, default=1)
     args = ap.parse_args()
     os.environ.setdefault("ERA_COMPANIES", str(ROOT / "eval/forecast/corpus/companies-q3.yaml"))
     out = RESULTS / args.label
@@ -58,86 +84,153 @@ def main() -> None:
     factory = agent_factory(args.db, retrieval, config["generation"], config["agent"])
     defaults = {(r["ticker"], r["target"], r["metric"]): r for r in csv.DictReader((DEFAULTS / "forecasts.csv").open())}
     streets = {m: street(m) for m in METRICS}
+    old = old_agent()
 
-    work = []
+    forecasts = []
     for ticker in args.tickers:
         for period, release in sorted(releases(Store(args.db, AsOf.today()), ticker).items()):
             if next_quarter(period) in args.targets:
-                work.append((ticker, next_quarter(period), run_day(release)))
+                forecasts.append((ticker, next_quarter(period), run_day(release)))
+    work = [(t, q, a, v) for t, q, a in forecasts for v in range(args.votes)]
+
+    def values(box, ticker: str, target: str, changes: dict) -> dict[str, float]:
+        base = box.book.base(ticker).model
+        found = box._scenario(ticker, changes, None, target) if changes else None
+        model = box.book.model(ticker, found["version"]) if found and "version" in found else base
+        return {m: model.value(m, target) for m in METRICS}
 
     def one(item):
-        ticker, target, as_of = item
+        ticker, target, as_of, vote = item
+        question = QUESTION.format(name=NAMES[ticker], target=target)
         for attempt in range(RETRIES + 1):
             agent = factory(as_of, "research")
-            question = QUESTION.format(name=NAMES[ticker], target=target)
             try:
                 with telemetry.run("backtest", question, "research", ticker=ticker, target=target,
-                                   as_of=as_of, attempt=attempt) as logged:
+                                   as_of=as_of, vote=vote, attempt=attempt) as logged:
                     run = agent.run(question)
                     logged.finish({"stop": run.stop, "answer": run.answer})
                 break
             except Exception as e:  # noqa: BLE001
                 if attempt == RETRIES:
                     raise
-                print(f"{ticker} {target}: retry after {type(e).__name__}: {str(e)[:120]}", flush=True)
+                print(f"{ticker} {target} v{vote}: retry after {type(e).__name__}: {str(e)[:120]}", flush=True)
         box = agent.toolbox
         bounds = drivers(box.book, ticker)
+        base = box.book.base(ticker)
+        anchored = {a.solve for a in base.anchors}
         changes, rejected = {}, []
         for c in run.answer.get("proposed_changes") or []:
             name, value = c.get("driver"), c.get("to")
             if name in bounds and isinstance(value, int | float):
-                changes[name] = value
+                changes[name] = float(value)
             else:
                 rejected.append(c)
-        base = box.book.base(ticker).model
-        scenario = box._scenario(ticker, changes, None, target) if changes else None
-        model = box.book.model(ticker, scenario["version"]) if scenario and "version" in scenario else base
-        rows = []
+        effects = [{"driver": name, "default": base.model.assumptions.get(name), "to": value,
+                    "anchored": name in anchored} | values(box, ticker, target, {name: value})
+                   for name, value in changes.items()]
+        trace = {"telemetry_run": logged.id, "ticker": ticker, "target": target, "as_of": as_of, "vote": vote,
+                 "stop": run.stop, "answer": run.answer, "changes": changes, "rejected": rejected,
+                 "effects": effects, "forecast": values(box, ticker, target, changes),
+                 "default_assumptions": {k: base.model.assumptions.get(k) for k in changes},
+                 "tool_calls": len([s for s in run.tool_calls if s.name != "answer"]),
+                 "steps": [asdict(s) | {"result": json.dumps(s.result, default=str)[:4000] if s.result else None}
+                           for s in run.steps]}
+        print(f"{ticker} {target} v{vote}: {trace['tool_calls']} calls, stop {run.stop}, changes {changes}", flush=True)
+        return trace
+
+    with ThreadPoolExecutor(args.workers) as pool:
+        traces = list(pool.map(one, work))
+    (out / "traces.jsonl").write_text("".join(json.dumps(t, default=str) + "\n" for t in traces))
+
+    rows = []
+    for ticker, target, as_of in forecasts:
+        runs = [t for t in traces if t["ticker"] == ticker and t["target"] == target]
+        base_values = {k: v for t in runs for k, v in t["default_assumptions"].items()}
+        kept = ensemble([t["changes"] for t in runs], base_values)
+        agreed = values(factory(as_of, "research").toolbox, ticker, target, kept)
         for metric in METRICS:
             d = defaults[(ticker, target, metric)]
             s = streets[metric].get((ticker, target))
             rows.append({"ticker": ticker, "target": target, "as_of": as_of, "metric": metric,
                          "actual": float(d["actual"]), "defaults": float(d["forecast"]),
-                         "agent": model.value(metric, target), "consensus": float(s["consensus"]) if s else None,
+                         "agent": agreed[metric], "agent_runs": json.dumps([t["forecast"][metric] for t in runs]),
+                         "ensemble_changes": json.dumps(kept), "old_agent": old.get((ticker, target, metric)),
+                         "consensus": float(s["consensus"]) if s else None,
                          "consensus_same_basis": (s or {}).get("same_basis") == "True"})
-        trace = {"telemetry_run": logged.id, "ticker": ticker, "target": target, "as_of": as_of, "stop": run.stop, "answer": run.answer,
-                 "changes": changes, "rejected": rejected, "scenario_error": (scenario or {}).get("error"),
-                 "steps": [asdict(s) | {"result": json.dumps(s.result, default=str)[:4000] if s.result else None}
-                           for s in run.steps]}
-        print(f"{ticker} {target}: {len(run.tool_calls)} calls, stop {run.stop}, changes {changes}", flush=True)
-        return rows, trace
-
-    with ThreadPoolExecutor(args.workers) as pool:
-        results = list(pool.map(one, work))
-    rows = [r for rs, _ in results for r in rs]
     with (out / "forecasts.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    (out / "traces.jsonl").write_text("".join(json.dumps(t, default=str) + "\n" for _, t in results))
-    print(json.dumps(summary(rows, [t for _, t in results]), indent=1))
+    result = summary(rows, traces)
+    (out / "summary.json").write_text(json.dumps(result, indent=1))
+    print(json.dumps(result, indent=1))
 
 
 def ape(forecast, actual):
     return abs(forecast - actual) / abs(actual)
 
 
+def closer(a, b, actual) -> bool:
+    return ape(a, actual) < ape(b, actual)
+
+
+def moved(a, b) -> bool:
+    return abs(a - b) > 1e-6 * max(1, abs(b))
+
+
+def share(hits: list[bool]) -> str:
+    return f"{sum(hits)}/{len(hits)}"
+
+
 def summary(rows: list[dict], traces: list[dict]) -> dict:
-    out = {"forecasts": len(traces),
-           "tool_calls_median": median(sum(s["kind"] == "tool" and s["name"] != "answer" for s in t["steps"]) for t in traces),
-           "changed": sum(bool(t["changes"]) for t in traces)}
+    actual = {(r["ticker"], r["target"], r["metric"]): r["actual"] for r in rows}
+    default = {(r["ticker"], r["target"], r["metric"]): r["defaults"] for r in rows}
+    out = {"forecasts": len(rows) // len(METRICS), "runs": len(traces),
+           "tool_calls_median": median(t["tool_calls"] for t in traces),
+           "runs_with_changes": share([bool(t["changes"]) for t in traces]),
+           "changes_per_run_median": median(len(t["changes"]) for t in traces)}
     for metric in METRICS:
         chosen = [r for r in rows if r["metric"] == metric]
-        differs = [r for r in chosen if abs(r["agent"] - r["defaults"]) > 1e-6 * max(1, abs(r["defaults"]))]
-        street_rows = [r for r in chosen if r["consensus"] is not None and (metric == "revenue" or r["consensus_same_basis"])]
+        differs = [r for r in chosen if moved(r["agent"], r["defaults"])]
+        comparable = [r for r in chosen if r["consensus"] is not None and (metric == "revenue" or r["consensus_same_basis"])]
+        old_rows = [r for r in chosen if r["old_agent"] is not None]
+        single = [(t["forecast"][metric], (t["ticker"], t["target"], metric)) for t in traces]
+        single_moved = [(v, k) for v, k in single if moved(v, default[k])]
         out[metric] = {
-            "differs_from_defaults": f"{len(differs)}/{len(chosen)}",
-            "agent_closer_than_defaults": f"{sum(ape(r['agent'], r['actual']) < ape(r['defaults'], r['actual']) for r in differs)}/{len(differs)}",
-            "agent_mdape": round(median(ape(r["agent"], r["actual"]) for r in chosen), 4),
-            "defaults_mdape": round(median(ape(r["defaults"], r["actual"]) for r in chosen), 4),
-            "agent_closer_than_consensus": f"{sum(ape(r['agent'], r['actual']) < ape(r['consensus'], r['actual']) for r in street_rows)}/{len(street_rows)}",
-            "defaults_closer_than_consensus": f"{sum(ape(r['defaults'], r['actual']) < ape(r['consensus'], r['actual']) for r in street_rows)}/{len(street_rows)}",
+            "ensemble_differs_from_defaults": share([True] * len(differs) + [False] * (len(chosen) - len(differs))),
+            "ensemble_closer_than_defaults": share([closer(r["agent"], r["defaults"], r["actual"]) for r in differs]),
+            "single_runs_closer_than_defaults": share([closer(v, default[k], actual[k]) for v, k in single_moved]),
+            "mdape": {"ensemble": round(median(ape(r["agent"], r["actual"]) for r in chosen), 4),
+                      "defaults": round(median(ape(r["defaults"], r["actual"]) for r in chosen), 4),
+                      "old_agent": round(median(ape(r["old_agent"], r["actual"]) for r in old_rows), 4) if old_rows else None},
+            "vs_consensus": {"ensemble": share([closer(r["agent"], r["consensus"], r["actual"]) for r in comparable]),
+                             "defaults": share([closer(r["defaults"], r["consensus"], r["actual"]) for r in comparable]),
+                             "old_agent": share([closer(r["old_agent"], r["consensus"], r["actual"])
+                                                 for r in comparable if r["old_agent"] is not None])},
+            "ensemble_closer_than_old_agent": share([closer(r["agent"], r["old_agent"], r["actual"])
+                                                     for r in old_rows if moved(r["agent"], r["old_agent"])]),
         }
+    changes = [(e, t) for t in traces for e in t["effects"]]
+    by_change = {}
+    for metric in METRICS:
+        hits = defaultdict(list)
+        for e, t in changes:
+            k = (t["ticker"], t["target"], metric)
+            if moved(e[metric], default[k]):
+                hit = closer(e[metric], default[k], actual[k])
+                hits["all"].append(hit)
+                hits["anchored" if e["anchored"] else "unanchored"].append(hit)
+                hits[e["driver"].split(".")[0]].append(hit)
+        by_change[metric] = {k: share(v) for k, v in sorted(hits.items())}
+    out["each_change_moves_toward_actual"] = by_change
+    by_count = defaultdict(list)
+    for t in traces:
+        for metric in METRICS:
+            k = (t["ticker"], t["target"], metric)
+            if moved(t["forecast"][metric], default[k]):
+                by_count[f"{min(len(t['changes']), 3)}{'+' if len(t['changes']) >= 3 else ''} changes"].append(
+                    closer(t["forecast"][metric], default[k], actual[k]))
+    out["runs_closer_than_defaults_by_change_count"] = {k: share(v) for k, v in sorted(by_count.items())}
     return out
 
 
