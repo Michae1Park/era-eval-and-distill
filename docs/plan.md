@@ -27,7 +27,7 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 ### O1. Judgment eval (this repo); build before changing the agent
 
-**Iteration:** every change runs on the judgment **quick set** first (`eval/judgment/quick.tsv`, 12 tasks, k=1, ~15 min, user's call 2026-12-09); the full 40 at k=4 only at gates. Commands in [`action_items.md`](action_items.md#current-state-2026-12-09-agent-overhaul).
+**Iteration (user, 2026-12-09):** minimise eval runs. Roll out the O2/O3 features first, checked by unit tests and smoke calls, then run one eval on the judgment **quick set** (`eval/judgment/quick.tsv`, 12 tasks, k=1, ~30 min) and debug from a post-mortem. The full 40 at k=4 is for gates only. Commands in [`action_items.md`](action_items.md#current-state-2026-12-09-agent-overhaul).
 
 - [x] 40 judgment tasks (`eval/judgment/tasks.yaml`, 6 kinds: direction, assumption at risk, EPS risk, street, what changed, cross-company), 12 in the quick set; all 8 companies, as-ofs the day after the Q1 and Q2 2026 prints; 5-point rubric each; the judge sees only as-of-safe reference facts (`aa51bcf`)
 - [x] Outcome scoring vs. Q2/Q3 2026 actuals: direction call, driver hit, EPS risk source, who's right vs. consensus, cross-company pick (`eval/judgment/judge.py`)
