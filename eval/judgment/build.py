@@ -91,7 +91,7 @@ def main() -> None:
         tickers = task.get("tickers") or [task["ticker"]]
         ctxs = [contexts[(t, task["target"])] for t in tickers]
         rows.append({
-            "id": task["id"], "set": spec["version"], "mode": kind["mode"], "category": "judgment",
+            "id": task["id"], "set": spec["version"], "split": "judgment", "mode": kind["mode"], "category": "judgment",
             "kind": task["kind"], "as_of": task.get("as_of") or ctxs[0]["as_of"], "companies": tickers,
             "question": task["question"], "turns": [], "injection": None, "quick": bool(task.get("quick")),
             "rubric": kind["rubric"],
