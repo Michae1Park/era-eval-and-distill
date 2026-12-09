@@ -6,7 +6,13 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **Rebuild SFT conversations from traces: replay validated.** `training/replay_traces.py` replays a run's traces through the real agent at the baseline commit with a stand-in model that returns the recorded responses. The agent's own telemetry writes `telemetry.db`, so `build_sft.py` works unchanged.
 - Validation on `sft-quick-teacher-k4`: 131 of 132 runs replay with identical tool results and answers (1 `search_filings` result differs). The SFT conversations built from the replayed log are identical to those from the real call log: 163 of 163, with tool-call IDs ignored.
-- Next: replay the kept `core` teacher runs and build the SFT set.
+- **Running (started 2026-12-09 ~11:50 KST):** replay of all 1,097 passing `core` teacher runs, 9 CPU processes, output in `results/replay-core-teacher/<run>-<shard>/` (`telemetry.db`, `traces.jsonl`, `replay.jsonl`, `log.txt`). Rerunning the same command resumes, skipping runs already in that shard's `traces.jsonl`:
+  ```bash
+  uv run python training/replay_traces.py results/<teacher run>/dev --out results/replay-core-teacher/<teacher run>-<i> \
+    --agent-repo ../equity-research-agent-2314fd7 --ids <core ids> --passing --shard <i>/<n>
+  ```
+  Shards: `full-dev-teacher-2314fd7` 0–5 of 6; `dev-teacher-fill2`, `core-teacher-topup` and `dev-teacher-fill` 0 of 1 each.
+- Then: apply the cleanup rules (teacher ≥ 3/4, trajectory checks, ≤ 1 recovered tool error, drop the 5 overlapping tasks, dedupe, cap per task, weight toward gap with ~20% easy replay) and build the SFT set.
 
 ## Decisions (2026-12-09)
 

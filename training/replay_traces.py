@@ -57,6 +57,7 @@ def main() -> None:
     ap.add_argument("--agent-repo", help="override config agent_repo")
     ap.add_argument("--ids", type=Path, help="tsv/txt whose first column lists the task ids to replay")
     ap.add_argument("--passing", action="store_true", help="replay only runs that passed")
+    ap.add_argument("--shard", default="0/1", help="i/n: replay every n-th run starting at i")
     args = ap.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -104,7 +105,10 @@ def main() -> None:
     report = (out_dir / "replay.jsonl").open("a")
     kept = traces_out.open("a")
     counts = {"match": 0, "mismatch": 0, "error": 0}
-    for line in (run_dir / "traces.jsonl").open():
+    shard, shards = map(int, args.shard.split("/"))
+    for n, line in enumerate((run_dir / "traces.jsonl").open()):
+        if n % shards != shard:
+            continue
         trace = json.loads(line)
         key = (trace["task_id"], trace["sample"])
         if key in done or (wanted and trace["task_id"] not in wanted) or (passed is not None and key not in passed):
