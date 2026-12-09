@@ -40,17 +40,13 @@ def old_agent() -> dict:
 
 
 def ensemble(runs: list[dict], defaults: dict[str, float]) -> dict[str, float]:
-    moves = defaultdict(list)
-    for changes in runs:
-        for name, value in changes.items():
-            moves[name].append(value)
+    named = {name for changes in runs for name in changes}
     kept = {}
-    for name, values in moves.items():
+    for name in named:
         base = defaults.get(name, 0.0)
-        for sign in (1, -1):
-            same = [v for v in values if (v - base) * sign > 0]
-            if len(same) * 2 > len(runs):
-                kept[name] = median(same)
+        value = sum(changes.get(name, base) for changes in runs) / len(runs)
+        if abs(value - base) > 1e-9:
+            kept[name] = value
     return kept
 
 
