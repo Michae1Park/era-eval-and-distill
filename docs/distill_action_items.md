@@ -10,10 +10,10 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **SFT on `sft-core.jsonl` (started 2026-12-09):** LoRA r16, lr 1e-4, 2 epochs, `--max-len 122880`, output `training/runs/core-sft` (log `training/runs/core-sft/train.out`). Restart:
 ```bash
-training/.venv/bin/python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
+taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
 ```
 Then: 4B base on `core-test`, k=4.
-- **Blocked (2026-12-09): the machine is unstable after the freeze.** `import torch, unsloth` segfaults at random points in pure Python code (6/10 succeed with uv Python 3.12, 0/10 with system Python, same files). Disk reads hash identically, so RAM or CPU instability is the likely cause. Run memtest86+ and reset BIOS memory overclock (XMP/EXPO) before training. `training/.venv` was rebuilt with `--no-cache` on the way.
+- **Running since 2026-12-09 ~14:10 KST**, pinned to cores 16–31: 436 conversations kept (max 22k tokens), 110 steps at ~14 s/step, 33 GB GPU. Too much memory to serve the 4B alongside, so the `core-test` baseline runs after.
 
 ## Decisions (2026-12-09)
 
@@ -29,6 +29,8 @@ Then: 4B base on `core-test`, k=4.
 - Train the 4B on `sft-core.jsonl`.
 
 ## Machine state
+
+**CPU cores 0–15 are faulty: pin every process to 16–31 (`taskset -c 16-31`).** Unpinned processes segfault at random.
 
 | What | State | How to restore |
 |---|---|---|
@@ -59,3 +61,4 @@ Then: 4B base on `core-test`, k=4.
 | 2026-12-09 | Power estimate on `core-test` and paired bootstrap script (`training/stats.py`) |
 | 2026-12-09 | Near-duplicate checks; dropped 3 SFT tasks near-identical to `core-test` questions |
 | 2026-12-09 | Statistics: teacher vs 4B by mode/company with CIs, token weighting, label-noise audit of 30 runs |
+| 2026-12-09 | Found the random segfaults come from faulty cores 0–15; rebuilt `training/.venv` pinned to 16–31 |
