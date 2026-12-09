@@ -6,10 +6,16 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 Nothing running.
 
+## Decisions (2026-12-09)
+
+- Allow at most 1 recovered tool error per run (injected errors not counted).
+- Weight toward gap tasks and what the 4B finds hard, balanced across modes. Easy tasks only as a small replay share (to confirm).
+- Drop the 5 `core` tasks whose question matches a `core-test` question (all easy).
+
 ## Next
 
-- Decide the cleanup rules (tool-error tolerance, weighting toward gap/investigate/multi-turn, the 4 research questions that overlap `core-test`). See the draft funnel in `distill_note.md`.
-- Get SFT conversations for the kept runs. The core teacher runs have no `telemetry.db`, so either build them from `traces.jsonl` or redo the runs with the call log on.
+- Agree on the easy replay share and the per-task cap.
+- Rebuild SFT conversations from `traces.jsonl` (the core teacher runs have no `telemetry.db`). Validate first on `sft-quick-teacher-k4`, which has both traces and a call log: rebuild from its traces and diff against its `telemetry.db`.
 
 ## Machine state
 
@@ -35,3 +41,4 @@ Nothing running.
 | 2026-12-09 | Stopped the 4B top-up run (`core-4b-base-topup-2314fd7`) after about 45 of 600 runs: it would have taken hours, and the limit was 30 min. The 4B stays at k=2 on `core`; the partial results folder is unused |
 
 | 2026-12-09 | Data analysis of `core` vs `core-test` (`training/analyze_core.py`); results and a draft cleanup funnel in `distill_note.md` |
+| 2026-12-09 | Decided: at most 1 recovered tool error, weight toward gap, drop the 5 overlapping tasks |
