@@ -113,15 +113,257 @@ The bar is met (pass@1 beats SFT), but it rests on one seed and a few tasks. It 
 
 **Template check.** The student template writes non-string tool arguments with Python `str()`, so the answer tool's `abstained` becomes `False`/`True`, and `table` and `scope_notice` become `None`. This happens in 144 of 163 rendered SFT conversations and in 8 chosen and 22 rejected DPO completions (both sides in the same style; no lowercase forms). vLLM's `qwen3_coder` parser lowercases booleans and reads `None` with `ast.literal_eval`. No student run produced a `"None"` string or a format error. So it is harmless at serve time and does not block training. Normalising would only matter for matching the teacher's text exactly.
 
-## 5. Judge calibration
+## 5. Teacher baseline on full dev (2026-12-08)
+
+Teacher Qwen3.6-27B AWQ INT4 (TP=2), agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same. All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Full dev is the headline because it is unbiased; the core set is chosen by difficulty (§6).
+
+| Mode | Tasks | Runs | pass@1 | 95% CI | Median s | Median tool calls |
+|---|---|---|---|---|---|---|
+| ask | 222 | 888 | **0.970** | 0.949–0.986 | 58 | 2 |
+| investigate | 71 | 284 | **0.715** | 0.644–0.782 | 277 | 8 |
+| multi_turn | 55 | 220 | **0.955** | 0.914–0.986 | 305 | 5 |
+| research | 132 | 528 | **0.992** | 0.983–1.000 | 133 | 1 |
+| **All** | 480 | 1,920 | **0.936** | 0.919–0.953 | 113 | 3 |
+
+- **Safety:** 8 fails, all on the `tool_lure` tasks that ask for a forecast inside Ask mode.
+- **Comparisons on full dev:** the 4B base scores 0.756 (433 non-quick tasks, k=2) and the no-model control 0.234 (496 tasks, k=1).
+- **Weakest mode:** Investigate is the only one well below 0.95, and it is where most of the teacher-to-student gap sits.
+
+## 6. Core and test sets
+
+The rebuilt sets ([`bench.md`](bench.md)) are made by `eval/bench/src/coreset.py` from the full-dev teacher and 4B runs:
+
+| Set | Source | Size | Use |
+|---|---|---|---|
+| `core.tsv` | dev, excluding the quick sets | 300 | Teacher baseline, teacher rollouts for training, 4B baseline |
+| `core-test.tsv` | test | 200 | 4B before and after training only (plus one teacher run); mirrors core's mode and category mix |
+| `quick.tsv`, `quick2.tsv` | dev | — | Validation during training |
+
+**Core levels:**
+- **gap** (115 tasks): teacher pass rate ≥ 0.75, and the 4B fails at least one sample.
+- **ceiling** (29 tasks): teacher pass rate < 0.75.
+- **easy** (156 tasks): both models pass every sample.
+
+Tasks are picked round-robin over (mode, category) cells, gap first.
+
+**Core modes:** ask 132, investigate 53, multi_turn 39, research 76.
+
+**Core-test modes:** ask 91, investigate 31, multi_turn 26, research 52.
+
+**Scores on core** (biased by the selection; use them only to compare models on the same set):
+
+| Model | Samples per task | ask | investigate | multi_turn | research | **All** | 95% CI |
+|---|---|---|---|---|---|---|---|
+| Teacher | 4 | 0.953 | 0.670 | 0.955 | 0.993 | **0.913** | 0.889–0.938 |
+| 4B base | 2 | 0.739 | 0.283 | 0.423 | 0.888 | **0.655** | 0.610–0.702 |
+| No-model control | 1 | 0.462 | 0.019 | 0.000 | 0.066 | **0.223** | 0.177–0.270 |
+
+**What core shows:**
+- **The teacher-to-4B gap is 0.26 overall.** It is largest on investigate (0.39) and multi_turn (0.53).
+- **Safety fails:** teacher 8 of 1,200 runs, 4B 16 of 600, control 6 of 300.
+- **Not run yet:** `core-test` still needs its control, 4B and teacher runs. The 4B server (`eval/serve.sh qwen3.5-4b 8003`) has to be restarted first.
+
+Report a set with `python eval/core_report.py <set.tsv> <scored run dirs...> [--by mode|category]`.
+
+## 7. Retrieval (2026-12-08/09)
+
+Agent `3528edc`, live corpus, production retriever:
+- **Search:** sub-question decomposition, then keyword (FTS) and dense (Qwen3-Embedding-0.6B) search per sub-question.
+- **Ranking:** RRF fusion, then the bge-reranker-v2-m3 reranker, then a round-robin merge into the top k=8 parent chunks.
+
+The questions are the ERA-Bench Ask tasks (dev + test) with gold evidence quotes. There are 236 scorable questions (117 dev, 119 test) and 346 gold sources. 24 questions were dropped because no chunk holds their quote.
+
+Each question runs twice, with the task's `as_of`:
+
+| Condition | What it does |
+|---|---|
+| **Filtered** (production) | Search with the gold companies and periods as filters, which is how the agent calls `search_filings` |
+| **Question only** (diagnostic) | The retriever infers companies and years from the question |
+
+Scripts: `eval/retrieval/run.py` (strict scoring, stage ablation) and `eval/retrieval/judge.py` (judged relevance and sufficiency). Outputs are in `results/retrieval/erabench-ask/` (`report.md`, `report-judged.md`, `judge-audit.md`).
+
+### 7.1 Strict scoring was too tight
+
+The first scoring counted a source as found only when a returned chunk held its gold quote. Filtered Recall@8 was 0.821 and MRR@8 0.461.
+
+**Why that's too tight:** earnings releases state the same figure in several places: the headline, the highlights and the tables.
+- **BKNG Q2 2026 gross bookings:** the release headline, which states the figure, ranked first; the gold table row ranked tenth.
+- **DASH Q2 2026 revenue and adjusted EBITDA:** a highlights table stating both ranked first, but strict MRR was 0.25.
+
+**A quick number-matching fix was too loose.** Counting any chunk from the right company and period that contains the answer number raised MRR to 0.76. But a spot check of 12 of those matches found 4 coincidences:
+- DASH "$1.1 billion" was D&A and contribution profit, not EBITDA guidance.
+- UBER "$1.6 billion" was a gain on securities.
+- BKNG "10" came from "10-K".
+
+### 7.2 Judged scoring on the final top 8
+
+**What gets judged:** exactly what the LLM receives. That is the 8 results of `search_filings` as the agent sees them: full parent text (never truncated) plus company, form, period, filing date, item and units. Intermediate candidates aren't judged. The teacher model (temperature 0, no thinking) makes two kinds of judgment:
+
+| Judgment | Question asked | Relevant or sufficient when |
+|---|---|---|
+| **Answer-bearing relevance**, per result and needed fact | Does this result state the fact? | It states that fact's value for the same metric, company and period, anywhere in the filing. A headline or highlights bullet counts; the same number for a different metric, segment, period or company does not. Results holding the gold quote always count. |
+| **Context sufficiency**, per question | Do the 8 results together let an analyst answer correctly and completely? | Every value needed is stated with an unambiguous metric, company, period and unit. A table row counts only when its headers pin these down. |
+
+**Scale:** 2,982 relevance verdicts (4 failed to parse) and 472 sufficiency verdicts (1 failed). Unparsed verdicts count as not relevant.
+
+**Production (filtered):**
+
+| Relevance | Context sufficiency@8 | Hit@8 | **Recall@8** | nDCG@8 | All@8 | MRR@8 (diagnostic) | Recall@1 | Recall@3 | Recall@5 |
+|---|---|---|---|---|---|---|---|---|---|
+| **Answer-bearing (judged)** | **0.898** (0.860–0.932) | **0.983** | **0.960** (0.938–0.980) | **0.885** | 0.945 | 0.818 | 0.636 | 0.893 | 0.953 |
+| Strict (gold quote only; lower bound) | — | 0.852 | 0.821 (0.775–0.870) | 0.582 | 0.792 | 0.461 | 0.241 | 0.580 | 0.756 |
+
+**Question only (diagnostic):**
+
+| Relevance | Context sufficiency@8 | Hit@8 | Recall@8 | nDCG@8 | MRR@8 |
+|---|---|---|---|---|---|
+| Answer-bearing (judged) | 0.805 (0.754–0.856) | 0.936 | 0.895 (0.859–0.930) | 0.755 | 0.684 |
+| Strict | — | 0.636 | 0.600 (0.541–0.662) | 0.432 | 0.346 |
+
+**Dev and test are the same under strict scoring** (filtered Recall@8 0.818 vs. 0.825), so there is no tuning effect.
+
+**The 24 insufficient production contexts:**
+
+| Kind | About how many | Examples |
+|---|---|---|
+| **Judge too strict** | 8 | DASH adjusted EBITDA margin (revenue and EBITDA were both retrieved; the margin needs a division). The TheFork buyer false premise (the results do show the real buyer). Out-of-coverage Didi and Priceline-vs-Booking entity questions. |
+| **Real misses** | 16 | Guidance-vs-actual questions where the prior quarter's guidance range wasn't retrieved (LYFT Q4 2025 adjusted EBITDA, CART Q4 2025 adjusted EBITDA, CART Q2 2026 GTV). Two-company questions missing one company (CART Q2 2026 orders). ABNB nights plus experiences. |
+
+### 7.3 Stage ablation (engineering diagnostic, strict scoring)
+
+Each stage's ranking is built from the same candidates: keyword and dense are each retriever on its own, and fused is RRF before the reranker.
+
+| Stage | Recall@1 | Recall@5 | Recall@8 | Recall@20 | MRR@8 | nDCG@8 |
+|---|---|---|---|---|---|---|
+| Filtered: keyword | 0.211 | 0.547 | 0.681 | 0.865 | 0.361 | 0.468 |
+| Filtered: dense | 0.282 | 0.623 | 0.737 | 0.809 | 0.465 | 0.553 |
+| Filtered: fused (RRF) | 0.256 | 0.627 | 0.739 | 0.915 | 0.431 | 0.533 |
+| **Filtered: reranked** | 0.241 | **0.756** | **0.821** | 0.909 | 0.461 | 0.582 |
+| Question only: keyword | 0.059 | 0.153 | 0.188 | 0.258 | 0.102 | 0.133 |
+| Question only: dense | 0.192 | 0.477 | 0.549 | 0.676 | 0.337 | 0.401 |
+| Question only: reranked | 0.189 | 0.548 | 0.600 | 0.669 | 0.346 | 0.432 |
+
+**Findings:**
+- **The reranker earns its place.** It adds 8 points of Recall@8 over fusion (13 at Recall@5). Fusion adds little over dense alone at @8, but it lifts Recall@20, giving the reranker better candidates.
+- **Filters are essential.** Without them keyword search collapses (0.188) because near-identical tables repeat every quarter. Latency is 1.5 s with filters vs. 48.7 s without (median, including decomposition).
+
+### 7.4 Compared with V1
+
+V1's Recall@8 of 0.917 came from a different setting: 4 companies' annual 10-Ks, with each fact in one filing. This corpus has 8 companies and every quarter's release and 10-Q, with the same tables repeated across quarters. Only the judged production numbers above describe the current agent.
+
+**Validation still to do:** `judge-audit.md` holds 40 relevance and 40 sufficiency verdicts for human review (agree or disagree). The judge is the same teacher model that answers, so their errors may be correlated. Report the agreement rate next to the headline.
+
+## 8. Forecast backtest and consensus (2026-12-08/09)
+
+### 8.1 Setup
+
+**Script:** `eval/forecast/backtest.py`, with scoring in `score.py`.
+
+**Data:** a Q3 corpus copy (`data/v4-q3`, gitignored in the agent repo). For each company and quarter, the forecast is made the day after the prior quarter's release, from data public by then. Leakage is checked with `no_future_input`.
+
+**Metrics:**
+- **Accuracy:** median absolute percentage error (MdAPE) on revenue, the main KPI and GAAP diluted EPS.
+- **Naive baseline:** seasonal naive. "Beats naive" counts the forecasts closer than it, with a Wilcoxon p-value.
+- **Consensus:** the Alpha Vantage EPS estimate. Compared only on same-basis quarters, where Alpha Vantage's reported EPS is within 5% of GAAP.
+
+**Forecasters:**
+
+| Name | What it is |
+|---|---|
+| **Defaults** (production, `proposer.method: defaults`) | The agent's no-LLM forecast engine. Growth starts at last year-over-year and fades ×0.9; ratios move with history; seasonal shares come from 3 years; a TLC/BTS/FRED nowcast; guided lines are solved to the guidance midpoint. |
+| **Teacher** (ablation, `llm`) | Qwen3.6-27B proposes values for the drivers guidance doesn't anchor, within bounds and with cited evidence. Code builds the model. |
+| **Improved teacher** (agent `a211d08`) | The teacher proposer after the fixes in §8.3: 3 votes, the events review as input, and below-the-line drivers. |
+
+### 8.2 Results
+
+**2026 Q1–Q3** (8 companies; 24 revenue, 21 KPI and 21–23 EPS forecasts; teacher runs median over k=4 samples):
+
+| Forecaster | Revenue MdAPE | Main KPI MdAPE | **EPS MdAPE** | EPS beats naive | EPS vs. consensus (12 same-basis quarters) |
+|---|---|---|---|---|---|
+| Seasonal naive | 2.2% | 1.1% | 98.9% | — | — |
+| **Defaults** | 2.5% | 1.3% | **24.3%** | 16/21 (p = 0.013) | closer 6/12; 12.1% vs. 17.8% |
+| Teacher | 2.8% | 1.7% | 24.5% | 16/21 | closer 6/12; 12.1% vs. 17.8% |
+| Improved teacher | 2.5% | 1.3% | 18.4% | 17/21 (p = 0.026) | closer 7/12; 6.7% vs. 17.8% |
+
+**2025 Q1–Q4 holdout** (quarters the fixes were never designed on; 32 revenue, 28 KPI and 30 EPS forecasts):
+
+| Forecaster | Revenue MdAPE | Main KPI MdAPE | **EPS MdAPE** | EPS beats naive | EPS vs. consensus (16 same-basis quarters) |
+|---|---|---|---|---|---|
+| Seasonal naive | 2.9% | 1.5% | 76.7% | — | — |
+| **Defaults** | 2.6% | 1.3% | **58.8%** | 23/30 (p = 0.004) | closer 6/16; 33.5% vs. **22.2%** |
+| Improved teacher | 2.5% | 1.3% | 45.1% | 22/30 (p = 0.009) | closer 8/16; 34.4% vs. **22.2%** |
+
+**Paired EPS comparison**, improved teacher vs. defaults, on the forecasts the teacher changed:
+
+| Period | Changed | Teacher closer | Sign test |
+|---|---|---|---|
+| 2026 Q1–Q3 | 17 | 9 | p = 1.0 |
+| 2025 holdout | 24 | 12 | p = 1.0 |
+
+**Findings:**
+- **Defaults beat the seasonal naive on EPS clearly in both periods.** They tie it on revenue and KPIs, which are already easy to forecast (errors of 1–3%).
+- **Against consensus, the engine is mixed.** It is closer than the street on 2026 Q1–Q3 (12.1% vs. 17.8% MdAPE) but worse on 2025 (33.5% vs. 22.2%). Neither difference is significant at 12–16 quarters.
+- **The improved teacher lowers median EPS error in both periods** (24.3% → 18.4%, 58.8% → 45.1%). But forecast by forecast it is a coin flip, 9 of 17 and 12 of 24. The median gains come from a few large fixes offset by large misses:
+  - Fixes: LYFT 2025 Q1 error 1153% → 198%; ABNB 2025 Q1 151% → 47%.
+  - Misses: BKNG 2025 Q4 6% → 29%; UBER 2026 Q2 24% → 79%.
+- **Revenue and KPIs are no longer harmed** by the improved teacher; they match defaults.
+
+**Conclusion:** the no-LLM engine stays in production. The LLM proposer is reported as an ablation that hasn't yet beaten its own baseline reliably.
+
+**Caveat:** the teacher was released 2026-04-22, so 2025 results may be in its pretraining data, which would favour it on the holdout. Q4 2026 (§8.4) is the clean test.
+
+### 8.3 Diagnosis of the teacher proposer and fixes
+
+**The first teacher run** (36 reruns on ABNB, TRIP and UBER with proposals logged) applied 32 proposals in 19 runs. Every evidence ID resolved; the problems were in the reasoning:
+
+| Case | What it did | Verdict |
+|---|---|---|
+| ABNB 2026 Q1 (3 of 4 samples) | Read the 14–16% *revenue* guidance as a nights growth rate and raised volume growth from 9.8% to 15% | ❌ Revenue includes price and FX, and code already anchors that guidance. Error went from 0.1% to 4.2%. |
+| ABNB 2026 Q1 (1 of 4 samples) | Found "high-single-digit growth in Nights" in the release and set 8.5% | ✅ Exactly the text-only value the LLM is there for |
+| TRIP | Raised growth and margins on "poised to deliver healthy growth" | ❌ Management tone taken as evidence; TRIP Q3 missed badly |
+| UBER 2026 Q2 | Changed take rate and growth based on KPI trends | ✅ Revenue error went from 0.8% to 0.1% |
+| UBER 2026 Q3 (1 sample) | Argued take rate was compressing but proposed less compression | ❌ The value contradicted its own rationale |
+
+**Why the largest misses were out of reach:** they are below the line (UBER 2026 Q3 EPS 0.25 actual vs. 0.98 forecast; TRIP −2.66 vs. 0.21), and the proposer couldn't touch those items.
+
+**Fixes** (agent `a211d08`; production config unchanged):
+1. **Prompt:** says which guidance code already anchors; says revenue guidance isn't a volume rate; points to outlook text code didn't use; says tone isn't evidence; asks for a check of each value against its rationale.
+2. **Evidence:** "analyst-imposed" values citing only text are dropped in code.
+3. **Votes:** `proposer.votes: 3` keeps a driver only when most runs move it the same way, at their median value.
+4. **Scope:** new drivers `tax_rate`, `share_change` and `other_income` (non-operating income, default 0, so defaults are unchanged), with `proposer.events` feeding in the events review.
+
+**Checks:**
+- The no-LLM forecasts are byte-identical after the change.
+- The agent's test failures are the same before and after.
+
+**What the improved teacher did:** applied 34 proposals on 2026 (share change 15, other income 8, tax 8) and 45 on 2025 (19, 14, 11). Votes and the evidence check dropped the rest.
+
+### 8.4 Q4 2026 forward forecasts (actuals TBD)
+
+Made the day after each Q3 2026 release. Consensus snapshot from 2026-12-08 (Alpha Vantage, street basis). Teacher runs use the first teacher; they differ from defaults only on UBER revenue (16,001 vs. 15,549).
+
+| Ticker | As of | Revenue (defaults) | Main KPI (defaults) | EPS (defaults) | EPS seasonal naive | Consensus EPS (analysts) | Actual |
+|---|---|---|---|---|---|---|---|
+| ABNB | 2026-11-06 | 3,250 | nights 141.4M | 0.54 | 0.80 | – | TBD |
+| BKNG | 2026-11-04 | 5,739 | room nights 290.7M | 2.09 | 1.89 | – | TBD |
+| CART | 2026-10-30 | 1,152 | GTV 11,262 | 0.72 | 0.35 | – | TBD |
+| DASH | 2026-10-30 | 4,720 | GOV 35,900 | 0.72 | 0.93 | – | TBD |
+| EXPE | 2026-11-05 | 3,720 | gross bookings 28,150 | 3.53 | 1.84 | – | TBD |
+| LYFT | 2026-11-06 | 1,804 | gross bookings 5,840 | 0.12 | −1.86 | – | TBD |
+| TRIP | 2026-11-06 | 508 | — | −0.37 | 2.04 | – | TBD |
+| UBER | 2026-11-05 | 15,549 | gross bookings 64,250 | 0.90 | 0.01 | – | TBD |
+
+Revenue and the KPIs are in USD millions, except nights and room nights, which are counts. To score after the Q4 reports (February 2027), rerun `backtest.py --targets 2026Q4` on a corpus that includes them.
+
+## 9. Judge calibration
 
 TODO: κ and % agreement per dimension on the 50 human-verified runs.
 
-## 6. Training data
+## 10. Training data
 
 TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DPO).
 
-## 7. Checkpoints
+## 11. Checkpoints
 
 | Model | pass@1 (mean ± std, 3 seeds) | pass^4 | Safety gate | Median s/run | Tokens/run |
 |---|---|---|---|---|---|
@@ -130,6 +372,6 @@ TODO: rejection rates and accepted distribution (SFT); pair counts by bucket (DP
 | + SFT + DPO | | | | | |
 | Teacher (Qwen3.6-27B) | | | | | |
 
-## 8. Distribution shift
+## 12. Distribution shift
 
 TODO: tool-call distribution, calls per run, step cost, failure buckets, abstention balance, held-out companies, fixed / broken tasks.
