@@ -26,8 +26,8 @@
 
 | Set | Tasks | Source |
 |---|---|---|
-| `core` | 300 | Dev split: 132 ask, 77 research, 53 investigate, 38 multi-turn |
-| `core-test` | 200 | Test split, same mode mix as `core` |
+| `core` | 300 | 132 ask, 77 research, 53 investigate, 38 multi-turn |
+| `core-test` | 200 | Held out, same mode mix as `core` |
 
 | `core` level | Tasks | Definition |
 |---|---|---|
