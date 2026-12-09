@@ -6,7 +6,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **SFT set from `core`: built.** `training/data/sft-core.jsonl` has 220 runs, 436 conversations (`training/select_sft.py`, funnel in `distill_note.md`). Built from replayed traces: `training/replay_traces.py` replays a run's traces through the agent at the baseline commit, and its telemetry writes `telemetry.db` for `build_sft.py`. Replay results in `results/replay-core-teacher/` (1,043 match, 53 mismatch, 1 error).
 
-**Data and eval statistics (started 2026-12-09, finishing now: token weighting, label-noise audit, per-company and per-mode inference on `core`):** (1, done) power estimate for `core-test` and a paired bootstrap script, (2) token weighting, (3) label-noise audit of 30 kept runs, (4) per-company reporting (needs `core-test` runs), (5, done) near-duplicate trajectories with embeddings. Results go in `distill_note.md`.
+**Data and eval statistics: done** except per-company on `core-test`, which needs 4B runs there. Results in `distill_note.md`: power, near-duplicates, teacher vs 4B by mode and company (`training/data_stats.py`), token weighting, label-noise audit.
 
 ## Decisions (2026-12-09)
 
@@ -17,8 +17,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## Next
 
-- (2) Token weighting: per-token loss lets investigate/research runs dominate; decide on per-conversation or per-turn normalisation.
-- (3) Label-noise audit: read 30 kept runs from `sft-core.jsonl` and check answers against golds.
+- Decide: plain per-token loss (recommended; weighting schemes change little), and whether to drop investigate runs that skip the "why" (2 of 30 in the audit).
 - (4) Run the 4B base on `core-test` with k ≥ 4, then per-company reporting.
 - Train the 4B on `sft-core.jsonl`.
 
@@ -51,3 +50,4 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 | 2026-12-09 | Replay of all 1,097 passing `core` teacher runs finished; SFT set built with the cleanup rules |
 | 2026-12-09 | Power estimate on `core-test` and paired bootstrap script (`training/stats.py`) |
 | 2026-12-09 | Near-duplicate checks; dropped 3 SFT tasks near-identical to `core-test` questions |
+| 2026-12-09 | Statistics: teacher vs 4B by mode/company with CIs, token weighting, label-noise audit of 30 runs |

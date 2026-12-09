@@ -242,3 +242,69 @@ Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl` b
 - The closest matches are templated questions on the same company and metric at a different period, e.g. `gen-mt-margin-model-dash-2026q2` asks "What was DoorDash's adjusted EBITDA in Q2 2026?" in its first turn, which is also a `core-test` question.
 - Trajectories are not near-duplicates across tasks beyond trivially short runs.
 - The 3 tasks at cosine ≥ 0.98 are now dropped from the SFT set (`NEAR_TEST` in `select_sft.py`).
+
+## Teacher vs 4B on `core`, by mode and company
+
+Script: [`training/data_stats.py`](../training/data_stats.py). Pass rates with 95% task-clustered bootstrap CIs; gap = teacher − 4B, paired by task. Teacher k=4, 4B k=2.
+
+| Group | Tasks | Teacher | 4B | Gap [95% CI] |
+|---|---|---|---|---|
+| **All** | 300 | 0.914 [0.888, 0.938] | 0.655 [0.608, 0.700] | **0.259** [0.216, 0.303] |
+| Ask | 132 | 0.953 [0.919, 0.979] | 0.739 [0.674, 0.803] | 0.214 [0.155, 0.277] |
+| Research | 77 | 0.994 [0.984, 1.000] | 0.890 [0.825, 0.948] | 0.104 [0.045, 0.169] |
+| Investigate | 53 | 0.670 [0.580, 0.755] | 0.283 [0.208, 0.358] | 0.387 [0.288, 0.486] |
+| Multi-turn | 38 | 0.961 [0.914, 0.993] | 0.408 [0.276, 0.539] | 0.553 [0.408, 0.691] |
+| ABNB | 59 | 0.898 [0.831, 0.958] | 0.754 [0.653, 0.847] | 0.144 [0.064, 0.229] |
+| BKNG | 38 | 0.934 [0.868, 0.987] | 0.658 [0.526, 0.776] | 0.276 [0.158, 0.408] |
+| CART | 60 | 0.912 [0.854, 0.963] | 0.667 [0.567, 0.767] | 0.246 [0.150, 0.346] |
+| DASH | 51 | 0.902 [0.838, 0.956] | 0.559 [0.431, 0.676] | 0.343 [0.235, 0.456] |
+| EXPE | 48 | 0.896 [0.818, 0.964] | 0.729 [0.604, 0.844] | 0.167 [0.083, 0.266] |
+| LYFT | 32 | 0.930 [0.867, 0.977] | 0.625 [0.469, 0.781] | 0.305 [0.164, 0.461] |
+| TRIP | 47 | 0.883 [0.798, 0.957] | 0.681 [0.564, 0.787] | 0.202 [0.106, 0.309] |
+| UBER | 36 | 0.931 [0.875, 0.972] | 0.681 [0.556, 0.806] | 0.250 [0.132, 0.375] |
+
+| Test (4B runs) | χ² | df | p |
+|---|---|---|---|
+| Pass rate differs by mode | 131.1 | 3 | 3e-28 |
+| Pass rate differs by company (single-company tasks) | 12.6 | 7 | 0.08 |
+
+- The teacher beats the 4B on 125 tasks and loses on 9. The gap is significant in every mode and every company.
+- Mode explains the 4B's failures; company does not, at this sample size. Company CIs overlap heavily, so per-company differences on `core-test` will be hard to resolve.
+- The χ² tests treat runs as independent; with 2 runs per task the p-values are somewhat optimistic.
+- `core-test` has more BKNG, UBER and LYFT, whose gaps are near or above average, so its 4B score may come out slightly lower than on `core`.
+
+## Token weighting (`sft-core.jsonl`)
+
+Loss tokens = assistant content plus tool calls, Qwen3.5-4B tokenizer. 435,752 loss tokens over 436 conversations; per conversation median 889, p90 1,960, p99 3,811, max 6,778. The longest 10% of conversations hold 27.5% of the tokens.
+
+| Share of the loss by mode | Per token | Per assistant turn | Per conversation | √tokens |
+|---|---|---|---|---|
+| Ask | 0.191 | 0.240 | 0.220 | 0.211 |
+| Research | 0.131 | 0.109 | 0.073 | 0.104 |
+| Investigate | 0.431 | 0.284 | 0.401 | 0.410 |
+| Multi-turn | 0.248 | 0.368 | 0.305 | 0.275 |
+
+| Share of the loss by level | Per token | Per assistant turn | Per conversation | √tokens |
+|---|---|---|---|---|
+| Easy | 0.141 | 0.144 | 0.115 | 0.128 |
+| Gap | 0.859 | 0.856 | 0.885 | 0.872 |
+
+- Weighting changes little: the selection already put 86–89% of the loss on gap tasks under every scheme.
+- Per token gives investigate 43% of the loss; per turn shifts weight to multi-turn. Plain per-token loss is fine, as length is not extreme (p99 under 4k tokens).
+
+## Label-noise audit (30 kept runs)
+
+Random sample (seed 0) of 30 conversations from `sft-core.jsonl`, final answer read against the gold and required points.
+
+| Verdict | Runs | Share [95% CI] |
+|---|---|---|
+| Correct and complete | 25 | 83% [66, 93] |
+| Correct, weak on a required point (driver not named, "why" not explained) | 2 | 7% [1, 21] |
+| Correct, but muddled reasoning in the `work` field | 1 | 3% [0, 17] |
+| Correct, last digit rounded differently from gold (1,685.20 vs 1,685.19) | 2 | 7% [1, 21] |
+| Wrong final answer | 0 | 0% [0, 12] |
+
+- No wrong answers: label noise in the strict sense is under ~12%.
+- The weaker runs are investigate tasks (`inv-uber-guide-vs-model-q3`, `gen-inv-margin-path-trip-2026q2`) whose answer declines to explain the difference because the sub-answer's driver claims are unverified. The rule-based scorer passes them; training on them teaches the student to skip the "why".
+- Investigate `work` fields are long and sometimes argue with the citation rules mid-answer (`gen-inv-guide-beat-dash-marketplace_gov-2026q2`).
+- The sample has 2 repeated tasks (2 runs of `gen-yoy-lyft-revenue-2025q3`, 2 turns of `gen-mt-margin-model-dash-2025q3`), consistent with up to 2 runs per task.
