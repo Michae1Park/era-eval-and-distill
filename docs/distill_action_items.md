@@ -8,6 +8,12 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **Data and eval statistics: done** except per-company on `core-test`, which needs 4B runs there. Results in `distill_note.md`: power, near-duplicates, teacher vs 4B by mode and company (`training/data_stats.py`), token weighting, label-noise audit.
 
+**SFT on `sft-core.jsonl` (started 2026-12-09):** LoRA r16, lr 1e-4, 2 epochs, `--max-len 122880`, output `training/runs/core-sft` (log `training/runs/core-sft/train.out`). Restart:
+```bash
+uv run python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
+```
+Then: 4B base on `core-test`, k=4.
+
 ## Decisions (2026-12-09)
 
 - Allow at most 1 recovered tool error per run (injected errors not counted).
