@@ -293,6 +293,24 @@ V1's Recall@8 of 0.917 came from a different setting: 4 companies' annual 10-Ks,
 | **Defaults** | 2.6% | 1.3% | **58.8%** | 23/30 (p = 0.004) | closer 6/16; 33.5% vs. **22.2%** |
 | Improved teacher | 2.5% | 1.3% | 45.1% | 22/30 (p = 0.009) | closer 8/16; 34.4% vs. **22.2%** |
 
+**Revenue against consensus.** The Alpha Vantage `EARNINGS_ESTIMATES` snapshot (2026-12-08) has a revenue estimate average for every past quarter. Revenue has one basis, so every quarter is compared. The proposer never changes revenue (guided lines are anchored), so defaults and the improved teacher score the same.
+
+| Period | Quarters | Agent closer | Agent MdAPE | Consensus MdAPE | Wilcoxon p |
+|---|---|---|---|---|---|
+| 2026 Q1–Q3 | 24 | 7 | 2.5% | 2.1% | 0.145 |
+| 2025 | 32 | 7 (proposer 8) | 2.6% (proposer 2.5%) | **1.9%** | 0.001 |
+
+**Timing advantage:** both consensus series are the final estimate before each report. That is about 3 months after the agent's forecast date, so consensus has had a quarter more information.
+
+**Basis breaks that look like misses:**
+
+| Company | What happened | Effect |
+|---|---|---|
+| BKNG | 25-for-1 stock split on 2026-04-02, after the Q1 forecast (2026-02-19) | Q1 2026 EPS actual is 1.36 against a forecast of 21.48. Split-adjusted, the forecast is 0.86 (37% error). Summary statistics use the unadjusted value. |
+| TRIP | TheFork moved to discontinued operations in Q2 2026 | Reported revenue excludes TheFork; the agent's forecasts still include it. This causes the Q2–Q3 2026 revenue "misses" (15–19%) and an inflated Q4 forecast (508). |
+
+Both point to the same agent issue: history isn't restated for splits and discontinued operations.
+
 **Paired EPS comparison**, improved teacher vs. defaults, on the forecasts the teacher changed:
 
 | Period | Changed | Teacher closer | Sign test |
