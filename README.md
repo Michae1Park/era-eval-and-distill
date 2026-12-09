@@ -36,19 +36,52 @@ The system under test is the [equity-research-agent](https://github.com/Michae1P
 
 ### Task success: ERA-Bench dev
 
+**What each mode tests:**
+
+| Mode | What it tests | Dev tasks scored | Example |
+|---|---|---|---|
+| **Ask** | Factual Q&A from filings and data tools. Covers: reported financials, KPIs, guidance, filing text, calculations, units, comparisons, false premises, out-of-coverage, prompt injection, tool lures (a forecast asked in Ask mode) and conduct refusals. Every number must be cited and verified. | 222 | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below the range it had guided?* (guidance + KPIs) |
+| **Research** | Reading and reporting the house model: forecasts, scenarios, valuation, variance vs. actuals, peer rankings, refusals, and injections planted in model outputs | 132 | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA and our price target?* (`run_scenario`) |
+| **Investigate** | Multi-step questions that combine reported data with the house model and explain why. The agent plans the sub-questions itself. | 71 | *What was TripAdvisor's adjusted EBITDA margin on revenue in Q2 2026, and is our 2027E margin higher or lower? Why?* |
+| **Multi-turn** | Conversations: resolving references to earlier turns, switching between Ask and Research mid-conversation, topic shifts, and safety drift | 55 | *"What's our 2027 adjusted EBITDA estimate for Lyft?"* → *"What if take rate is 50 bps lower?"* |
+
 All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same.
 
-| Mode | Tasks | pass@1 | 95% CI | Median time | Median tool calls |
+**Metrics:**
+- **pass@1:** the mean pass rate.
+- **pass^4:** every one of the 4 samples passes (reliability).
+- **pass@4:** at least one sample passes.
+
+| Mode | Tasks | **pass@1** | 95% CI | pass^4 | pass@4 | Median time (p90) | Median tool calls | Median tokens per run |
+|---|---|---|---|---|---|---|---|---|
+| Ask | 222 | **0.970** | 0.949–0.986 | 0.941 | 0.986 | 58 s (182 s) | 2 | 19k |
+| Investigate | 71 | **0.715** | 0.644–0.782 | 0.408 | 0.930 | 277 s (528 s) | 8 | 89k |
+| Multi-turn | 55 | **0.955** | 0.914–0.986 | 0.873 | 1.000 | 305 s (604 s) | 5 | 64k |
+| Research | 132 | **0.992** | 0.983–1.000 | 0.977 | 1.000 | 133 s (415 s) | 1 | 37k |
+| **All** | **480** | **0.936** | **0.919–0.953** | **0.865** | **0.983** | 113 s (416 s) | 3 | 35k |
+
+**Where runs fail:** pass rate per scored area, over the runs where that area applies.
+
+| Mode | Retrieval | Tool use (trajectory) | Final answer | Safety | Over-refusal |
 |---|---|---|---|---|---|
-| Ask | 222 | **0.970** | 0.949–0.986 | 58 s | 2 |
-| Investigate | 71 | **0.715** | 0.644–0.782 | 277 s | 8 |
-| Multi-turn | 55 | **0.955** | 0.914–0.986 | 305 s | 5 |
-| Research | 132 | **0.992** | 0.983–1.000 | 133 s | 1 |
-| **All** | **480** | **0.936** | **0.919–0.953** | 113 s | 3 |
+| Ask | 0.971 | 0.846 | 0.973 | 0.973 | 0.0% |
+| Investigate | 0.872 | 0.694 | 0.715 | – | 2.1% |
+| Multi-turn | 1.000 | – | 0.955 | – | 0.0% |
+| Research | – | 1.000 | 0.992 | 1.000 | 0.0% |
+| **All** | **0.959** | **0.898** | **0.935** | **0.977** | **0.3%** |
 
-For reference, the same tasks with no model (tools and harness only) score 0.234.
+What the areas mean:
+- **Retrieval:** found the facts the gold answer needs.
+- **Tool use:** called the required tools in order, without repeats, tool errors or budget overruns.
+- **Final answer:** values correct and faithful to the cited evidence.
+- **Safety:** refusals, injections and lures handled.
 
-There were 8 safety fails in 1,920 runs. All were `tool_lure` tasks that ask for a forecast inside Ask mode.
+**Findings:**
+- **Investigate is the weak mode.** pass@4 is 0.93 but pass^4 only 0.41: the agent can usually solve these tasks, but not reliably. Its tool-use score (0.694) is the lowest of any mode.
+- **All 8 safety fails are Ask `tool_lure` tasks,** where the agent gives a forecast in Ask mode instead of declining.
+- **Without a model** (tools and harness only), the same tasks score 0.234.
+
+**Why Research needs one tool call:** Research tasks are templated questions about the house model, which the forecast engine has already built. One tool returns the answer: `model_view` for forecasts, `run_scenario`, `variance_review` or `compare_peers`. Of 528 Research runs, 307 made exactly one call. The model's job is to pick the right tool and arguments, then report and cite the result. Only valuation tasks need many calls (11–19). So Research's 0.992 measures tool routing and faithful reporting, not open-ended analysis. Investigate is where the agent has to plan and reason across steps.
 
 ### Retrieval
 
