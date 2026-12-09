@@ -20,16 +20,18 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 ### O0. Data basis (agent repo)
 
-- [ ] Split adjustment: per-share history (EPS, shares) restated for splits effective by the as-of (BKNG 25-for-1 on 2026-04-02)
-- [ ] Discontinued operations: history restated to continuing operations when a filing reclassifies a business (TRIP TheFork from Q2 2026)
-- [ ] Backtest rerun on the fixed basis: `defaults-2025`, `defaults-2026q1q3`
-- [ ] **Gate:** BKNG 2026Q1 EPS and TRIP 2026Q2–Q3 revenue forecasts are on the actuals' basis; no other forecast changes by more than rounding
+- [x] Split adjustment: per-share history restated once a split is disclosed, by filing date vs. the split's effective date (BKNG 25-for-1 on 2026-04-02, disclosed in the 10-K of 2026-02-18) (agent `215aad1`)
+- [x] Discontinued operations: after a filing restates revenue, history goes on the continuing basis: exact where newer cumulative facts allow (Q1 = H1 − Q2), otherwise scaled by the restatement ratio and marked `basis_estimated` (TRIP TheFork, filed 2026-08-06) (agent `215aad1`)
+- [x] Backtest rerun on the fixed basis: `o0-defaults-2025` (unchanged), `o0-defaults-2026q1q3`
+- [x] **Gate:** BKNG 2026Q1 EPS 21.48 → 0.86 (actual 1.36); TRIP 2026Q3 revenue 518 → 466 (actual 436). TRIP 2026Q2 stays on the old basis: the reclass was first filed after that forecast (leak-safe). No other forecast changed by more than 0.5%
 
 ### O1. Judgment eval (this repo); build before changing the agent
 
-- [ ] ~40 judgment tasks, Research and Investigate, all 8 companies, as-ofs where actuals exist: assumption at risk; model vs. guidance vs. consensus; where we differ from the street and who's right; what would make the estimate wrong; what changed and what it does to the model. Each with required points (evidence, the right driver, a scenario run) and as-of-safe gold
-- [ ] Outcome scoring (backtest): proposed changes vs. defaults on actuals; flagged risks vs. the next quarter's surprises; direction calls vs. consensus
-- [ ] Process metrics from traces: share of answers that challenge an assumption, distinct evidence sources, scenario and `set_assumption` use
+**Iteration:** every change runs on the judgment **quick set** first (`eval/judgment/quick.tsv`, 12 tasks, k=1, ~15 min, user's call 2026-12-09); the full 40 at k=4 only at gates. Commands in [`action_items.md`](action_items.md#current-state-2026-12-09-agent-overhaul).
+
+- [x] 40 judgment tasks (`eval/judgment/tasks.yaml`, 6 kinds: direction, assumption at risk, EPS risk, street, what changed, cross-company), 12 in the quick set; all 8 companies, as-ofs the day after the Q1 and Q2 2026 prints; 5-point rubric each; the judge sees only as-of-safe reference facts (`aa51bcf`)
+- [x] Outcome scoring vs. Q2/Q3 2026 actuals: direction call, driver hit, EPS risk source, who's right vs. consensus, cross-company pick (`eval/judgment/judge.py`)
+- [x] Process metrics: calls, distinct evidence tools, scenario use, seconds
 - [ ] Judge calibration on these tasks (plan step 2 method): user labels a sample; κ per rubric dimension
 - [ ] Baseline: the current agent (`eval-baseline-v1`) on the judgment tasks, k=4
 - [ ] Regression set: `core` + quick sets + retrieval + forecast backtest at `baseline-v1` numbers
