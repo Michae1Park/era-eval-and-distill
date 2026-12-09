@@ -4,7 +4,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-Nothing running.
+**Data analysis of `core` (teacher runs as SFT source) vs `core-test`**: composition, balance, label confidence, length, behavior, diversity, coverage, contamination. CPU only. Script in the scratchpad; results go to the "Data Analysis & Cleanup" section of `distill_note.md`.
 
 ## Next
 
