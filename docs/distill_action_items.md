@@ -15,12 +15,15 @@ taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/sft-cor
 Then: 4B base on `core-test`, k=4.
 - **Done:** 110 steps in 28 min, train loss 0.049; adapter and merged model in `training/runs/core-sft/`.
 
-**4B base on `core-test`, k=4 (running since 2026-12-09):** 800 runs, 8 workers, label `core-test-4b-base-2314fd7`, log `results/logs/core-test-4b-base.log`. Server: 4B on port 8003 with `--max-num-seqs 8` (log `results/logs/serve-4b-8003.log`). Rerunning resumes:
+**Base and SFT 4B on `core-test`, k=4, side by side (since 2026-12-09 16:35 KST):** two vLLM servers on the one GPU at 0.42 memory each, `--max-num-seqs 8`: base on port 8003, SFT (`training/runs/core-sft/merged`, served as `core-sft`) on 8004. Labels `core-test-4b-base-2314fd7` (resumed, 380 of 800 done) and `core-test-4b-sft-core-2314fd7`; logs `results/logs/core-test-4b-{base,sft}.log`, server logs `results/logs/serve-*-800{3,4}.log`. Launch every long job with `setsid nohup taskset -c 16-31 ... & disown`; rerunning resumes:
 ```bash
-CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 ~/miniconda3/envs/vllm_py311/bin/vllm serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port 8003 --dtype bfloat16 --gpu-memory-utilization 0.85 --max-model-len 32768 --max-num-seqs 8 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice
-taskset -c 16-31 uv run python eval/harness/run.py --label core-test-4b-base-2314fd7 --split test --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 8 --set agent_repo=../equity-research-agent-2314fd7 generation.model=openai:Qwen/Qwen3.5-4B generation.base_url=http://localhost:8003/v1
+V=~/miniconda3/envs/vllm_py311/bin/vllm; A=(--dtype bfloat16 --gpu-memory-utilization 0.42 --max-model-len 32768 --max-num-seqs 8 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice)
+CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 $V serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port 8003 "${A[@]}"
+CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 $V serve training/runs/core-sft/merged --served-model-name core-sft --port 8004 "${A[@]}"
+taskset -c 16-31 uv run python eval/harness/run.py --label <label> --split test --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 8 \
+  --set agent_repo=../equity-research-agent-2314fd7 generation.model=openai:<Qwen/Qwen3.5-4B|core-sft> generation.base_url=http://localhost:<8003|8004>/v1
 ```
-Then: the SFT model (`training/runs/core-sft/merged`) on `core-test` with the same settings, compared with `training/stats.py`.
+Then: `uv run python training/stats.py results/core-test-4b-base-2314fd7/test results/core-test-4b-sft-core-2314fd7/test`, by mode and company, into `distill_note.md`.
 
 ## Decisions (2026-12-09)
 
@@ -42,7 +45,7 @@ Then: the SFT model (`training/runs/core-sft/merged`) on `core-test` with the sa
 | What | State | How to restore |
 |---|---|---|
 | GPU | 1× L40S (46 GB), free since the reboot | |
-| 4B server | Running on port 8003 (`--max-num-seqs 8`), for the `core-test` baseline | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
+| 4B servers | Base on 8003 and SFT on 8004, 0.42 GPU memory each, for the `core-test` evals | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
 | Warehouse LLM container | `agentic-warehouse-automation-llm-1` stopped to free the GPU | `docker start agentic-warehouse-automation-llm-1` once done |
 | Agent worktree | `~/workspace/equity-research-agent-2314fd7`, detached at the baseline agent commit; `data/` and `.env` link to the main checkout | `git -C ~/workspace/equity-research-agent worktree remove ../equity-research-agent-2314fd7` when no longer needed |
 | Training venv | `training/.venv` rebuilt locally 2026-12-09 (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130) | `uv venv training/.venv` + pip install those |
