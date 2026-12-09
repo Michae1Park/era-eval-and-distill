@@ -6,7 +6,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 **SFT set from `core`: built.** `training/data/sft-core.jsonl` has 220 runs, 436 conversations (`training/select_sft.py`, funnel in `distill_note.md`). Built from replayed traces: `training/replay_traces.py` replays a run's traces through the agent at the baseline commit, and its telemetry writes `telemetry.db` for `build_sft.py`. Replay results in `results/replay-core-teacher/` (1,043 match, 53 mismatch, 1 error).
 
-**Data and eval statistics (started 2026-12-09):** (1, done) power estimate for `core-test` and a paired bootstrap script, (2) token weighting, (3) label-noise audit of 30 kept runs, (4) per-company reporting (needs `core-test` runs), (5, done) near-duplicate trajectories with embeddings. Results go in `distill_note.md`.
+**Data and eval statistics (started 2026-12-09, finishing now: token weighting, label-noise audit, per-company and per-mode inference on `core`):** (1, done) power estimate for `core-test` and a paired bootstrap script, (2) token weighting, (3) label-noise audit of 30 kept runs, (4) per-company reporting (needs `core-test` runs), (5, done) near-duplicate trajectories with embeddings. Results go in `distill_note.md`.
 
 ## Decisions (2026-12-09)
 
