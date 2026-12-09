@@ -14,7 +14,7 @@ case "$preset" in
   qwen3.6-27b-int4)
     CUDA_VISIBLE_DEVICES=${GPUS:-0,1} exec "${pin[@]}" "$VLLM_BIN" serve cyankiwi/Qwen3.6-27B-AWQ-INT4 --port "$port" \
       --tensor-parallel-size 2 --dtype bfloat16 --attention-backend FLASH_ATTN --gpu-memory-utilization 0.93 \
-      --max-model-len 32768 --max-num-seqs 4 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' \
+      --max-model-len ${MAX_LEN:-118784} --max-num-seqs 4 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' \
       --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice ;;
   qwen3.5-4b)
     CUDA_VISIBLE_DEVICES=${GPUS:-2} exec "${pin[@]}" "$VLLM_BIN" serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port "$port" \
