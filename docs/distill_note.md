@@ -24,10 +24,15 @@
 
 **Eval sets**
 
-| Set | Tasks | Source |
+| Mode | `core` | `core-test` |
 |---|---|---|
-| `core` | 300 | 132 ask, 77 research, 53 investigate, 38 multi-turn |
-| `core-test` | 200 | Held out, same mode mix as `core` |
+| Ask | 132 | 91 |
+| Research | 77 | 53 |
+| Investigate | 53 | 30 |
+| Multi-turn | 38 | 26 |
+| **Total** | **300** | **200** |
+
+`core-test` is held out and copies `core`'s mix of mode and category (30 combinations). It has no runs yet, so it has no levels.
 
 | `core` level | Tasks | Definition |
 |---|---|---|
