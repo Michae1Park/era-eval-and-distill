@@ -188,3 +188,41 @@ How much the tool-error rule allows (after the trajectory step):
 - A strict no-error rule drops a third of the gap tasks (116 → 75) and most investigate tasks. Allowing 1 recovered error keeps 99 gap tasks.
 - Open questions: the error tolerance, whether to weight toward gap, investigate and multi-turn, and what to do with the 4 overlapping research questions.
 - The core teacher runs have no call log (`telemetry.db`), which `build_sft.py` needs. SFT conversations must either be rebuilt from the traces or the runs redone with the call log on.
+
+## SFT set from `core` (replayed traces)
+
+All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch and 1 errored. Most mismatches come from the agent's research book carrying DASH model versions across tasks, so results depend on replay order. Mismatched runs are dropped. Script: [`training/select_sft.py`](../training/select_sft.py), output `training/data/sft-core.jsonl`.
+
+| Step | Runs | Conversations | Tasks | Easy | Gap |
+|---|---|---|---|---|---|
+| Passing teacher runs replayed | 1,097 | 1,781 | 292 | 156 | 116 |
+| Replay matches the trace | 1,046 | 1,701 | 279 | 152 | 110 |
+| Task not in `core-test` | 1,026 | 1,681 | 274 | 147 | 110 |
+| Teacher passes the task in ≥ 3 of 4 runs | 999 | 1,582 | 257 | 147 | 110 |
+| Trajectory checks pass, answered within budget | 882 | 1,451 | 234 | 130 | 104 |
+| At most 1 recovered tool error | 805 | 1,210 | 223 | 129 | 94 |
+| Identical runs of a task removed | 678 | 1,053 | 223 | 129 | 94 |
+| At most 2 runs per task | 419 | 669 | 223 | 129 | 94 |
+| All gap runs plus ~20% easy (1 run per task, spread over categories) | 222 | 442 | 138 | 44 | 94 |
+
+| Mode | Conversations in the final set |
+|---|---|
+| ask | 96 |
+| multi_turn | 51 |
+| investigate | 43 |
+| research | 32 |
+
+## Power on `core-test`
+
+Script: [`training/stats.py`](../training/stats.py) (task-clustered bootstrap CI, paired bootstrap between two runs). Within-task variance is taken from the 4B base on `core` (0.655, 95% CI [0.608, 0.700] over 300 tasks, k=2).
+
+Smallest pass-rate gain detectable at α = 0.05, 80% power, paired by task:
+
+| Runs per task (k) | 200 tasks (`core-test`) | 300 tasks |
+|---|---|---|
+| 1 | 6.8 pts | 5.6 pts |
+| 2 | 4.8 pts | 3.9 pts |
+| 4 | 3.4 pts | 2.8 pts |
+| 8 | 2.4 pts | 2.0 pts |
+
+- This counts only run-to-run noise, so it is a lower bound. Use k ≥ 4 on `core-test` to see gains of ~3 points.
