@@ -14,6 +14,8 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
   Shards: `full-dev-teacher-2314fd7` 0–5 of 6; `dev-teacher-fill2`, `core-teacher-topup` and `dev-teacher-fill` 0 of 1 each.
 - Then: apply the cleanup rules (teacher ≥ 3/4, trajectory checks, ≤ 1 recovered tool error, drop the 5 overlapping tasks, dedupe, cap per task, weight toward gap with ~20% easy replay) and build the SFT set.
 
+**Data and eval statistics (started 2026-12-09):** (1) power estimate for `core-test` and a paired bootstrap script, (2) token weighting, (3) label-noise audit of 30 kept runs, (4) per-company reporting (needs `core-test` runs), (5) near-duplicate trajectories with embeddings. Results go in `distill_note.md`.
+
 ## Decisions (2026-12-09)
 
 - Allow at most 1 recovered tool error per run (injected errors not counted).
