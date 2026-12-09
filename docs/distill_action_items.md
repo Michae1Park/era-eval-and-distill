@@ -42,3 +42,4 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 | 2026-12-09 | Baseline on `core` written to `distill_note.md` |
 | 2026-12-09 | Rebuilt `core`/`core-test` on 4 teacher runs per task (3 tasks swapped in `core`, 2 in `core-test`) |
 | 2026-12-09 | Freed the GPU, served the 4B and started the 4B top-up run |
+| 2026-12-09 | Renamed this file to `distill_action_items.md` |
