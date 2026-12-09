@@ -52,7 +52,6 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 |---|---|---|
 | `model_assumptions` | Every driver: value, source (default, anchor or proposal), formula, history | Questioning assumptions |
 | `explain_line` | Decomposes a forecast line into drivers | Finding what drives a number |
-| `consensus` | Street EPS and revenue estimates as of a date (leak-safe) | Reconciling with the street |
 | `events` | The events review on demand | Reconciling with what changed |
 | `set_assumption` | A bounded value, evidence required, written to a draft version | Acting on a view |
 | `compare_versions` | Draft vs. base: changed lines, EPS and price-target effect | Showing impact |
@@ -191,6 +190,8 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 | 2026-12-09 | The forecast LLM proposer stays an ablation; production forecasts are the no-LLM defaults until the LLM beats them per forecast on the holdout |
 | 2026-12-09 | Consensus compared for EPS (same-basis quarters only) and revenue (all quarters); KPI consensus has no free source |
 | 2026-12-09 | Minimise eval runs (user): roll out the O2/O3 features first, then one judgment quick-set eval (12 tasks, k=1, ~30 min) and a post-mortem; no eval after each change. The full 40 × k=4 and the regression sets only at gates. The judgment baseline is agent `215aad1` (eval-baseline-v1 plus the O0 data fix), so later gains measure reasoning, not data basis |
+| 2026-12-09 | Consensus is eval-only (user): it scores forecasts (defaults vs. agent vs. consensus vs. actuals) and is never an agent tool or input |
+| 2026-12-09 | Thinking mode on for Research and Investigate (user). Research is built and tested first; Investigate and multi-turn are not tested until Research is down. Tools are designed to keep tool calls few |
 | 2026-12-09 | Judgment judge is gpt-oss-20b (other family than the Qwen agent, fits GPU 2 with eager mode and 12k context); uncalibrated until the user labels a sample |
 | 2026-12-09 | Baseline frozen as tags `baseline-v1` / `eval-baseline-v1`. **Agent overhaul** on branch `overhaul` in both repos; distillation paused. This revisits 2026-12-03 (the agent repo is no longer frozen: it changes on `overhaul`, and the baseline is the tag), 2026-12-07 no thinking mode (thinking to be tested for Research and Investigate), and 2026-12-07 re-plan removal (to be re-measured on judgment tasks, not the quick sets) |
 

@@ -41,7 +41,6 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 - [ ] `model_assumptions`: every driver with value, source (default, guidance anchor, proposal), formula and 8-quarter history
 - [ ] `explain_line`: decompose a forecast line into its drivers
-- [ ] `consensus`: street EPS and revenue estimates as of a date (leak-safe)
 - [ ] `events`: the events review callable on demand
 - [ ] `set_assumption` (bounded, evidence required, writes a draft version) and `compare_versions` (draft vs. base: changed lines, EPS and price-target effect)
 - [ ] `note`: hypotheses and findings with evidence, carried through the run
