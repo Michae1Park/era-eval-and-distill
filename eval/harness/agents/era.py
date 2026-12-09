@@ -75,7 +75,7 @@ class EraAgent:
 
     def _agent(self, task: dict, tool_set: str, injected: list, session=None):
         agent = self.factory(task["as_of"], tool_set, session)
-        if hasattr(agent.model, "temperature"):
+        if hasattr(agent.model, "temperature") and getattr(agent.model, "thinking", None) is not True:
             agent.model.temperature = self.config["generation"].get("temperature", 0.0)
         if id(agent.model) not in self._guarded_models:
             agent.model.complete = guarded(agent.model.complete)
