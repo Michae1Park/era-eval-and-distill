@@ -15,15 +15,9 @@ taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/sft-cor
 Then: 4B base on `core-test`, k=4.
 - **Done:** 110 steps in 28 min, train loss 0.049; adapter and merged model in `training/runs/core-sft/`.
 
-**Base and SFT 4B on `core-test`, k=4, side by side (since 2026-12-09 16:35 KST):** two vLLM servers on the one GPU at 0.42 memory each, `--max-num-seqs 8`: base on port 8003, SFT (`training/runs/core-sft/merged`, served as `core-sft`) on 8004. Labels `core-test-4b-base-2314fd7` (resumed, 380 of 800 done) and `core-test-4b-sft-core-2314fd7`; logs `results/logs/core-test-4b-{base,sft}.log`, server logs `results/logs/serve-*-800{3,4}.log`. Launch every long job with `setsid nohup taskset -c 16-31 ... & disown`; rerunning resumes:
-```bash
-V=~/miniconda3/envs/vllm_py311/bin/vllm; A=(--dtype bfloat16 --gpu-memory-utilization 0.42 --max-model-len 32768 --max-num-seqs 8 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice)
-CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 $V serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port 8003 "${A[@]}"
-CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 $V serve training/runs/core-sft/merged --served-model-name core-sft --port 8004 "${A[@]}"
-taskset -c 16-31 uv run python eval/harness/run.py --label <label> --split test --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 8 \
-  --set agent_repo=../equity-research-agent-2314fd7 generation.model=openai:<Qwen/Qwen3.5-4B|core-sft> generation.base_url=http://localhost:<8003|8004>/v1
-```
-Then: `uv run python training/stats.py results/core-test-4b-base-2314fd7/test results/core-test-4b-sft-core-2314fd7/test`, by mode and company, into `distill_note.md`.
+**Base vs SFT 4B on `core-test`: done.** SFT 0.876 vs base 0.728 pass@1 (paired +0.149, CI 0.108–0.191); safety fails 31 → 1. Tables in `distill_note.md`.
+
+Next: per-company breakdown; inspect the 1 SFT safety fail, the 10 regressed tasks and research under-searching (median 1 tool call).
 
 ## Decisions (2026-12-09)
 
@@ -73,3 +67,4 @@ Then: `uv run python training/stats.py results/core-test-4b-base-2314fd7/test re
 | 2026-12-09 | Statistics: teacher vs 4B by mode/company with CIs, token weighting, label-noise audit of 30 runs |
 | 2026-12-09 | Found the random segfaults come from faulty cores 0–15; rebuilt `training/.venv` pinned to 16–31 |
 | 2026-12-09 | `core-test` baseline was killed at 63/800 when a wait task was stopped; restarted with `setsid` (resumed, 737 left). Launch long jobs with `setsid nohup ... & disown` |
+| 2026-12-09 | Base and SFT 4B finished on `core-test` (800 runs each), scored and compared |

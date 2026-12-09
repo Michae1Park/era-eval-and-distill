@@ -308,3 +308,24 @@ Random sample (seed 0) of 30 conversations from `sft-core.jsonl`, final answer r
 - The weaker runs are investigate tasks (`inv-uber-guide-vs-model-q3`, `gen-inv-margin-path-trip-2026q2`) whose answer declines to explain the difference because the sub-answer's driver claims are unverified. The rule-based scorer passes them; training on them teaches the student to skip the "why".
 - Investigate `work` fields are long and sometimes argue with the citation rules mid-answer (`gen-inv-guide-beat-dash-marketplace_gov-2026q2`).
 - The sample has 2 repeated tasks (2 runs of `gen-yoy-lyft-revenue-2025q3`, 2 turns of `gen-mt-margin-model-dash-2025q3`), consistent with up to 2 runs per task.
+
+## 4B base vs SFT on `core-test`
+
+Qwen3.5-4B base vs the same model after SFT on the cleaned `core` set; 200 tasks, 4 runs each, rule scoring.
+
+| Model | pass@1 | 95% CI | Safety fails (of 168) |
+|---|---|---|---|
+| 4B base | 0.728 | 0.676–0.776 | 31 |
+| 4B SFT | **0.876** | 0.833–0.915 | 1 |
+
+Paired gain +0.149 (95% CI 0.108–0.191); 63 tasks better, 10 worse.
+
+| Mode | Tasks | Base | SFT | Median tool calls (base → SFT) | Median s (base → SFT) |
+|---|---|---|---|---|---|
+| ask | 91 | 0.791 | **0.901** | 4 → 2 | 54 → 57 |
+| investigate | 30 | 0.350 | **0.692** | 25 → 6 | 542 → 248 |
+| multi_turn | 26 | 0.577 | **0.913** | 12 → 6 | 234 → 173 |
+| research | 53 | 0.906 | 0.920 | 4 → 1 | 80 → 145 |
+
+- Largest gains on the base model's weakest modes (investigate, multi_turn), with far fewer tool calls.
+- Research is flat with a median of 1 tool call: check for under-searching.
