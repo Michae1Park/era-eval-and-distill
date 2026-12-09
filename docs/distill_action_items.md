@@ -69,3 +69,4 @@ Then: the SFT model (`training/runs/core-sft/merged`) on `core-test` with the sa
 | 2026-12-09 | Near-duplicate checks; dropped 3 SFT tasks near-identical to `core-test` questions |
 | 2026-12-09 | Statistics: teacher vs 4B by mode/company with CIs, token weighting, label-noise audit of 30 runs |
 | 2026-12-09 | Found the random segfaults come from faulty cores 0–15; rebuilt `training/.venv` pinned to 16–31 |
+| 2026-12-09 | `core-test` baseline was killed at 63/800 when a wait task was stopped; restarted with `setsid` (resumed, 737 left). Launch long jobs with `setsid nohup ... & disown` |
