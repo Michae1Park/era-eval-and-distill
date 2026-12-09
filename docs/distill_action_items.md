@@ -13,6 +13,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 training/.venv/bin/python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
 ```
 Then: 4B base on `core-test`, k=4.
+- **Blocked (2026-12-09): the machine is unstable after the freeze.** `import torch, unsloth` segfaults at random points in pure Python code (6/10 succeed with uv Python 3.12, 0/10 with system Python, same files). Disk reads hash identically, so RAM or CPU instability is the likely cause. Run memtest86+ and reset BIOS memory overclock (XMP/EXPO) before training. `training/.venv` was rebuilt with `--no-cache` on the way.
 
 ## Decisions (2026-12-09)
 
