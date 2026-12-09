@@ -29,4 +29,5 @@ Nothing running.
 | 2026-12-09 | Rebuilt `core`/`core-test` on 4 teacher runs per task (3 tasks swapped in `core`, 2 in `core-test`) |
 | 2026-12-09 | Freed the GPU, served the 4B and started the 4B top-up run |
 | 2026-12-09 | Renamed this file to `distill_action_items.md` |
+| 2026-12-09 | `distill_note.md`: level definitions written as sentences |
 | 2026-12-09 | Stopped the 4B top-up run (`core-4b-base-topup-2314fd7`) after about 45 of 600 runs: it would have taken hours, and the limit was 30 min. The 4B stays at k=2 on `core`; the partial results folder is unused |
