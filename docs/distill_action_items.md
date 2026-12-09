@@ -13,7 +13,14 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/sft-core.jsonl --out training/runs/core-sft --max-len 122880
 ```
 Then: 4B base on `core-test`, k=4.
-- **Running since 2026-12-09 ~14:10 KST**, pinned to cores 16–31: 436 conversations kept (max 22k tokens), 110 steps at ~14 s/step, 33 GB GPU. Too much memory to serve the 4B alongside, so the `core-test` baseline runs after.
+- **Done:** 110 steps in 28 min, train loss 0.049; adapter and merged model in `training/runs/core-sft/`.
+
+**4B base on `core-test`, k=4 (running since 2026-12-09):** 800 runs, 8 workers, label `core-test-4b-base-2314fd7`, log `results/logs/core-test-4b-base.log`. Server: 4B on port 8003 with `--max-num-seqs 8` (log `results/logs/serve-4b-8003.log`). Rerunning resumes:
+```bash
+CUDA_VISIBLE_DEVICES=0 taskset -c 16-31 ~/miniconda3/envs/vllm_py311/bin/vllm serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port 8003 --dtype bfloat16 --gpu-memory-utilization 0.85 --max-model-len 32768 --max-num-seqs 8 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice
+taskset -c 16-31 uv run python eval/harness/run.py --label core-test-4b-base-2314fd7 --split test --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 8 --set agent_repo=../equity-research-agent-2314fd7 generation.model=openai:Qwen/Qwen3.5-4B generation.base_url=http://localhost:8003/v1
+```
+Then: the SFT model (`training/runs/core-sft/merged`) on `core-test` with the same settings, compared with `training/stats.py`.
 
 ## Decisions (2026-12-09)
 
@@ -35,7 +42,7 @@ Then: 4B base on `core-test`, k=4.
 | What | State | How to restore |
 |---|---|---|
 | GPU | 1× L40S (46 GB), free since the reboot | |
-| 4B server | Not running (stopped by the reboot) | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
+| 4B server | Running on port 8003 (`--max-num-seqs 8`), for the `core-test` baseline | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
 | Warehouse LLM container | `agentic-warehouse-automation-llm-1` stopped to free the GPU | `docker start agentic-warehouse-automation-llm-1` once done |
 | Agent worktree | `~/workspace/equity-research-agent-2314fd7`, detached at the baseline agent commit; `data/` and `.env` link to the main checkout | `git -C ~/workspace/equity-research-agent worktree remove ../equity-research-agent-2314fd7` when no longer needed |
 | Training venv | `training/.venv` rebuilt locally 2026-12-09 (Unsloth 2026.12.3, TRL 1.15, torch 2.14 cu130) | `uv venv training/.venv` + pip install those |
