@@ -162,9 +162,9 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 | A gold value (company, value, unit) that is also gold in `core` | 20 of the 70 with numeric golds |
 
 - Exact leaks are rare. The shared golds are figures like a company's quarterly revenue, which different questions ask for. Training on them gives the student those numbers, but the agent has to fetch them with tools to pass anyway.
-- The 4 identical research questions should be removed from `core` training data, or the results reported with and without them.
+- The overlapping `core` tasks are dropped from the SFT set (see below).
 
-### Cleanup funnel (draft)
+### Cleanup funnel (draft, before replay)
 
 Filters are applied in order. The remaining counts are after each step.
 
@@ -186,8 +186,7 @@ How much the tool-error rule allows (after the trajectory step):
 | ≤ 2 | 887 | 244 | 107 | 30 | 36 |
 
 - A strict no-error rule drops a third of the gap tasks (116 → 75) and most investigate tasks. Allowing 1 recovered error keeps 99 gap tasks.
-- Open questions: the error tolerance, whether to weight toward gap, investigate and multi-turn, and what to do with the 4 overlapping research questions.
-- The core teacher runs have no call log (`telemetry.db`), which `build_sft.py` needs. SFT conversations must either be rebuilt from the traces or the runs redone with the call log on.
+- Decided: at most 1 recovered tool error, weight toward gap with ~20% easy replay, drop tasks overlapping `core-test`. The final funnel is in the next section.
 
 ## SFT set from `core` (replayed traces)
 
@@ -205,7 +204,7 @@ All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch
 | At most 2 runs per task | 413 | 659 | 220 | 127 | 93 |
 | All gap runs plus ~20% easy replay (1 run per task, spread over categories) | 220 | 436 | 137 | 44 | 93 |
 
-| Mode | Conversations in the final set |
+| Mode | Runs in the final set |
 |---|---|
 | ask | 96 |
 | multi_turn | 49 |
@@ -229,7 +228,7 @@ Smallest pass-rate gain detectable at α = 0.05, 80% power, paired by task:
 
 ## Near-duplicates in the SFT set
 
-Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl`.
+Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl` before the 3 near-identical tasks were dropped.
 
 | Check | Result |
 |---|---|

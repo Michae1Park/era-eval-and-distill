@@ -4,15 +4,7 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## In progress
 
-**Rebuild SFT conversations from traces: done.** Replay finished (1,043 match, 53 mismatch, 1 error); `training/data/sft-core.jsonl` has 220 runs, 436 conversations. `training/replay_traces.py` replays a run's traces through the real agent at the baseline commit with a stand-in model that returns the recorded responses. The agent's own telemetry writes `telemetry.db`, so `build_sft.py` works unchanged.
-- Validation on `sft-quick-teacher-k4`: 131 of 132 runs replay with identical tool results and answers (1 `search_filings` result differs). The SFT conversations built from the replayed log are identical to those from the real call log: 163 of 163, with tool-call IDs ignored.
-- **Running (started 2026-12-09 ~11:50 KST):** replay of all 1,097 passing `core` teacher runs, 9 CPU processes, output in `results/replay-core-teacher/<run>-<shard>/` (`telemetry.db`, `traces.jsonl`, `replay.jsonl`, `log.txt`). Rerunning the same command resumes, skipping runs already in that shard's `traces.jsonl`:
-  ```bash
-  uv run python training/replay_traces.py results/<teacher run>/dev --out results/replay-core-teacher/<teacher run>-<i> \
-    --agent-repo ../equity-research-agent-2314fd7 --ids <core ids> --passing --shard <i>/<n>
-  ```
-  Shards: `full-dev-teacher-2314fd7` 0–5 of 6; `dev-teacher-fill2`, `core-teacher-topup` and `dev-teacher-fill` 0 of 1 each.
-- Then: apply the cleanup rules (teacher ≥ 3/4, trajectory checks, ≤ 1 recovered tool error, drop the 5 overlapping tasks, dedupe, cap per task, weight toward gap with ~20% easy replay) and build the SFT set.
+**SFT set from `core`: built.** `training/data/sft-core.jsonl` has 220 runs, 436 conversations (`training/select_sft.py`, funnel in `distill_note.md`). Built from replayed traces: `training/replay_traces.py` replays a run's traces through the agent at the baseline commit, and its telemetry writes `telemetry.db` for `build_sft.py`. Replay results in `results/replay-core-teacher/` (1,043 match, 53 mismatch, 1 error).
 
 **Data and eval statistics (started 2026-12-09):** (1, done) power estimate for `core-test` and a paired bootstrap script, (2) token weighting, (3) label-noise audit of 30 kept runs, (4) per-company reporting (needs `core-test` runs), (5, done) near-duplicate trajectories with embeddings. Results go in `distill_note.md`.
 
@@ -25,7 +17,10 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 ## Next
 
-- Rebuild SFT conversations from `traces.jsonl` (the core teacher runs have no `telemetry.db`). Validate first on `sft-quick-teacher-k4`, which has both traces and a call log: rebuild from its traces and diff against its `telemetry.db`.
+- (2) Token weighting: per-token loss lets investigate/research runs dominate; decide on per-conversation or per-turn normalisation.
+- (3) Label-noise audit: read 30 kept runs from `sft-core.jsonl` and check answers against golds.
+- (4) Run the 4B base on `core-test` with k ≥ 4, then per-company reporting.
+- Train the 4B on `sft-core.jsonl`.
 
 ## Machine state
 
@@ -49,8 +44,10 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 | 2026-12-09 | `distill_note.md`: level definitions written as sentences |
 | 2026-12-09 | `distill_note.md`: added the `core-test` breakdown by mode |
 | 2026-12-09 | Stopped the 4B top-up run (`core-4b-base-topup-2314fd7`) after about 45 of 600 runs: it would have taken hours, and the limit was 30 min. The 4B stays at k=2 on `core`; the partial results folder is unused |
-
 | 2026-12-09 | Data analysis of `core` vs `core-test` (`training/analyze_core.py`); results and a draft cleanup funnel in `distill_note.md` |
 | 2026-12-09 | Decided: at most 1 recovered tool error, weight toward gap, drop the 5 overlapping tasks |
 | 2026-12-09 | Trace replay validated against the real call log (163/163 conversations identical) |
 | 2026-12-09 | PC froze; reinstalled `sympy` in the venv (corrupted, broke `sentence_transformers`) |
+| 2026-12-09 | Replay of all 1,097 passing `core` teacher runs finished; SFT set built with the cleanup rules |
+| 2026-12-09 | Power estimate on `core-test` and paired bootstrap script (`training/stats.py`) |
+| 2026-12-09 | Near-duplicate checks; dropped 3 SFT tasks near-identical to `core-test` questions |
