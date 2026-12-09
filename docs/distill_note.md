@@ -32,12 +32,12 @@
 | `core` level | Tasks | Definition |
 |---|---|---|
 | Easy | 156 | Teacher and 4B both pass |
-| Gap | 115 | Teacher passes ≥ 75% of samples; 4B fails at least one |
-| Ceiling | 29 | Teacher passes < 75% of samples |
+| Gap | 115 | Teacher passes ≥ 75% of its runs; 4B fails at least one run |
+| Ceiling | 29 | Teacher passes < 75% of its runs |
 
 ## Baseline (`core`)
 
-| Model | Samples per task | Pass | Easy | Gap | Ceiling |
+| Model | Runs per task | Pass | Easy | Gap | Ceiling |
 |---|---|---|---|---|---|
 | Teacher (27B INT4) | 4 | **0.913** | 0.994 | 0.954 | 0.319 |
 | Student (4B base) | 2 | **0.655** | 1.000 | 0.278 | 0.293 |
