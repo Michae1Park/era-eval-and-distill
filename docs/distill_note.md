@@ -29,11 +29,13 @@
 | `core` | 300 | 132 ask, 77 research, 53 investigate, 38 multi-turn |
 | `core-test` | 200 | Held out, same mode mix as `core` |
 
-| `core` level | Tasks | Definition |
-|---|---|---|
-| Easy | 156 | Teacher passes 3/4 or 4/4 runs; 4B passes 2/2 |
-| Gap | 116 | Teacher passes 3/4 or 4/4 runs; 4B passes 0/2 or 1/2 |
-| Ceiling | 28 | Teacher passes 0/4, 1/4 or 2/4 runs |
+| `core` level | Tasks | Teacher pass rate | 4B pass rate |
+|---|---|---|---|
+| Easy | 156 | ≥ 75% | 100% |
+| Gap | 116 | ≥ 75% | < 100% |
+| Ceiling | 28 | ≤ 50% | any |
+
+Pass rates are per task: teacher over k=4 runs, 4B over k=2 runs.
 
 ## Baseline (`core`)
 
