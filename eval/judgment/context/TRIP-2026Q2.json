@@ -1,0 +1,425 @@
+{
+ "ticker": "TRIP",
+ "as_of": "2026-05-08",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "TRIP",
+   "as_of": "2026-05-08",
+   "forecast_from": "2026Q2",
+   "id_format": "model:TRIP:2026-05-08:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 529.0,
+      "2025Q3": 553.0,
+      "2025Q4": 411.0,
+      "2026Q1": 382.4,
+      "2026Q2": 508.86,
+      "2026Q3": 536.01,
+      "2026Q4": 402.88,
+      "2027Q1": 375.63,
+      "2027Q2": 491.82,
+      "2027Q3": 525.03,
+      "FY2025": 1891.2,
+      "FY2026": 1830.15,
+      "FY2027": 1786.63
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 107.0,
+      "2025Q3": 123.0,
+      "2025Q4": 45.0,
+      "2026Q1": 22.1,
+      "2026Q2": 76.11,
+      "2026Q3": 93.8,
+      "2026Q4": 26.91,
+      "2027Q1": 14.2,
+      "2027Q2": 73.56,
+      "2027Q3": 91.87,
+      "FY2025": 319.0,
+      "FY2026": 218.92,
+      "FY2027": 205.96
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 20.23,
+      "2025Q3": 22.24,
+      "2025Q4": 10.95,
+      "2026Q1": 5.78,
+      "2026Q2": 14.96,
+      "2026Q3": 17.5,
+      "2026Q4": 6.68,
+      "2027Q1": 3.78,
+      "2027Q2": 14.96,
+      "2027Q3": 17.5,
+      "FY2025": 16.87,
+      "FY2026": 11.96,
+      "FY2027": 11.53
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 0.28,
+      "2025Q3": 0.43,
+      "2025Q4": -0.33,
+      "2026Q1": -0.28,
+      "2026Q2": 0.17,
+      "2026Q3": 0.29,
+      "2026Q4": -0.19,
+      "2027Q1": -0.32,
+      "2027Q2": 0.2,
+      "2027Q3": 0.35,
+      "FY2025": 0.31,
+      "FY2026": -0.03,
+      "FY2027": -0.02
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 177.3,
+      "2025Q3": 25.0,
+      "2025Q4": -122.0,
+      "2026Q1": 101.3,
+      "2026Q2": 44.26,
+      "2026Q3": 62.36,
+      "2026Q4": 8.29,
+      "2027Q1": -2.01,
+      "2027Q2": 42.78,
+      "2027Q3": 61.08,
+      "FY2025": 163.0,
+      "FY2026": 216.21,
+      "FY2027": 109.96
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "adj_ebitda_margin.shift0",
+     "value": -0.0527,
+     "default": -0.0527,
+     "source": "default"
+    },
+    {
+     "driver": "buybacks_q",
+     "value": 25.0,
+     "default": 25.0,
+     "source": "default"
+    },
+    {
+     "driver": "capex.ratio",
+     "value": 0.0424,
+     "default": 0.0424,
+     "source": "default"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.051,
+     "default": 0.051,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "revenue.s1",
+     "value": 0.2111,
+     "default": 0.2111,
+     "source": "default"
+    },
+    {
+     "driver": "revenue.s2",
+     "value": 0.2756,
+     "default": 0.2756,
+     "source": "default"
+    },
+    {
+     "driver": "revenue.s3",
+     "value": 0.2935,
+     "default": 0.2935,
+     "source": "default"
+    },
+    {
+     "driver": "revenue.s4",
+     "value": 0.2198,
+     "default": 0.2198,
+     "source": "default"
+    },
+    {
+     "driver": "revenue_g.g0",
+     "value": -0.0381,
+     "default": -0.0381,
+     "source": "default"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.0537,
+     "default": 0.0537,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": -0.0488,
+     "default": -0.0488,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 115.425,
+     "default": 115.425,
+     "source": "default"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.3,
+     "default": 0.3,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:bts:airline_passengers \u2192 revenue_g.g0: 2026Q2 from 2025-11\u20132026-01 y/y -2.4% (5-month lag); fit over 9 quarters b 0.25 R\u00b2 0.07; weight 0.03; g0 -3.97% \u2192 -3.81%",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "error": "no guidance None for TRIP",
+   "guided": []
+  },
+  "last_quarter_variance": {
+   "company": "TRIP",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-13",
+   "rows": [
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 398.05,
+     "actual": 382.4,
+     "variance_pct": -3.93,
+     "estimate_id": "model:TRIP:2026-02-13:base:revenue.2026Q1",
+     "actual_id": "q:TRIP:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 35.62,
+     "actual": 22.1,
+     "variance_pct": -37.96,
+     "estimate_id": "model:TRIP:2026-02-13:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:TRIP:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 8.95,
+     "actual": 5.78,
+     "variance_pct": -35.42,
+     "estimate_id": "model:TRIP:2026-02-13:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:TRIP:2026-05-08:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": -0.12,
+     "actual": -0.28,
+     "variance_pct": 142.44,
+     "estimate_id": "model:TRIP:2026-02-13:base:eps_diluted.2026Q1",
+     "actual_id": "q:TRIP:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 16.62,
+     "actual": 101.3,
+     "variance_pct": 509.55,
+     "estimate_id": "model:TRIP:2026-02-13:base:free_cash_flow.2026Q1",
+     "actual_id": "model:TRIP:2026-05-08:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": null,
+   "bridge_unit": "USD millions",
+   "bridge_ids": {},
+   "estimate_assumptions": [
+    {
+     "driver": "adj_ebitda_margin.shift0",
+     "value": -0.0681
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "revenue_g.g0",
+     "value": 0.0001
+    }
+   ]
+  },
+  "guidance_record": []
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001193125-26-336666",
+   "ticker": "TRIP",
+   "company_name": "Tripadvisor, Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-06",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1526520/000119312526336666/trip-ex99_1.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-06T11:01:18.000Z",
+   "retrieved_at": "2026-10-27T14:27:45+00:00"
+  },
+  "as_of": "2026-08-07",
+  "variance": {
+   "company": "TRIP",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-08",
+   "rows": [
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 508.86,
+     "actual": 441.9,
+     "variance_pct": -13.16,
+     "estimate_id": "model:TRIP:2026-05-08:base:revenue.2026Q2",
+     "actual_id": "q:TRIP:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 76.11,
+     "actual": 76.4,
+     "variance_pct": 0.38,
+     "estimate_id": "model:TRIP:2026-05-08:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:TRIP:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 14.96,
+     "actual": 17.29,
+     "variance_pct": 15.6,
+     "estimate_id": "model:TRIP:2026-05-08:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:TRIP:2026-08-07:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.17,
+     "actual": 0.19,
+     "variance_pct": 14.66,
+     "estimate_id": "model:TRIP:2026-05-08:base:eps_diluted.2026Q2",
+     "actual_id": "q:TRIP:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 44.26,
+     "actual": 134.06,
+     "variance_pct": 202.88,
+     "estimate_id": "model:TRIP:2026-05-08:base:free_cash_flow.2026Q2",
+     "actual_id": "model:TRIP:2026-08-07:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": null,
+   "bridge_unit": "USD millions",
+   "bridge_ids": {},
+   "estimate_assumptions": [
+    {
+     "driver": "adj_ebitda_margin.shift0",
+     "value": -0.0527
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "revenue_g.g0",
+     "value": -0.0381
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "TRIP",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "441.9",
+    "forecast": "508.86494578448094",
+    "seasonal_naive": "508.0100452034153",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": null,
+   "eps_diluted": {
+    "ticker": "TRIP",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "0.19",
+    "forecast": "0.16570186678434204",
+    "seasonal_naive": "0.9800000000000001",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "TRIP",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "0.19",
+   "av_reported": "0.23",
+   "same_basis": "False",
+   "agent": "0.1657",
+   "consensus": "0.24",
+   "agent_ape": "0.1279",
+   "consensus_ape": "0.2632",
+   "agent_closer": "True",
+   "quadrant": "both_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "TRIP",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "441.9",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "508.8649",
+   "consensus": "504.2968",
+   "agent_ape": "0.1515",
+   "consensus_ape": "0.1412",
+   "agent_closer": "False",
+   "quadrant": "both_missed"
+  }
+ }
+}

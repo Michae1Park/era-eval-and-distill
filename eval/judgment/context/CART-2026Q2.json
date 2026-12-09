@@ -1,0 +1,926 @@
+{
+ "ticker": "CART",
+ "as_of": "2026-05-07",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "CART",
+   "as_of": "2026-05-07",
+   "forecast_from": "2026Q2",
+   "id_format": "model:CART:2026-05-07:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "values": {
+      "2025Q2": 82.7,
+      "2025Q3": 83.4,
+      "2025Q4": 89.5,
+      "2026Q1": 91.2,
+      "2026Q2": 90.65,
+      "2026Q3": 90.95,
+      "2026Q4": 96.37,
+      "2027Q1": 97.42,
+      "2027Q2": 95.15,
+      "2027Q3": 96.39,
+      "FY2025": 338.8,
+      "FY2026": 369.17,
+      "FY2027": 391.35
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 9081.0,
+      "2025Q3": 9170.0,
+      "2025Q4": 9852.0,
+      "2026Q1": 10288.0,
+      "2026Q2": 10175.0,
+      "2026Q3": 10197.2,
+      "2026Q4": 10678.85,
+      "2027Q1": 11095.04,
+      "2027Q2": 10897.76,
+      "2027Q3": 10941.92,
+      "FY2025": 37225.0,
+      "FY2026": 41339.05,
+      "FY2027": 44431.06
+     }
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "values": {
+      "2025Q2": 109.81,
+      "2025Q3": 109.95,
+      "2025Q4": 110.08,
+      "2026Q1": 112.81,
+      "2026Q2": 112.24,
+      "2026Q3": 112.12,
+      "2026Q4": 110.81,
+      "2027Q1": 113.89,
+      "2027Q2": 114.53,
+      "2027Q3": 113.52,
+      "FY2025": 109.87,
+      "FY2026": 111.98,
+      "FY2027": 113.53
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 10.06,
+      "2025Q3": 10.24,
+      "2025Q4": 10.07,
+      "2026Q1": 9.9,
+      "2026Q2": 10.14,
+      "2026Q3": 10.3,
+      "2026Q4": 10.13,
+      "2027Q1": 9.96,
+      "2027Q2": 10.14,
+      "2027Q3": 10.3,
+      "FY2025": 10.05,
+      "FY2026": 10.12,
+      "FY2027": 10.13
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 2.89,
+      "2025Q3": 3.03,
+      "2025Q4": 3.08,
+      "2026Q1": 2.92,
+      "2026Q2": 2.9,
+      "2026Q3": 3.04,
+      "2026Q4": 3.09,
+      "2027Q1": 2.93,
+      "2027Q2": 2.9,
+      "2027Q3": 3.04,
+      "FY2025": 2.92,
+      "FY2026": 2.99,
+      "FY2027": 2.99
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 914.0,
+      "2025Q3": 939.0,
+      "2025Q4": 992.0,
+      "2026Q1": 1019.0,
+      "2026Q2": 1031.37,
+      "2026Q3": 1050.73,
+      "2026Q4": 1081.43,
+      "2027Q1": 1104.71,
+      "2027Q2": 1104.63,
+      "2027Q3": 1127.47,
+      "FY2025": 3742.0,
+      "FY2026": 4182.54,
+      "FY2027": 4501.03
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 262.0,
+      "2025Q3": 278.0,
+      "2025Q4": 303.0,
+      "2026Q1": 300.0,
+      "2026Q2": 295.0,
+      "2026Q3": 310.44,
+      "2026Q4": 329.65,
+      "2027Q1": 324.68,
+      "2027Q2": 315.95,
+      "2027Q3": 333.11,
+      "FY2025": 1087.0,
+      "FY2026": 1235.09,
+      "FY2027": 1328.62
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 28.67,
+      "2025Q3": 29.61,
+      "2025Q4": 30.54,
+      "2026Q1": 29.44,
+      "2026Q2": 28.6,
+      "2026Q3": 29.54,
+      "2026Q4": 30.48,
+      "2027Q1": 29.39,
+      "2027Q2": 28.6,
+      "2027Q3": 29.54,
+      "FY2025": 29.05,
+      "FY2026": 29.53,
+      "FY2027": 29.52
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 0.41,
+      "2025Q3": 0.51,
+      "2025Q4": 0.3,
+      "2026Q1": 0.57,
+      "2026Q2": 0.42,
+      "2026Q3": 0.52,
+      "2026Q4": 0.52,
+      "2027Q1": 0.5,
+      "2027Q2": 0.43,
+      "2027Q3": 0.54,
+      "FY2025": 1.6,
+      "FY2026": null,
+      "FY2027": 2.0
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 187.0,
+      "2025Q3": 272.0,
+      "2025Q4": 171.0,
+      "2026Q1": null,
+      "2026Q2": 244.99,
+      "2026Q3": 253.24,
+      "2026Q4": 275.83,
+      "2027Q1": 268.87,
+      "2027Q2": 262.39,
+      "2027Q3": 271.74,
+      "FY2025": 910.0,
+      "FY2026": null,
+      "FY2027": 1099.95
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 432.3333,
+     "default": 432.3333,
+     "source": "default"
+    },
+    {
+     "driver": "capex.ratio",
+     "value": 0.0151,
+     "default": 0.0151,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0006,
+     "default": -0.0017,
+     "source": "guidance guide:CART:adj_ebitda:2026Q2"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0253,
+     "default": 0.0253,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.1005,
+     "default": 0.1005,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": 0.0107,
+     "default": 0.0107,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 283.176,
+     "default": 283.176,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0007,
+     "default": 0.0007,
+     "source": "default"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.2106,
+     "default": 0.2106,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s1",
+     "value": 0.2502,
+     "default": 0.2502,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s2",
+     "value": 0.252,
+     "default": 0.252,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s3",
+     "value": 0.2501,
+     "default": 0.2501,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s4",
+     "value": 0.2477,
+     "default": 0.2477,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": 0.0222,
+     "default": 0.0166,
+     "source": "guidance guide:CART:gtv:2026Q2"
+    },
+    {
+     "driver": "volume.s1",
+     "value": 0.2466,
+     "default": 0.2466,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s2",
+     "value": 0.2425,
+     "default": 0.2425,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s3",
+     "value": 0.2471,
+     "default": 0.2471,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s4",
+     "value": 0.2639,
+     "default": 0.2639,
+     "source": "default"
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0962,
+     "default": 0.0962,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input macro:CPIAUCSL \u2192 value_per_unit_g.g0: 2026Q2 from 2026-01\u20132026-03 y/y +2.7% (3-month lag); fit over 6 quarters b 5.78 R\u00b2 0.43; weight 0.22; g0 +2.89% \u2192 +1.66%",
+    "seasonal share of value_per_unit from 2 complete fiscal year(s) (2024, 2025), not 3",
+    "seasonal share of volume from 2 complete fiscal year(s) (2024, 2025), not 3",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "CART",
+   "rows": [
+    {
+     "id": "guide:CART:adj_ebitda:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda",
+     "segment": "total",
+     "low": 290.0,
+     "high": 300.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "CART-2026Q1-ER-EX99-006",
+     "quote": "| Adjusted EBITDA | $290 - $300 million |"
+    },
+    {
+     "id": "guide:CART:gtv:2026Q2",
+     "period": "2026Q2",
+     "metric": "gtv",
+     "segment": "total",
+     "low": 10100.0,
+     "high": 10250.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "CART-2026Q1-ER-EX99-006",
+     "quote": "| GTV | $10,100 - $10,250 million |"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "CART",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-13",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 96.08,
+     "actual": 91.2,
+     "variance_pct": -5.08,
+     "estimate_id": "model:CART:2026-02-13:base:volume.2026Q1",
+     "actual_id": "kpi:CART:orders:2026Q1"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 10200.0,
+     "actual": 10288.0,
+     "variance_pct": 0.86,
+     "estimate_id": "model:CART:2026-02-13:base:gross_bookings.2026Q1",
+     "actual_id": "kpi:CART:gtv:2026Q1"
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "estimate": 106.16,
+     "actual": 112.81,
+     "variance_pct": 6.26,
+     "estimate_id": "model:CART:2026-02-13:base:value_per_unit.2026Q1",
+     "actual_id": "model:CART:2026-05-07:base:value_per_unit.2026Q1"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 9.69,
+     "actual": 9.9,
+     "variance_pct": 2.23,
+     "estimate_id": "model:CART:2026-02-13:base:take_rate.2026Q1",
+     "actual_id": "model:CART:2026-05-07:base:take_rate.2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 2.79,
+     "actual": 2.92,
+     "variance_pct": 4.36,
+     "estimate_id": "model:CART:2026-02-13:base:adj_ebitda_margin_gb.2026Q1",
+     "actual_id": "model:CART:2026-05-07:base:adj_ebitda_margin_gb.2026Q1"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 988.22,
+     "actual": 1019.0,
+     "variance_pct": 3.12,
+     "estimate_id": "model:CART:2026-02-13:base:revenue.2026Q1",
+     "actual_id": "kpi:CART:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 285.0,
+     "actual": 300.0,
+     "variance_pct": 5.26,
+     "estimate_id": "model:CART:2026-02-13:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:CART:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 28.84,
+     "actual": 29.44,
+     "variance_pct": 2.08,
+     "estimate_id": "model:CART:2026-02-13:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:CART:2026-05-07:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.55,
+     "actual": 0.57,
+     "variance_pct": 4.12,
+     "estimate_id": "model:CART:2026-02-13:base:eps_diluted.2026Q1",
+     "actual_id": "kpi:CART:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 230.49,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:CART:2026-02-13:base:free_cash_flow.2026Q1",
+     "actual_id": "model:CART:2026-05-07:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 30.78,
+    "from_gross_value": 8.53,
+    "from_take_rate": 22.26,
+    "of_which_volume": -50.22,
+    "of_which_value_per_unit": 58.74
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:CART:2026-05-07:var-2026Q1:revenue_variance",
+    "from_gross_value": "model:CART:2026-05-07:var-2026Q1:from_gross_value",
+    "from_take_rate": "model:CART:2026-05-07:var-2026Q1:from_take_rate",
+    "of_which_volume": "model:CART:2026-05-07:var-2026Q1:of_which_volume",
+    "of_which_value_per_unit": "model:CART:2026-05-07:var-2026Q1:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0026
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0014
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": -0.0317
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.1548
+    }
+   ]
+  },
+  "guidance_record": [
+   {
+    "id": "guide:CART:adj_ebitda:2024Q3",
+    "period": "2024Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 205.0,
+    "high": 215.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "CART-2024Q2-ER-EX99-004",
+    "quote": "We expect adjusted EBITDA of $205 million to $215 million.",
+    "actual": 227.0,
+    "actual_id": "kpi:CART:adj_ebitda:2024Q3"
+   },
+   {
+    "id": "guide:CART:gtv:2024Q3",
+    "period": "2024Q3",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 8100.0,
+    "high": 8250.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "CART-2024Q2-ER-EX99-004",
+    "quote": "We expect GTV of $8,100 million to $8,250 million",
+    "actual": 8303.0,
+    "actual_id": "kpi:CART:gtv:2024Q3"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2024Q4",
+    "period": "2024Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 230.0,
+    "high": 240.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "CART-2024Q3-ER-EX99-005",
+    "quote": "Adjusted EBITDA $230 - $240 million",
+    "actual": 252.0,
+    "actual_id": "kpi:CART:adj_ebitda:2024Q4"
+   },
+   {
+    "id": "guide:CART:gtv:2024Q4",
+    "period": "2024Q4",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 8500.0,
+    "high": 8650.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "CART-2024Q3-ER-EX99-005",
+    "quote": "GTV $8,500 - $8,650 million",
+    "actual": 8645.0,
+    "actual_id": "kpi:CART:gtv:2024Q4"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2025Q1",
+    "period": "2025Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 220.0,
+    "high": 230.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "CART-2024Q4-ER-EX99-006",
+    "quote": "Adjusted EBITDA $220 - $230 million",
+    "actual": 244.0,
+    "actual_id": "kpi:CART:adj_ebitda:2025Q1"
+   },
+   {
+    "id": "guide:CART:gtv:2025Q1",
+    "period": "2025Q1",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 9000.0,
+    "high": 9150.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "CART-2024Q4-ER-EX99-006",
+    "quote": "GTV $9,000 - $9,150 million",
+    "actual": 9122.0,
+    "actual_id": "kpi:CART:gtv:2025Q1"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2025Q2",
+    "period": "2025Q2",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 240.0,
+    "high": 250.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "CART-2025Q1-ER-EX99-004",
+    "quote": "Adjusted EBITDA $240 - $250 million",
+    "actual": 262.0,
+    "actual_id": "kpi:CART:adj_ebitda:2025Q2"
+   },
+   {
+    "id": "guide:CART:gtv:2025Q2",
+    "period": "2025Q2",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 8850.0,
+    "high": 9000.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "CART-2025Q1-ER-EX99-004",
+    "quote": "GTV $8,850 - $9,000 million",
+    "actual": 9081.0,
+    "actual_id": "kpi:CART:gtv:2025Q2"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2025Q3",
+    "period": "2025Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 260.0,
+    "high": 270.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "CART-2025Q2-ER-EX99-004",
+    "quote": "Adjusted EBITDA $260 - $270 million",
+    "actual": 278.0,
+    "actual_id": "kpi:CART:adj_ebitda:2025Q3"
+   },
+   {
+    "id": "guide:CART:gtv:2025Q3",
+    "period": "2025Q3",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 9000.0,
+    "high": 9150.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "CART-2025Q2-ER-EX99-004",
+    "quote": "GTV $9,000 - $9,150 million",
+    "actual": 9170.0,
+    "actual_id": "kpi:CART:gtv:2025Q3"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2025Q4",
+    "period": "2025Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 285.0,
+    "high": 295.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "CART-2025Q3-ER-EX99-003",
+    "quote": "Adjusted EBITDA $285 - $295 million",
+    "actual": 303.0,
+    "actual_id": "kpi:CART:adj_ebitda:2025Q4"
+   },
+   {
+    "id": "guide:CART:gtv:2025Q4",
+    "period": "2025Q4",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 9450.0,
+    "high": 9600.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "CART-2025Q3-ER-EX99-003",
+    "quote": "GTV $9,450 - $9,600 million",
+    "actual": 9852.0,
+    "actual_id": "kpi:CART:gtv:2025Q4"
+   },
+   {
+    "id": "guide:CART:adj_ebitda:2026Q1",
+    "period": "2026Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 280.0,
+    "high": 290.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "CART-2025Q4-ER-EX99-005",
+    "quote": "Adjusted EBITDA $280 - $290 million",
+    "actual": 300.0,
+    "actual_id": "kpi:CART:adj_ebitda:2026Q1"
+   },
+   {
+    "id": "guide:CART:gtv:2026Q1",
+    "period": "2026Q1",
+    "metric": "gtv",
+    "segment": "total",
+    "low": 10125.0,
+    "high": 10275.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "CART-2025Q4-ER-EX99-005",
+    "quote": "GTV $10,125 - $10,275 million",
+    "actual": 10288.0,
+    "actual_id": "kpi:CART:gtv:2026Q1"
+   }
+  ]
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001579091-26-000040",
+   "ticker": "CART",
+   "company_name": "Maplebear Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-06",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1579091/000157909126000040/q22026pressrelease.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-06T20:09:47.000Z",
+   "retrieved_at": "2026-10-27T14:28:11+00:00"
+  },
+  "as_of": "2026-08-07",
+  "variance": {
+   "company": "CART",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-07",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 90.65,
+     "actual": 90.3,
+     "variance_pct": -0.39,
+     "estimate_id": "model:CART:2026-05-07:base:volume.2026Q2",
+     "actual_id": "kpi:CART:orders:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 10175.0,
+     "actual": 10351.0,
+     "variance_pct": 1.73,
+     "estimate_id": "model:CART:2026-05-07:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:CART:gtv:2026Q2"
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "estimate": 112.24,
+     "actual": 114.63,
+     "variance_pct": 2.13,
+     "estimate_id": "model:CART:2026-05-07:base:value_per_unit.2026Q2",
+     "actual_id": "model:CART:2026-08-07:base:value_per_unit.2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 10.14,
+     "actual": 10.08,
+     "variance_pct": -0.59,
+     "estimate_id": "model:CART:2026-05-07:base:take_rate.2026Q2",
+     "actual_id": "model:CART:2026-08-07:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 2.9,
+     "actual": 3.02,
+     "variance_pct": 4.3,
+     "estimate_id": "model:CART:2026-05-07:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:CART:2026-08-07:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 1031.37,
+     "actual": 1043.0,
+     "variance_pct": 1.13,
+     "estimate_id": "model:CART:2026-05-07:base:revenue.2026Q2",
+     "actual_id": "kpi:CART:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 295.0,
+     "actual": 313.0,
+     "variance_pct": 6.1,
+     "estimate_id": "model:CART:2026-05-07:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:CART:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 28.6,
+     "actual": 30.01,
+     "variance_pct": 4.92,
+     "estimate_id": "model:CART:2026-05-07:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:CART:2026-08-07:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.42,
+     "actual": 0.45,
+     "variance_pct": 7.57,
+     "estimate_id": "model:CART:2026-05-07:base:eps_diluted.2026Q2",
+     "actual_id": "kpi:CART:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 244.99,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:CART:2026-05-07:base:free_cash_flow.2026Q2",
+     "actual_id": "model:CART:2026-08-07:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 11.63,
+    "from_gross_value": 17.84,
+    "from_take_rate": -6.21,
+    "of_which_volume": -4.0,
+    "of_which_value_per_unit": 21.84
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:CART:2026-08-07:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:CART:2026-08-07:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:CART:2026-08-07:var-2026Q2:from_take_rate",
+    "of_which_volume": "model:CART:2026-08-07:var-2026Q2:of_which_volume",
+    "of_which_value_per_unit": "model:CART:2026-08-07:var-2026Q2:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0006
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0007
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": 0.0222
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0962
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "CART",
+    "as_of": "2026-05-07",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "1043.0",
+    "forecast": "1031.3730359358758",
+    "seasonal_naive": "1038.3121516164995",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": null,
+   "eps_diluted": {
+    "ticker": "CART",
+    "as_of": "2026-05-07",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "0.45",
+    "forecast": "0.41834739559898815",
+    "seasonal_naive": "0.6316216216216215",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "CART",
+   "target": "2026Q2",
+   "as_of": "2026-05-07",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "0.45",
+   "av_reported": "0.45",
+   "same_basis": "True",
+   "agent": "0.4183",
+   "consensus": "0.55",
+   "agent_ape": "0.0703",
+   "consensus_ape": "0.2222",
+   "agent_closer": "True",
+   "quadrant": "agent_beat_street"
+  },
+  "consensus_revenue": {
+   "ticker": "CART",
+   "target": "2026Q2",
+   "as_of": "2026-05-07",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "1043.0",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "1031.373",
+   "consensus": "1025.849",
+   "agent_ape": "0.0111",
+   "consensus_ape": "0.0164",
+   "agent_closer": "True",
+   "quadrant": "both_close"
+  }
+ }
+}

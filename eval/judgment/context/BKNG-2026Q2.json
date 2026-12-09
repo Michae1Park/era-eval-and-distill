@@ -1,0 +1,754 @@
+{
+ "ticker": "BKNG",
+ "as_of": "2026-04-29",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "BKNG",
+   "as_of": "2026-04-29",
+   "forecast_from": "2026Q2",
+   "id_format": "model:BKNG:2026-04-29:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "values": {
+      "2025Q2": 309.0,
+      "2025Q3": 323.0,
+      "2025Q4": 285.0,
+      "2026Q1": 338.0,
+      "2026Q2": 318.27,
+      "2026Q3": 332.49,
+      "2026Q4": 286.52,
+      "2027Q1": 338.35,
+      "2027Q2": 327.85,
+      "2027Q3": 339.96,
+      "FY2025": 1236.0,
+      "FY2026": 1275.28,
+      "FY2027": 1299.37
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 46700.0,
+      "2025Q3": 49700.0,
+      "2025Q4": 43000.0,
+      "2026Q1": 53800.0,
+      "2026Q2": 49035.0,
+      "2026Q3": 51478.83,
+      "2026Q4": 43014.78,
+      "2027Q1": 52834.54,
+      "2027Q2": 51902.22,
+      "2027Q3": 53706.84,
+      "FY2025": 186100.0,
+      "FY2026": 197328.61,
+      "FY2027": 203386.31
+     }
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "values": {
+      "2025Q2": 151.13,
+      "2025Q3": 153.87,
+      "2025Q4": 150.88,
+      "2026Q1": 159.17,
+      "2026Q2": 154.07,
+      "2026Q3": 154.83,
+      "2026Q4": 150.13,
+      "2027Q1": 156.15,
+      "2027Q2": 158.31,
+      "2027Q3": 157.98,
+      "FY2025": 150.57,
+      "FY2026": 154.73,
+      "FY2027": 156.53
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 14.56,
+      "2025Q3": 18.12,
+      "2025Q4": 14.77,
+      "2026Q1": 10.28,
+      "2026Q2": 14.56,
+      "2026Q3": 18.12,
+      "2026Q4": 14.77,
+      "2027Q1": 10.28,
+      "2027Q2": 14.56,
+      "2027Q3": 18.12,
+      "FY2025": 14.46,
+      "FY2026": 14.37,
+      "FY2027": 14.43
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 5.19,
+      "2025Q3": 8.51,
+      "2025Q4": 5.1,
+      "2026Q1": 2.4,
+      "2026Q2": 5.19,
+      "2026Q3": 8.51,
+      "2026Q4": 5.1,
+      "2027Q1": 2.4,
+      "2027Q2": 5.19,
+      "2027Q3": 8.51,
+      "FY2025": 5.34,
+      "FY2026": 5.28,
+      "FY2027": 5.32
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 6798.0,
+      "2025Q3": 9008.0,
+      "2025Q4": 6349.0,
+      "2026Q1": 5532.0,
+      "2026Q2": 7137.9,
+      "2026Q3": 9330.41,
+      "2026Q4": 6351.18,
+      "2027Q1": 5432.73,
+      "2027Q2": 7555.27,
+      "2027Q3": 9734.23,
+      "FY2025": 26917.0,
+      "FY2026": 28351.49,
+      "FY2027": 29358.07
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 2423.0,
+      "2025Q3": 4231.0,
+      "2025Q4": 2195.0,
+      "2026Q1": 1290.0,
+      "2026Q2": 2544.15,
+      "2026Q3": 4382.43,
+      "2026Q4": 2195.75,
+      "2027Q1": 1266.85,
+      "2027Q2": 2692.91,
+      "2027Q3": 4572.11,
+      "FY2025": 9937.0,
+      "FY2026": 10412.34,
+      "FY2027": 10826.04
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 35.64,
+      "2025Q3": 46.97,
+      "2025Q4": 34.57,
+      "2026Q1": 23.32,
+      "2026Q2": 35.64,
+      "2026Q3": 46.97,
+      "2026Q4": 34.57,
+      "2027Q1": 23.32,
+      "2027Q2": 35.64,
+      "2027Q3": 46.97,
+      "FY2025": 36.92,
+      "FY2026": 36.73,
+      "FY2027": 36.88
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 1.1,
+      "2025Q3": 3.38,
+      "2025Q4": 1.77,
+      "2026Q1": 1.36,
+      "2026Q2": 2.22,
+      "2026Q3": 4.1,
+      "2026Q4": 1.95,
+      "2027Q1": 1.03,
+      "2027Q2": 2.44,
+      "2027Q3": 4.45,
+      "FY2025": 6.62,
+      "FY2026": 9.61,
+      "FY2027": 10.02
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 3137.0,
+      "2025Q3": 1371.0,
+      "2025Q4": 1417.0,
+      "2026Q1": 3108.0,
+      "2026Q2": 2001.39,
+      "2026Q3": 3445.45,
+      "2026Q4": 1712.65,
+      "2027Q1": 947.28,
+      "2027Q2": 2118.42,
+      "2027Q3": 3594.57,
+      "FY2025": 9087.0,
+      "FY2026": 10267.49,
+      "FY2027": 8449.67
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 2010.0,
+     "default": 2010.0,
+     "source": "default"
+    },
+    {
+     "driver": "capex.ratio",
+     "value": 0.0111,
+     "default": 0.0111,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0,
+     "default": 0.0002,
+     "source": "guidance guide:BKNG:adj_ebitda_growth:2026Q2"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0217,
+     "default": 0.0217,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s1",
+     "value": 0.2491,
+     "default": 0.2491,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s2",
+     "value": 0.2529,
+     "default": 0.2529,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s3",
+     "value": 0.2527,
+     "default": 0.2527,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s4",
+     "value": 0.2454,
+     "default": 0.2454,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0194,
+     "default": 0.0873,
+     "source": "guidance guide:BKNG:gross_bookings_growth:2026Q2"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.021,
+     "default": 0.021,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": -0.0101,
+     "default": -0.0101,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 794.0,
+     "default": 794.0,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0,
+     "default": 0.0009,
+     "source": "guidance guide:BKNG:revenue_growth:2026Q2"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.2146,
+     "default": 0.2146,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s1",
+     "value": 0.2596,
+     "default": 0.2596,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s2",
+     "value": 0.2521,
+     "default": 0.2521,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s3",
+     "value": 0.2619,
+     "default": 0.2619,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s4",
+     "value": 0.2263,
+     "default": 0.2263,
+     "source": "default"
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.03,
+     "default": 0.0599,
+     "source": "guidance guide:BKNG:room_nights_growth:2026Q2"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:bts:airline_passengers \u2192 volume_g.g0: 2026Q2 from 2025-10\u20132025-12 y/y -1.3% (6-month lag); fit over 9 quarters b 0.10 R\u00b2 0.04; weight 0.02; g0 +5.96% \u2192 +5.99%",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "BKNG",
+   "rows": [
+    {
+     "id": "guide:BKNG:adj_ebitda_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda_growth",
+     "segment": "total",
+     "low": 4.0,
+     "high": 6.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "BKNG-2026Q1-ER-EX99-001",
+     "quote": "Adjusted EBITDA Growth (2)(3)(4) 4% - 6%"
+    },
+    {
+     "id": "guide:BKNG:gross_bookings_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings_growth",
+     "segment": "total",
+     "low": 4.0,
+     "high": 6.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "BKNG-2026Q1-ER-EX99-001",
+     "quote": "Gross Bookings Growth 4% - 6%"
+    },
+    {
+     "id": "guide:BKNG:revenue_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "revenue_growth",
+     "segment": "total",
+     "low": 4.0,
+     "high": 6.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "BKNG-2026Q1-ER-EX99-001",
+     "quote": "Revenue Growth (1) 4% - 6%"
+    },
+    {
+     "id": "guide:BKNG:room_nights_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "room_nights_growth",
+     "segment": "total",
+     "low": 2.0,
+     "high": 4.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "BKNG-2026Q1-ER-EX99-001",
+     "quote": "Room Nights Growth 2% - 4%"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "BKNG",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-19",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 338.14,
+     "actual": 338.0,
+     "variance_pct": -0.04,
+     "estimate_id": "model:BKNG:2026-02-19:base:volume.2026Q1",
+     "actual_id": "kpi:BKNG:room_nights:2026Q1"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 53705.0,
+     "actual": 53800.0,
+     "variance_pct": 0.18,
+     "estimate_id": "model:BKNG:2026-02-19:base:gross_bookings.2026Q1",
+     "actual_id": "kpi:BKNG:gross_bookings:2026Q1"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 158.82,
+     "actual": 159.17,
+     "variance_pct": 0.22,
+     "estimate_id": "model:BKNG:2026-02-19:base:gross_bookings_per_unit.2026Q1",
+     "actual_id": "model:BKNG:2026-04-29:base:gross_bookings_per_unit.2026Q1"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 10.2,
+     "actual": 10.28,
+     "variance_pct": 0.84,
+     "estimate_id": "model:BKNG:2026-02-19:base:take_rate.2026Q1",
+     "actual_id": "model:BKNG:2026-04-29:base:take_rate.2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 2.27,
+     "actual": 2.4,
+     "variance_pct": 5.68,
+     "estimate_id": "model:BKNG:2026-02-19:base:adj_ebitda_margin_gb.2026Q1",
+     "actual_id": "model:BKNG:2026-04-29:base:adj_ebitda_margin_gb.2026Q1"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 5476.3,
+     "actual": 5532.0,
+     "variance_pct": 1.02,
+     "estimate_id": "model:BKNG:2026-02-19:base:revenue.2026Q1",
+     "actual_id": "q:BKNG:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 1218.56,
+     "actual": 1290.0,
+     "variance_pct": 5.86,
+     "estimate_id": "model:BKNG:2026-02-19:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:BKNG:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 22.25,
+     "actual": 23.32,
+     "variance_pct": 4.8,
+     "estimate_id": "model:BKNG:2026-02-19:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:BKNG:2026-04-29:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.86,
+     "actual": 1.36,
+     "variance_pct": 58.28,
+     "estimate_id": "model:BKNG:2026-02-19:base:eps_diluted.2026Q1",
+     "actual_id": "q:BKNG:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 896.1,
+     "actual": 3108.0,
+     "variance_pct": 246.84,
+     "estimate_id": "model:BKNG:2026-02-19:base:free_cash_flow.2026Q1",
+     "actual_id": "model:BKNG:2026-04-29:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 55.7,
+    "from_gross_value": 9.69,
+    "from_take_rate": 46.01,
+    "of_which_volume": -2.27,
+    "of_which_value_per_unit": 11.95
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:BKNG:2026-04-29:var-2026Q1:revenue_variance",
+    "from_gross_value": "model:BKNG:2026-04-29:var-2026Q1:from_gross_value",
+    "from_take_rate": "model:BKNG:2026-04-29:var-2026Q1:from_take_rate",
+    "of_which_volume": "model:BKNG:2026-04-29:var-2026Q1:of_which_volume",
+    "of_which_value_per_unit": "model:BKNG:2026-04-29:var-2026Q1:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0006
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0849
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.06
+    }
+   ]
+  },
+  "guidance_record": []
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001075531-26-000036",
+   "ticker": "BKNG",
+   "company_name": "Booking Holdings Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-04",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000036/q2-26bkngearningsrelease.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-04T20:03:14.000Z",
+   "retrieved_at": "2026-10-27T14:26:16+00:00"
+  },
+  "as_of": "2026-08-05",
+  "variance": {
+   "company": "BKNG",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-04-29",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 318.27,
+     "actual": 325.0,
+     "variance_pct": 2.11,
+     "estimate_id": "model:BKNG:2026-04-29:base:volume.2026Q2",
+     "actual_id": "kpi:BKNG:room_nights:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 49035.0,
+     "actual": 51000.0,
+     "variance_pct": 4.01,
+     "estimate_id": "model:BKNG:2026-04-29:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:BKNG:gross_bookings:2026Q2"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 154.07,
+     "actual": 156.92,
+     "variance_pct": 1.85,
+     "estimate_id": "model:BKNG:2026-04-29:base:gross_bookings_per_unit.2026Q2",
+     "actual_id": "model:BKNG:2026-08-05:base:gross_bookings_per_unit.2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 14.56,
+     "actual": 14.42,
+     "variance_pct": -0.97,
+     "estimate_id": "model:BKNG:2026-04-29:base:take_rate.2026Q2",
+     "actual_id": "model:BKNG:2026-08-05:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 5.19,
+     "actual": 5.19,
+     "variance_pct": 0.07,
+     "estimate_id": "model:BKNG:2026-04-29:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:BKNG:2026-08-05:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 7137.9,
+     "actual": 7352.0,
+     "variance_pct": 3.0,
+     "estimate_id": "model:BKNG:2026-04-29:base:revenue.2026Q2",
+     "actual_id": "q:BKNG:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 2544.15,
+     "actual": 2648.0,
+     "variance_pct": 4.08,
+     "estimate_id": "model:BKNG:2026-04-29:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:BKNG:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 35.64,
+     "actual": 36.02,
+     "variance_pct": 1.05,
+     "estimate_id": "model:BKNG:2026-04-29:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:BKNG:2026-08-05:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 2.22,
+     "actual": 2.53,
+     "variance_pct": 14.22,
+     "estimate_id": "model:BKNG:2026-04-29:base:eps_diluted.2026Q2",
+     "actual_id": "q:BKNG:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 2001.39,
+     "actual": 3643.0,
+     "variance_pct": 82.02,
+     "estimate_id": "model:BKNG:2026-04-29:base:free_cash_flow.2026Q2",
+     "actual_id": "model:BKNG:2026-08-05:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 214.1,
+    "from_gross_value": 286.04,
+    "from_take_rate": -71.94,
+    "of_which_volume": 150.93,
+    "of_which_value_per_unit": 135.11
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:BKNG:2026-08-05:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:BKNG:2026-08-05:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:BKNG:2026-08-05:var-2026Q2:from_take_rate",
+    "of_which_volume": "model:BKNG:2026-08-05:var-2026Q2:of_which_volume",
+    "of_which_value_per_unit": "model:BKNG:2026-08-05:var-2026Q2:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0194
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.03
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "BKNG",
+    "as_of": "2026-04-29",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "7352.0",
+    "forecast": "7137.9",
+    "seasonal_naive": "7897.214615707686",
+    "guidance_mid": "7137.900000000001",
+    "anchored": "True",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": {
+    "ticker": "BKNG",
+    "as_of": "2026-04-29",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "volume",
+    "kpi": "room_nights",
+    "actual": "325.0",
+    "forecast": "318.27",
+    "seasonal_naive": "327.40438871473356",
+    "guidance_mid": "318.27",
+    "anchored": "True",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "eps_diluted": {
+    "ticker": "BKNG",
+    "as_of": "2026-04-29",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "2.53",
+    "forecast": "2.215117523950789",
+    "seasonal_naive": "3.7304799999999996",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "BKNG",
+   "target": "2026Q2",
+   "as_of": "2026-04-29",
+   "reported_date": "2026-08-04",
+   "actual_gaap": "2.53",
+   "av_reported": "2.54",
+   "same_basis": "True",
+   "agent": "2.2151",
+   "consensus": "2.45",
+   "agent_ape": "0.1245",
+   "consensus_ape": "0.0316",
+   "agent_closer": "False",
+   "quadrant": "agent_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "BKNG",
+   "target": "2026Q2",
+   "as_of": "2026-04-29",
+   "reported_date": "2026-08-04",
+   "actual_gaap": "7352.0",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "7137.9",
+   "consensus": "7189.519",
+   "agent_ape": "0.0291",
+   "consensus_ape": "0.0221",
+   "agent_closer": "False",
+   "quadrant": "both_close"
+  }
+ }
+}

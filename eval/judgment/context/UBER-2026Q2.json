@@ -1,0 +1,1002 @@
+{
+ "ticker": "UBER",
+ "as_of": "2026-05-07",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "UBER",
+   "as_of": "2026-05-07",
+   "forecast_from": "2026Q2",
+   "id_format": "model:UBER:2026-05-07:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "trips",
+     "unit": "count millions",
+     "values": {
+      "2025Q2": 3268.0,
+      "2025Q3": 3512.0,
+      "2025Q4": 3751.0,
+      "2026Q1": 3643.0,
+      "2026Q2": 3921.38,
+      "2026Q3": 4117.53,
+      "2026Q4": 4329.52,
+      "2027Q1": 4138.32,
+      "2027Q2": 4393.23,
+      "2027Q3": 4604.55,
+      "FY2025": 13567.0,
+      "FY2026": 16011.43,
+      "FY2027": 18000.78
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 46756.0,
+      "2025Q3": 49740.0,
+      "2025Q4": 54140.0,
+      "2026Q1": 53720.0,
+      "2026Q2": 57000.0,
+      "2026Q3": 58876.43,
+      "2026Q4": 62251.62,
+      "2027Q1": 60458.26,
+      "2027Q2": 63926.57,
+      "2027Q3": 65915.62,
+      "FY2025": 193454.0,
+      "FY2026": 231848.05,
+      "FY2027": 260409.91
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 27.06,
+      "2025Q3": 27.07,
+      "2025Q4": 26.53,
+      "2026Q1": 24.58,
+      "2026Q2": 24.71,
+      "2026Q3": 24.95,
+      "2026Q4": 24.7,
+      "2027Q1": 24.43,
+      "2027Q2": 24.52,
+      "2027Q3": 24.8,
+      "FY2025": 26.89,
+      "FY2026": 24.74,
+      "FY2027": 24.58
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 4.53,
+      "2025Q3": 4.54,
+      "2025Q4": 4.59,
+      "2026Q1": 4.62,
+      "2026Q2": 4.82,
+      "2026Q3": 4.79,
+      "2026Q4": 4.9,
+      "2027Q1": 6.4,
+      "2027Q2": 4.64,
+      "2027Q3": 4.64,
+      "FY2025": 4.51,
+      "FY2026": 4.79,
+      "FY2027": 5.08
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 12651.0,
+      "2025Q3": 13467.0,
+      "2025Q4": 14366.0,
+      "2026Q1": 13203.0,
+      "2026Q2": 14082.06,
+      "2026Q3": 14690.56,
+      "2026Q4": 15378.11,
+      "2027Q1": 14768.02,
+      "2027Q2": 15676.54,
+      "2027Q3": 16345.19,
+      "FY2025": 52017.0,
+      "FY2026": 57353.73,
+      "FY2027": 64003.67
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 2119.0,
+      "2025Q3": 2256.0,
+      "2025Q4": 2487.0,
+      "2026Q1": 2481.0,
+      "2026Q2": 2750.0,
+      "2026Q3": 2821.65,
+      "2026Q4": 3052.85,
+      "2027Q1": 3866.73,
+      "2027Q2": 2967.43,
+      "2027Q3": 3057.25,
+      "FY2025": 8730.0,
+      "FY2026": 11105.49,
+      "FY2027": 13224.28
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 16.75,
+      "2025Q3": 16.75,
+      "2025Q4": 17.31,
+      "2026Q1": 18.79,
+      "2026Q2": 19.53,
+      "2026Q3": 19.21,
+      "2026Q4": 19.85,
+      "2027Q1": 26.18,
+      "2027Q2": 18.93,
+      "2027Q3": 18.7,
+      "FY2025": 16.78,
+      "FY2026": 19.36,
+      "FY2027": 20.66
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 0.63,
+      "2025Q3": 3.11,
+      "2025Q4": 0.14,
+      "2026Q1": 0.13,
+      "2026Q2": 0.89,
+      "2026Q3": 0.93,
+      "2026Q4": 1.05,
+      "2027Q1": 1.39,
+      "2027Q2": 0.97,
+      "2027Q3": 1.02,
+      "FY2025": 4.73,
+      "FY2026": 2.98,
+      "FY2027": 4.55
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 2475.0,
+      "2025Q3": 2230.0,
+      "2025Q4": 2808.0,
+      "2026Q1": 2286.0,
+      "2026Q2": 2448.29,
+      "2026Q3": 2503.81,
+      "2026Q4": 2735.36,
+      "2027Q1": 3480.84,
+      "2027Q2": 2640.94,
+      "2027Q3": 2711.84,
+      "FY2025": 9763.0,
+      "FY2026": 9973.46,
+      "FY2027": 11819.55
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 1937.25,
+     "default": 1937.25,
+     "source": "default"
+    },
+    {
+     "driver": "capex.ratio",
+     "value": 0.0061,
+     "default": 0.0061,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0264,
+     "default": -0.0261,
+     "source": "guidance guide:UBER:adj_ebitda:2026Q2"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0136,
+     "default": 0.0136,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "gb_g_adj",
+     "value": -0.0366,
+     "default": 0.0,
+     "source": "guidance guide:UBER:gross_bookings:2026Q2"
+    },
+    {
+     "driver": "gb_g_delivery.g0",
+     "value": 0.2756,
+     "default": 0.2756,
+     "source": "default"
+    },
+    {
+     "driver": "gb_g_freight.g0",
+     "value": 0.0596,
+     "default": 0.0596,
+     "source": "default"
+    },
+    {
+     "driver": "gb_g_mobility.g0",
+     "value": 0.2461,
+     "default": 0.2461,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_delivery.s1",
+     "value": 0.2324,
+     "default": 0.2324,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_delivery.s2",
+     "value": 0.2423,
+     "default": 0.2423,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_delivery.s3",
+     "value": 0.2531,
+     "default": 0.2531,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_delivery.s4",
+     "value": 0.2722,
+     "default": 0.2722,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_freight.s1",
+     "value": 0.2547,
+     "default": 0.2547,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_freight.s2",
+     "value": 0.2463,
+     "default": 0.2463,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_freight.s3",
+     "value": 0.2521,
+     "default": 0.2521,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_freight.s4",
+     "value": 0.2469,
+     "default": 0.2469,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_mobility.s1",
+     "value": 0.2199,
+     "default": 0.2199,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_mobility.s2",
+     "value": 0.2447,
+     "default": 0.2447,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_mobility.s3",
+     "value": 0.2568,
+     "default": 0.2568,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_mobility.s4",
+     "value": 0.2787,
+     "default": 0.2787,
+     "source": "default"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.0347,
+     "default": 0.0347,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": -0.0061,
+     "default": -0.0061,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 2071.391,
+     "default": 2071.391,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate_delivery.shift0",
+     "value": 0.0096,
+     "default": 0.0096,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate_freight.shift0",
+     "value": 0.0015,
+     "default": 0.0015,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate_mobility.shift0",
+     "value": -0.0491,
+     "default": -0.0491,
+     "source": "default"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.1,
+     "default": 0.1,
+     "source": "default"
+    },
+    {
+     "driver": "trips.s1",
+     "value": 0.2256,
+     "default": 0.2256,
+     "source": "default"
+    },
+    {
+     "driver": "trips.s2",
+     "value": 0.2426,
+     "default": 0.2426,
+     "source": "default"
+    },
+    {
+     "driver": "trips.s3",
+     "value": 0.2572,
+     "default": 0.2572,
+     "source": "default"
+    },
+    {
+     "driver": "trips.s4",
+     "value": 0.2746,
+     "default": 0.2746,
+     "source": "default"
+    },
+    {
+     "driver": "trips_g.g0",
+     "value": 0.1999,
+     "default": 0.1999,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:tlc:HV0003 \u2192 gb_g_mobility.g0: 2026Q2 from 2026-01\u20132026-03 y/y +2.4% (3-month lag); fit over 8 quarters b -0.23 R\u00b2 0.10; slope not positive, not used",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "UBER",
+   "rows": [
+    {
+     "id": "guide:UBER:adj_ebitda:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda",
+     "segment": "total",
+     "low": 2700.0,
+     "high": 2800.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "UBER-2026Q1-ER-EX99-003",
+     "quote": "Adjusted EBITDA of $2.70 billion to $2.80 billion"
+    },
+    {
+     "id": "guide:UBER:gross_bookings:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings",
+     "segment": "total",
+     "low": 56250.0,
+     "high": 57750.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "UBER-2026Q1-ER-EX99-003",
+     "quote": "Gross Bookings of $56.25 billion to $57.75 billion"
+    },
+    {
+     "id": "guide:UBER:non_gaap_eps:2026Q2",
+     "period": "2026Q2",
+     "metric": "non_gaap_eps",
+     "segment": "total",
+     "low": 0.78,
+     "high": 0.82,
+     "unit": "USD per share",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "UBER-2026Q1-ER-EX99-003",
+     "quote": "Non-GAAP EPS of $0.78 to $0.82"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "UBER",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-05",
+   "rows": [
+    {
+     "line": "trips",
+     "unit": "count millions",
+     "estimate": 3711.88,
+     "actual": 3643.0,
+     "variance_pct": -1.86,
+     "estimate_id": "model:UBER:2026-02-05:base:trips.2026Q1",
+     "actual_id": "kpi:UBER:trips:2026Q1"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 52750.0,
+     "actual": 53720.0,
+     "variance_pct": 1.84,
+     "estimate_id": "model:UBER:2026-02-05:base:gross_bookings.2026Q1",
+     "actual_id": "kpi:UBER:gross_bookings:2026Q1"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 26.4,
+     "actual": 24.58,
+     "variance_pct": -6.92,
+     "estimate_id": "model:UBER:2026-02-05:base:take_rate.2026Q1",
+     "actual_id": "model:UBER:2026-05-07:base:take_rate.2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 4.59,
+     "actual": 4.62,
+     "variance_pct": 0.67,
+     "estimate_id": "model:UBER:2026-02-05:base:adj_ebitda_margin_gb.2026Q1",
+     "actual_id": "model:UBER:2026-05-07:base:adj_ebitda_margin_gb.2026Q1"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 13928.61,
+     "actual": 13203.0,
+     "variance_pct": -5.21,
+     "estimate_id": "model:UBER:2026-02-05:base:revenue.2026Q1",
+     "actual_id": "q:UBER:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 2420.0,
+     "actual": 2481.0,
+     "variance_pct": 2.52,
+     "estimate_id": "model:UBER:2026-02-05:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:UBER:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 17.37,
+     "actual": 18.79,
+     "variance_pct": 8.16,
+     "estimate_id": "model:UBER:2026-02-05:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:UBER:2026-05-07:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.71,
+     "actual": 0.13,
+     "variance_pct": -81.82,
+     "estimate_id": "model:UBER:2026-02-05:base:eps_diluted.2026Q1",
+     "actual_id": "q:UBER:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 2161.82,
+     "actual": 2286.0,
+     "variance_pct": 5.74,
+     "estimate_id": "model:UBER:2026-02-05:base:free_cash_flow.2026Q1",
+     "actual_id": "model:UBER:2026-05-07:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": -725.61,
+    "from_gross_value": 256.13,
+    "from_take_rate": -981.74
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:UBER:2026-05-07:var-2026Q1:revenue_variance",
+    "from_gross_value": "model:UBER:2026-05-07:var-2026Q1:from_gross_value",
+    "from_take_rate": "model:UBER:2026-05-07:var-2026Q1:from_take_rate"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0076
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gb_g_delivery.g0",
+     "value": 0.2636
+    },
+    {
+     "driver": "gb_g_freight.g0",
+     "value": -0.0047
+    },
+    {
+     "driver": "gb_g_mobility.g0",
+     "value": 0.2037
+    },
+    {
+     "driver": "take_rate_delivery.shift0",
+     "value": 0.0049
+    },
+    {
+     "driver": "take_rate_freight.shift0",
+     "value": 0.0008
+    },
+    {
+     "driver": "take_rate_mobility.shift0",
+     "value": -0.0042
+    },
+    {
+     "driver": "trips_g.g0",
+     "value": 0.2226
+    }
+   ]
+  },
+  "guidance_record": [
+   {
+    "id": "guide:UBER:adj_ebitda:2024Q3",
+    "period": "2024Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 1580.0,
+    "high": 1680.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "UBER-2024Q2-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $1.58 billion to $1.68 billion",
+    "actual": 1690.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2024Q3"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2024Q3",
+    "period": "2024Q3",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 40250.0,
+    "high": 41750.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "UBER-2024Q2-ER-EX99-003",
+    "quote": "Gross Bookings of $40.25 billion to $41.75 billion",
+    "actual": 40973.0,
+    "actual_id": "kpi:UBER:gross_bookings:2024Q3"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2024Q4",
+    "period": "2024Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 1780.0,
+    "high": 1880.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "UBER-2024Q3-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $1.78 billion to $1.88 billion",
+    "actual": 1842.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2024Q4"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2024Q4",
+    "period": "2024Q4",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 42750.0,
+    "high": 44250.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "UBER-2024Q3-ER-EX99-003",
+    "quote": "Gross Bookings of $42.75 billion to $44.25 billion",
+    "actual": 44197.0,
+    "actual_id": "kpi:UBER:gross_bookings:2024Q4"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2025Q1",
+    "period": "2025Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 1790.0,
+    "high": 1890.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "UBER-2024Q4-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $1.79 billion to $1.89 billion, which represents 30% to 37% YoY growth.",
+    "actual": 1868.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2025Q1"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2025Q1",
+    "period": "2025Q1",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 42000.0,
+    "high": 43500.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "UBER-2024Q4-ER-EX99-003",
+    "quote": "This translates to reported Gross Bookings of $42.0 billion to $43.5 billion as our outlook assumes a roughly 5.5 percentage point currency headwind to total reported YoY growth (including a roughly 7 and 4 percentage point currency headwind to Mobility and Delivery growth, respectively).",
+    "actual": 42818.0,
+    "actual_id": "kpi:UBER:gross_bookings:2025Q1"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2025Q2",
+    "period": "2025Q2",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 2020.0,
+    "high": 2120.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "UBER-2025Q1-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $2.02 billion to $2.12 billion",
+    "actual": 2119.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2025Q2"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2025Q2",
+    "period": "2025Q2",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 45750.0,
+    "high": 47250.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "UBER-2025Q1-ER-EX99-003",
+    "quote": "Gross Bookings of $45.75 billion to $47.25 billion",
+    "actual": 46756.0,
+    "actual_id": "kpi:UBER:gross_bookings:2025Q2"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2025Q3",
+    "period": "2025Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 2190.0,
+    "high": 2290.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "UBER-2025Q2-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $2.19 billion to $2.29 billion",
+    "actual": 2256.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2025Q3"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2025Q3",
+    "period": "2025Q3",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 48250.0,
+    "high": 49750.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "UBER-2025Q2-ER-EX99-003",
+    "quote": "Gross Bookings of $48.25 billion to $49.75 billion",
+    "actual": 49740.0,
+    "actual_id": "kpi:UBER:gross_bookings:2025Q3"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2025Q4",
+    "period": "2025Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 2410.0,
+    "high": 2510.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "UBER-2025Q3-ER-EX99-003",
+    "quote": "Adjusted EBITDA of $2.41 billion to $2.51 billion",
+    "actual": 2487.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2025Q4"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2025Q4",
+    "period": "2025Q4",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 52250.0,
+    "high": 53750.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "UBER-2025Q3-ER-EX99-003",
+    "quote": "Gross Bookings of $52.25 billion to $53.75 billion",
+    "actual": 54140.0,
+    "actual_id": "kpi:UBER:gross_bookings:2025Q4"
+   },
+   {
+    "id": "guide:UBER:adj_ebitda:2026Q1",
+    "period": "2026Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 2370.0,
+    "high": 2470.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "UBER-2025Q4-ER-EX99-003",
+    "quote": "Our outlook translates to Adjusted EBITDA of $2.37 billion to $2.47 billion.",
+    "actual": 2481.0,
+    "actual_id": "kpi:UBER:adj_ebitda:2026Q1"
+   },
+   {
+    "id": "guide:UBER:gross_bookings:2026Q1",
+    "period": "2026Q1",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 52000.0,
+    "high": 53500.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "UBER-2025Q4-ER-EX99-003",
+    "quote": "Gross Bookings of $52.0 billion to $53.5 billion",
+    "actual": 53720.0,
+    "actual_id": "kpi:UBER:gross_bookings:2026Q1"
+   }
+  ]
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001543151-26-000027",
+   "ticker": "UBER",
+   "company_name": "Uber Technologies, Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-05",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1543151/000154315126000027/uberq226earningspressrelea.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-05T10:56:58.000Z",
+   "retrieved_at": "2026-10-27T14:26:08+00:00"
+  },
+  "as_of": "2026-08-06",
+  "variance": {
+   "company": "UBER",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-07",
+   "rows": [
+    {
+     "line": "trips",
+     "unit": "count millions",
+     "estimate": 3921.38,
+     "actual": 3867.0,
+     "variance_pct": -1.39,
+     "estimate_id": "model:UBER:2026-05-07:base:trips.2026Q2",
+     "actual_id": "kpi:UBER:trips:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 57000.0,
+     "actual": 58022.0,
+     "variance_pct": 1.79,
+     "estimate_id": "model:UBER:2026-05-07:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:UBER:gross_bookings:2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 24.71,
+     "actual": 24.46,
+     "variance_pct": -1.0,
+     "estimate_id": "model:UBER:2026-05-07:base:take_rate.2026Q2",
+     "actual_id": "model:UBER:2026-08-06:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 4.82,
+     "actual": 4.86,
+     "variance_pct": 0.7,
+     "estimate_id": "model:UBER:2026-05-07:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:UBER:2026-08-06:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 14082.06,
+     "actual": 14191.0,
+     "variance_pct": 0.77,
+     "estimate_id": "model:UBER:2026-05-07:base:revenue.2026Q2",
+     "actual_id": "q:UBER:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 2750.0,
+     "actual": 2819.0,
+     "variance_pct": 2.51,
+     "estimate_id": "model:UBER:2026-05-07:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:UBER:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 19.53,
+     "actual": 19.86,
+     "variance_pct": 1.72,
+     "estimate_id": "model:UBER:2026-05-07:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:UBER:2026-08-06:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.89,
+     "actual": 1.17,
+     "variance_pct": 32.07,
+     "estimate_id": "model:UBER:2026-05-07:base:eps_diluted.2026Q2",
+     "actual_id": "q:UBER:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 2448.29,
+     "actual": 2792.0,
+     "variance_pct": 14.04,
+     "estimate_id": "model:UBER:2026-05-07:base:free_cash_flow.2026Q2",
+     "actual_id": "model:UBER:2026-08-06:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 108.94,
+    "from_gross_value": 252.49,
+    "from_take_rate": -143.55
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:UBER:2026-08-06:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:UBER:2026-08-06:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:UBER:2026-08-06:var-2026Q2:from_take_rate"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0264
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gb_g_delivery.g0",
+     "value": 0.2756
+    },
+    {
+     "driver": "gb_g_freight.g0",
+     "value": 0.0596
+    },
+    {
+     "driver": "gb_g_mobility.g0",
+     "value": 0.2461
+    },
+    {
+     "driver": "take_rate_delivery.shift0",
+     "value": 0.0096
+    },
+    {
+     "driver": "take_rate_freight.shift0",
+     "value": 0.0015
+    },
+    {
+     "driver": "take_rate_mobility.shift0",
+     "value": -0.0491
+    },
+    {
+     "driver": "trips_g.g0",
+     "value": 0.1999
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "UBER",
+    "as_of": "2026-05-07",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "14191.0",
+    "forecast": "14082.058560087626",
+    "seasonal_naive": "14482.888493887107",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": null,
+   "eps_diluted": {
+    "ticker": "UBER",
+    "as_of": "2026-05-07",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "1.17",
+    "forecast": "0.885877598734862",
+    "seasonal_naive": "0.09867469879518073",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "UBER",
+   "target": "2026Q2",
+   "as_of": "2026-05-07",
+   "reported_date": "2026-08-05",
+   "actual_gaap": "1.17",
+   "av_reported": "1.17",
+   "same_basis": "True",
+   "agent": "0.8859",
+   "consensus": "0.83",
+   "agent_ape": "0.2428",
+   "consensus_ape": "0.2906",
+   "agent_closer": "True",
+   "quadrant": "both_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "UBER",
+   "target": "2026Q2",
+   "as_of": "2026-05-07",
+   "reported_date": "2026-08-05",
+   "actual_gaap": "14191.0",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "14082.0586",
+   "consensus": "14261.8013",
+   "agent_ape": "0.0077",
+   "consensus_ape": "0.005",
+   "agent_closer": "False",
+   "quadrant": "both_close"
+  }
+ }
+}

@@ -22,6 +22,7 @@ from runtime import AGENT_STATUSES, TaskCancelled, cancel_all, execute  # noqa: 
 ROOT = HERE.parent.parent
 TASKS = HERE.parent / "bench" / "testcases" / "tasks"
 TRAIN = ROOT / "training" / "data" / "train.jsonl"
+JUDGMENT = HERE.parent / "judgment" / "tasks.jsonl"
 RESULTS = ROOT / "results"
 REGISTRY = RESULTS / "runs.jsonl"
 RESUME_KEYS = ("trace_schema", "agent", "agent_version", "eval_sha256_16", "bench_sha256_16", "config_sha256_16", "k")
@@ -32,7 +33,8 @@ def now() -> str:
 
 
 def load_tasks(split: str, modes: set, ids: set, limit: int | None) -> list[dict]:
-    tasks = [json.loads(line) for line in (TRAIN if split == "train" else TASKS / f"{split}.jsonl").open()]
+    path = {"train": TRAIN, "judgment": JUDGMENT}.get(split, TASKS / f"{split}.jsonl")
+    tasks = [json.loads(line) for line in path.open()]
     tasks = [t for t in tasks if t["mode"] in modes and (not ids or t["id"] in ids)]
     return tasks[:limit] if limit else tasks
 
@@ -62,7 +64,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, interrupt)
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True)
-    ap.add_argument("--split", default="dev", choices=["dev", "test", "train"])
+    ap.add_argument("--split", default="dev", choices=["dev", "test", "train", "judgment"])
     ap.add_argument("--modes", default="ask,research,investigate,multi_turn")
     ap.add_argument("--ids", nargs="*")
     ap.add_argument("--subset", help="tsv whose first column is task ids, e.g. tasks/quick.tsv")

@@ -1,0 +1,947 @@
+{
+ "ticker": "LYFT",
+ "as_of": "2026-05-08",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "LYFT",
+   "as_of": "2026-05-08",
+   "forecast_from": "2026Q2",
+   "id_format": "model:LYFT:2026-05-08:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "values": {
+      "2025Q2": 234.8,
+      "2025Q3": 248.8,
+      "2025Q4": 243.5,
+      "2026Q1": 236.9,
+      "2026Q2": 254.69,
+      "2026Q3": 267.01,
+      "2026Q4": 263.38,
+      "2027Q1": 248.28,
+      "2027Q2": 267.66,
+      "2027Q3": 281.58,
+      "FY2025": 945.5,
+      "FY2026": 1021.98,
+      "FY2027": 1075.92
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 4490.1,
+      "2025Q3": 4780.4,
+      "2025Q4": 5074.2,
+      "2026Q1": 4946.0,
+      "2026Q2": 5365.0,
+      "2026Q3": 5577.62,
+      "2026Q4": 5776.85,
+      "2027Q1": 5611.76,
+      "2027Q2": 6002.34,
+      "2027Q3": 6189.46,
+      "FY2025": 18507.1,
+      "FY2026": 21665.47,
+      "FY2027": 24246.68
+     }
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "values": {
+      "2025Q2": 19.12,
+      "2025Q3": 19.21,
+      "2025Q4": 20.84,
+      "2026Q1": 20.88,
+      "2026Q2": 21.06,
+      "2026Q3": 20.89,
+      "2026Q4": 21.93,
+      "2027Q1": 22.6,
+      "2027Q2": 22.43,
+      "2027Q3": 21.98,
+      "FY2025": 19.57,
+      "FY2026": 21.2,
+      "FY2027": 22.54
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 35.37,
+      "2025Q3": 35.25,
+      "2025Q4": 31.39,
+      "2026Q1": 33.37,
+      "2026Q2": 33.9,
+      "2026Q3": 33.93,
+      "2026Q4": 30.89,
+      "2027Q1": 32.3,
+      "2027Q2": 33.9,
+      "2027Q3": 33.93,
+      "FY2025": 34.13,
+      "FY2026": 32.98,
+      "FY2027": 32.74
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 2.88,
+      "2025Q3": 2.91,
+      "2025Q4": 3.04,
+      "2026Q1": 2.68,
+      "2026Q2": 3.17,
+      "2026Q3": 3.16,
+      "2026Q4": 3.96,
+      "2027Q1": 2.89,
+      "2027Q2": 3.17,
+      "2027Q3": 3.16,
+      "FY2025": 2.86,
+      "FY2026": 3.27,
+      "FY2027": 3.31
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 1588.18,
+      "2025Q3": 1685.19,
+      "2025Q4": 1592.71,
+      "2026Q1": 1650.5,
+      "2026Q2": 1818.81,
+      "2026Q3": 1892.47,
+      "2026Q4": 1784.38,
+      "2027Q1": 1812.55,
+      "2027Q2": 2034.87,
+      "2027Q3": 2100.07,
+      "FY2025": 6316.26,
+      "FY2026": 7146.16,
+      "FY2027": 7937.67
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 129.4,
+      "2025Q3": 138.9,
+      "2025Q4": 154.1,
+      "2026Q1": 132.8,
+      "2026Q2": 170.0,
+      "2026Q3": 176.46,
+      "2026Q4": 228.73,
+      "2027Q1": 162.41,
+      "2027Q2": 190.2,
+      "2027Q3": 195.82,
+      "FY2025": 528.9,
+      "FY2026": 707.99,
+      "FY2027": 803.53
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 8.15,
+      "2025Q3": 8.24,
+      "2025Q4": 9.68,
+      "2026Q1": 8.05,
+      "2026Q2": 9.35,
+      "2026Q3": 9.32,
+      "2026Q4": 12.82,
+      "2027Q1": 8.96,
+      "2027Q2": 9.35,
+      "2027Q3": 9.32,
+      "FY2025": 8.37,
+      "FY2026": 9.91,
+      "FY2027": 10.12
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 0.1,
+      "2025Q3": 0.11,
+      "2025Q4": 6.81,
+      "2026Q1": 0.04,
+      "2026Q2": 0.07,
+      "2026Q3": 0.11,
+      "2026Q4": 0.17,
+      "2027Q1": 0.07,
+      "2027Q2": 0.08,
+      "2027Q3": 0.13,
+      "FY2025": 6.81,
+      "FY2026": null,
+      "FY2027": 0.48
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": null,
+      "2025Q3": null,
+      "2025Q4": null,
+      "2026Q1": null,
+      "2026Q2": null,
+      "2026Q3": null,
+      "2026Q4": null,
+      "2027Q1": null,
+      "2027Q2": null,
+      "2027Q3": null,
+      "FY2025": null,
+      "FY2026": null,
+      "FY2027": null
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 166.664,
+     "default": 166.664,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0176,
+     "default": -0.016,
+     "source": "guidance guide:LYFT:adj_ebitda:2026Q2"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0209,
+     "default": 0.0209,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.0471,
+     "default": 0.0471,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": -0.0135,
+     "default": -0.0135,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 412.674,
+     "default": 412.674,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0147,
+     "default": -0.0147,
+     "source": "default"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.3,
+     "default": 0.3,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s1",
+     "value": 0.2483,
+     "default": 0.2483,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s2",
+     "value": 0.248,
+     "default": 0.248,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s3",
+     "value": 0.2447,
+     "default": 0.2447,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit.s4",
+     "value": 0.259,
+     "default": 0.259,
+     "source": "default"
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": 0.1015,
+     "default": 0.0955,
+     "source": "guidance guide:LYFT:gross_bookings:2026Q2"
+    },
+    {
+     "driver": "volume.s1",
+     "value": 0.2288,
+     "default": 0.2288,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s2",
+     "value": 0.2481,
+     "default": 0.2481,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s3",
+     "value": 0.2624,
+     "default": 0.2624,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s4",
+     "value": 0.2607,
+     "default": 0.2607,
+     "source": "default"
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0847,
+     "default": 0.0847,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:tlc:HV0005 \u2192 volume_g.g0: 2026Q2 from 2026-01\u20132026-03 y/y +10.2% (3-month lag); fit over 7 quarters b -0.16 R\u00b2 0.66; slope not positive, not used",
+    "anchor gross_bookings_growth 2026Q2 not used: value_per_unit_g.g0 already anchored",
+    "seasonal share of value_per_unit from 2 complete fiscal year(s) (2024, 2025), not 3",
+    "seasonal share of volume from 2 complete fiscal year(s) (2024, 2025), not 3",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "LYFT",
+   "rows": [
+    {
+     "id": "guide:LYFT:adj_ebitda:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda",
+     "segment": "total",
+     "low": 160.0,
+     "high": 180.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "LYFT-2026Q1-ER-EX99-004",
+     "quote": "Adjusted EBITDA of approximately $160 million to $180 million"
+    },
+    {
+     "id": "guide:LYFT:adj_ebitda_margin:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda_margin",
+     "segment": "total",
+     "low": 3.0,
+     "high": 3.3,
+     "unit": "percent",
+     "basis": "margin",
+     "issued_in": "2026Q1",
+     "chunk_id": "LYFT-2026Q1-ER-EX99-004",
+     "quote": "Adjusted EBITDA margin (calculated as a percentage of Gross Bookings) of approximately 3.0% to 3.3%."
+    },
+    {
+     "id": "guide:LYFT:gross_bookings:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings",
+     "segment": "total",
+     "low": 5300.0,
+     "high": 5430.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "LYFT-2026Q1-ER-EX99-004",
+     "quote": "Gross Bookings of approximately $5.30 billion to $5.43 billion"
+    },
+    {
+     "id": "guide:LYFT:gross_bookings_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings_growth",
+     "segment": "total",
+     "low": 18.0,
+     "high": 21.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "LYFT-2026Q1-ER-EX99-004",
+     "quote": "up approximately 18% to 21% year over year"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "LYFT",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-11",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 243.39,
+     "actual": 236.9,
+     "variance_pct": -2.67,
+     "estimate_id": "model:LYFT:2026-02-11:base:volume.2026Q1",
+     "actual_id": "kpi:LYFT:rides:2026Q1"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 4930.0,
+     "actual": 4946.0,
+     "variance_pct": 0.32,
+     "estimate_id": "model:LYFT:2026-02-11:base:gross_bookings.2026Q1",
+     "actual_id": "kpi:LYFT:gross_bookings:2026Q1"
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "estimate": 20.26,
+     "actual": 20.88,
+     "variance_pct": 3.07,
+     "estimate_id": "model:LYFT:2026-02-11:base:value_per_unit.2026Q1",
+     "actual_id": "model:LYFT:2026-05-08:base:value_per_unit.2026Q1"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 30.89,
+     "actual": 33.37,
+     "variance_pct": 8.04,
+     "estimate_id": "model:LYFT:2026-02-11:base:take_rate.2026Q1",
+     "actual_id": "model:LYFT:2026-05-08:base:take_rate.2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 2.64,
+     "actual": 2.68,
+     "variance_pct": 1.82,
+     "estimate_id": "model:LYFT:2026-02-11:base:adj_ebitda_margin_gb.2026Q1",
+     "actual_id": "model:LYFT:2026-05-08:base:adj_ebitda_margin_gb.2026Q1"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 1522.79,
+     "actual": 1650.5,
+     "variance_pct": 8.39,
+     "estimate_id": "model:LYFT:2026-02-11:base:revenue.2026Q1",
+     "actual_id": "kpi:LYFT:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 130.0,
+     "actual": 132.8,
+     "variance_pct": 2.15,
+     "estimate_id": "model:LYFT:2026-02-11:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:LYFT:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 8.54,
+     "actual": 8.05,
+     "variance_pct": -5.75,
+     "estimate_id": "model:LYFT:2026-02-11:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:LYFT:2026-05-08:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": -0.01,
+     "actual": 0.04,
+     "variance_pct": -629.42,
+     "estimate_id": "model:LYFT:2026-02-11:base:eps_diluted.2026Q1",
+     "actual_id": "kpi:LYFT:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": null,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:LYFT:2026-02-11:base:free_cash_flow.2026Q1",
+     "actual_id": "model:LYFT:2026-05-08:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 127.71,
+    "from_gross_value": 4.94,
+    "from_take_rate": 122.77,
+    "of_which_volume": -40.6,
+    "of_which_value_per_unit": 45.54
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:LYFT:2026-05-08:var-2026Q1:revenue_variance",
+    "from_gross_value": "model:LYFT:2026-05-08:var-2026Q1:from_gross_value",
+    "from_take_rate": "model:LYFT:2026-05-08:var-2026Q1:from_take_rate",
+    "of_which_volume": "model:LYFT:2026-05-08:var-2026Q1:of_which_volume",
+    "of_which_value_per_unit": "model:LYFT:2026-05-08:var-2026Q1:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0403
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0484
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": 0.0628
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.1144
+    }
+   ]
+  },
+  "guidance_record": [
+   {
+    "id": "guide:LYFT:adj_ebitda:2024Q3",
+    "period": "2024Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 90.0,
+    "high": 95.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "LYFT-2024Q2-ER-EX99-004",
+    "quote": "Adjusted EBITDA of $90 million to $95 million",
+    "actual": 107.3,
+    "actual_id": "kpi:LYFT:adj_ebitda:2024Q3"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2024Q3",
+    "period": "2024Q3",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4000.0,
+    "high": 4100.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q2",
+    "chunk_id": "LYFT-2024Q2-ER-EX99-004",
+    "quote": "Gross Bookings of approximately $4.0 billion to $4.1 billion.",
+    "actual": 4108.4,
+    "actual_id": "kpi:LYFT:gross_bookings:2024Q3"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2024Q4",
+    "period": "2024Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 100.0,
+    "high": 105.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "LYFT-2024Q3-ER-EX99-004",
+    "quote": "Adjusted EBITDA of $100 million to $105 million",
+    "actual": 112.8,
+    "actual_id": "kpi:LYFT:adj_ebitda:2024Q4"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2024Q4",
+    "period": "2024Q4",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4280.0,
+    "high": 4350.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q3",
+    "chunk_id": "LYFT-2024Q3-ER-EX99-004",
+    "quote": "Gross Bookings of approximately $4.28 billion to $4.35 billion",
+    "actual": 4278.9,
+    "actual_id": "kpi:LYFT:gross_bookings:2024Q4"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2025Q1",
+    "period": "2025Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 90.0,
+    "high": 95.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "LYFT-2024Q4-ER-EX99-006",
+    "quote": "Adjusted EBITDA of approximately $90 million to $95 million",
+    "actual": 106.5,
+    "actual_id": "kpi:LYFT:adj_ebitda:2025Q1"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2025Q1",
+    "period": "2025Q1",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4050.0,
+    "high": 4200.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2024Q4",
+    "chunk_id": "LYFT-2024Q4-ER-EX99-006",
+    "quote": "Gross Bookings growth of approximately 10% to 14% year over year, or approximately $4.05 billion to $4.20 billion",
+    "actual": 4162.4,
+    "actual_id": "kpi:LYFT:gross_bookings:2025Q1"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2025Q2",
+    "period": "2025Q2",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 115.0,
+    "high": 130.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "LYFT-2025Q1-ER-EX99-005",
+    "quote": "Adjusted EBITDA of approximately $115 million to $130 million",
+    "actual": 129.4,
+    "actual_id": "kpi:LYFT:adj_ebitda:2025Q2"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2025Q2",
+    "period": "2025Q2",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4410.0,
+    "high": 4570.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "LYFT-2025Q1-ER-EX99-005",
+    "quote": "Gross Bookings of approximately $4.41 billion to $4.57 billion",
+    "actual": 4490.1,
+    "actual_id": "kpi:LYFT:gross_bookings:2025Q2"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2025Q3",
+    "period": "2025Q3",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 125.0,
+    "high": 145.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "LYFT-2025Q2-ER-EX99-004",
+    "quote": "Adjusted EBITDA of approximately $125 million to $145 million",
+    "actual": 138.9,
+    "actual_id": "kpi:LYFT:adj_ebitda:2025Q3"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2025Q3",
+    "period": "2025Q3",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4650.0,
+    "high": 4800.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "LYFT-2025Q2-ER-EX99-004",
+    "quote": "Gross Bookings of approximately $4.65 billion to $4.80 billion",
+    "actual": 4780.4,
+    "actual_id": "kpi:LYFT:gross_bookings:2025Q3"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2025Q4",
+    "period": "2025Q4",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 135.0,
+    "high": 155.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "LYFT-2025Q3-ER-EX99-004",
+    "quote": "Adjusted EBITDA of approximately $135 million to $155 million",
+    "actual": 154.1,
+    "actual_id": "kpi:LYFT:adj_ebitda:2025Q4"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2025Q4",
+    "period": "2025Q4",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 5010.0,
+    "high": 5130.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "LYFT-2025Q3-ER-EX99-004",
+    "quote": "Gross Bookings of approximately $5.01 billion to $5.13 billion",
+    "actual": 5074.2,
+    "actual_id": "kpi:LYFT:gross_bookings:2025Q4"
+   },
+   {
+    "id": "guide:LYFT:adj_ebitda:2026Q1",
+    "period": "2026Q1",
+    "metric": "adj_ebitda",
+    "segment": "total",
+    "low": 120.0,
+    "high": 140.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "LYFT-2025Q4-ER-EX99-006",
+    "quote": "Adjusted EBITDA of approximately $120 million to $140 million",
+    "actual": 132.8,
+    "actual_id": "kpi:LYFT:adj_ebitda:2026Q1"
+   },
+   {
+    "id": "guide:LYFT:gross_bookings:2026Q1",
+    "period": "2026Q1",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 4860.0,
+    "high": 5000.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "LYFT-2025Q4-ER-EX99-006",
+    "quote": "Gross Bookings of approximately $4.86 billion to $5.00 billion",
+    "actual": 4946.0,
+    "actual_id": "kpi:LYFT:gross_bookings:2026Q1"
+   }
+  ]
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001628280-26-054305",
+   "ticker": "LYFT",
+   "company_name": "Lyft, Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-06",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1759509/000162828026054305/lyft-20260630xpressrelease.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-06T20:10:24.000Z",
+   "retrieved_at": "2026-10-27T14:27:54+00:00"
+  },
+  "as_of": "2026-08-07",
+  "variance": {
+   "company": "LYFT",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-08",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 254.69,
+     "actual": 262.4,
+     "variance_pct": 3.03,
+     "estimate_id": "model:LYFT:2026-05-08:base:volume.2026Q2",
+     "actual_id": "kpi:LYFT:rides:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 5365.0,
+     "actual": 5504.2,
+     "variance_pct": 2.59,
+     "estimate_id": "model:LYFT:2026-05-08:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:LYFT:gross_bookings:2026Q2"
+    },
+    {
+     "line": "value_per_unit",
+     "unit": "USD",
+     "estimate": 21.06,
+     "actual": 20.98,
+     "variance_pct": -0.42,
+     "estimate_id": "model:LYFT:2026-05-08:base:value_per_unit.2026Q2",
+     "actual_id": "model:LYFT:2026-08-07:base:value_per_unit.2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 33.9,
+     "actual": 33.49,
+     "variance_pct": -1.21,
+     "estimate_id": "model:LYFT:2026-05-08:base:take_rate.2026Q2",
+     "actual_id": "model:LYFT:2026-08-07:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 3.17,
+     "actual": 3.22,
+     "variance_pct": 1.6,
+     "estimate_id": "model:LYFT:2026-05-08:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:LYFT:2026-08-07:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 1818.81,
+     "actual": 1843.5,
+     "variance_pct": 1.36,
+     "estimate_id": "model:LYFT:2026-05-08:base:revenue.2026Q2",
+     "actual_id": "kpi:LYFT:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 170.0,
+     "actual": 177.2,
+     "variance_pct": 4.24,
+     "estimate_id": "model:LYFT:2026-05-08:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:LYFT:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 9.35,
+     "actual": 9.61,
+     "variance_pct": 2.84,
+     "estimate_id": "model:LYFT:2026-05-08:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:LYFT:2026-08-07:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.07,
+     "actual": 0.13,
+     "variance_pct": 84.87,
+     "estimate_id": "model:LYFT:2026-05-08:base:eps_diluted.2026Q2",
+     "actual_id": "kpi:LYFT:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": null,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:LYFT:2026-05-08:base:free_cash_flow.2026Q2",
+     "actual_id": "model:LYFT:2026-08-07:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 24.69,
+    "from_gross_value": 47.19,
+    "from_take_rate": -22.5,
+    "of_which_volume": 55.07,
+    "of_which_value_per_unit": -7.87
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:LYFT:2026-08-07:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:LYFT:2026-08-07:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:LYFT:2026-08-07:var-2026Q2:from_take_rate",
+    "of_which_volume": "model:LYFT:2026-08-07:var-2026Q2:of_which_volume",
+    "of_which_value_per_unit": "model:LYFT:2026-08-07:var-2026Q2:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0176
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0147
+    },
+    {
+     "driver": "value_per_unit_g.g0",
+     "value": 0.1015
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0847
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "LYFT",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "1843.5",
+    "forecast": "1818.8083726279121",
+    "seasonal_naive": "1807.575957541588",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": null,
+   "eps_diluted": {
+    "ticker": "LYFT",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "0.13",
+    "forecast": "0.07032061127921509",
+    "seasonal_naive": "0.4",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "LYFT",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "0.13",
+   "av_reported": "0.13",
+   "same_basis": "True",
+   "agent": "0.0703",
+   "consensus": "0.17",
+   "agent_ape": "0.4591",
+   "consensus_ape": "0.3077",
+   "agent_closer": "False",
+   "quadrant": "both_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "LYFT",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-06",
+   "actual_gaap": "1843.5",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "1818.8084",
+   "consensus": "1806.2532",
+   "agent_ape": "0.0134",
+   "consensus_ape": "0.0202",
+   "agent_closer": "True",
+   "quadrant": "both_close"
+  }
+ }
+}

@@ -1,0 +1,785 @@
+{
+ "ticker": "EXPE",
+ "as_of": "2026-05-08",
+ "last_reported": "2026Q1",
+ "target": "2026Q2",
+ "known": {
+  "model": {
+   "company": "EXPE",
+   "as_of": "2026-05-08",
+   "forecast_from": "2026Q2",
+   "id_format": "model:EXPE:2026-05-08:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "values": {
+      "2025Q2": 105.5,
+      "2025Q3": 108.2,
+      "2025Q4": 94.0,
+      "2026Q1": 113.9,
+      "2026Q2": 111.59,
+      "2026Q3": 111.97,
+      "2026Q4": 97.39,
+      "2027Q1": 119.66,
+      "2027Q2": 115.42,
+      "2027Q3": 115.22,
+      "FY2025": 415.4,
+      "FY2026": 434.85,
+      "FY2027": 450.69
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 30409.0,
+      "2025Q3": 30727.0,
+      "2025Q4": 27003.0,
+      "2026Q1": 35530.0,
+      "2026Q2": 32800.0,
+      "2026Q3": 32114.25,
+      "2026Q4": 27759.44,
+      "2027Q1": 36914.38,
+      "2027Q2": 34893.62,
+      "2027Q3": 33595.95,
+      "FY2025": 119590.0,
+      "FY2026": 128203.69,
+      "FY2027": 134509.4
+     }
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "values": {
+      "2025Q2": 288.24,
+      "2025Q3": 283.98,
+      "2025Q4": 287.27,
+      "2026Q1": 311.94,
+      "2026Q2": 293.93,
+      "2026Q3": 286.82,
+      "2026Q4": 285.03,
+      "2027Q1": 308.49,
+      "2027Q2": 302.31,
+      "2027Q3": 291.58,
+      "FY2025": 287.89,
+      "FY2026": 294.82,
+      "FY2027": 298.45
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 12.45,
+      "2025Q3": 14.36,
+      "2025Q4": 13.14,
+      "2026Q1": 9.64,
+      "2026Q2": 12.65,
+      "2026Q3": 14.54,
+      "2026Q4": 13.3,
+      "2027Q1": 9.79,
+      "2027Q2": 12.65,
+      "2027Q3": 14.54,
+      "FY2025": 12.32,
+      "FY2026": 12.43,
+      "FY2027": 12.48
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 2.99,
+      "2025Q3": 4.72,
+      "2025Q4": 3.14,
+      "2026Q1": 1.53,
+      "2026Q2": 3.63,
+      "2026Q3": 5.3,
+      "2026Q4": 3.66,
+      "2027Q1": 2.0,
+      "2027Q2": 3.63,
+      "2027Q3": 5.3,
+      "FY2025": 2.93,
+      "FY2026": 3.47,
+      "FY2027": 3.6
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 3786.0,
+      "2025Q3": 4412.0,
+      "2025Q4": 3547.0,
+      "2026Q1": 3426.0,
+      "2026Q2": 4150.0,
+      "2026Q3": 4669.63,
+      "2026Q4": 3691.82,
+      "2027Q1": 3613.9,
+      "2027Q2": 4414.89,
+      "2027Q3": 4885.08,
+      "FY2025": 14733.0,
+      "FY2026": 15937.45,
+      "FY2027": 16784.7
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 908.0,
+      "2025Q3": 1449.0,
+      "2025Q4": 848.0,
+      "2026Q1": 542.0,
+      "2026Q2": 1190.77,
+      "2026Q3": 1700.68,
+      "2026Q4": 1016.66,
+      "2027Q1": 736.54,
+      "2027Q2": 1266.78,
+      "2027Q3": 1779.15,
+      "FY2025": 3501.0,
+      "FY2026": 4450.11,
+      "FY2027": 4848.42
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q2": 23.98,
+      "2025Q3": 32.84,
+      "2025Q4": 23.91,
+      "2026Q1": 15.82,
+      "2026Q2": 28.69,
+      "2026Q3": 36.42,
+      "2026Q4": 27.54,
+      "2027Q1": 20.38,
+      "2027Q2": 28.69,
+      "2027Q3": 36.42,
+      "FY2025": 23.76,
+      "FY2026": 27.92,
+      "FY2027": 28.89
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q2": 2.48,
+      "2025Q3": 7.33,
+      "2025Q4": 1.6,
+      "2026Q1": -0.05,
+      "2026Q2": 5.21,
+      "2026Q3": 8.49,
+      "2026Q4": 4.17,
+      "2027Q1": 2.67,
+      "2027Q2": 5.34,
+      "2027Q3": 8.56,
+      "FY2025": 9.81,
+      "FY2026": null,
+      "FY2027": 20.83
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q2": 921.0,
+      "2025Q3": -686.0,
+      "2025Q4": 119.0,
+      "2026Q1": null,
+      "2026Q2": 828.7,
+      "2026Q3": 1265.69,
+      "2026Q4": 707.53,
+      "2027Q1": 484.54,
+      "2027Q2": 881.6,
+      "2027Q3": 1324.09,
+      "FY2025": 3110.0,
+      "FY2026": null,
+      "FY2027": 3432.06
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 515.3333,
+     "default": 515.3333,
+     "source": "default"
+    },
+    {
+     "driver": "capex.ratio",
+     "value": 0.0489,
+     "default": 0.0489,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0044,
+     "default": -0.0044,
+     "source": "default"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0569,
+     "default": 0.0569,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s1",
+     "value": 0.2582,
+     "default": 0.2582,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s2",
+     "value": 0.2534,
+     "default": 0.2534,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s3",
+     "value": 0.2447,
+     "default": 0.2447,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s4",
+     "value": 0.2436,
+     "default": 0.2436,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0197,
+     "default": 0.0682,
+     "source": "guidance guide:EXPE:gross_bookings:2026Q2"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.0255,
+     "default": 0.0255,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": 0.0092,
+     "default": 0.0092,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 131.014,
+     "default": 131.014,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.002,
+     "default": 0.0014,
+     "source": "guidance guide:EXPE:revenue:2026Q2"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.1718,
+     "default": 0.1718,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s1",
+     "value": 0.2641,
+     "default": 0.2641,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s2",
+     "value": 0.2557,
+     "default": 0.2557,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s3",
+     "value": 0.2562,
+     "default": 0.2562,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s4",
+     "value": 0.224,
+     "default": 0.224,
+     "source": "default"
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0577,
+     "default": 0.0577,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:bts:airline_passengers \u2192 volume_g.g0: 2026Q2 from 2025-11\u20132026-01 y/y -2.4% (5-month lag); fit over 9 quarters b 0.07 R\u00b2 0.02; weight 0.01; g0 +5.76% \u2192 +5.77%",
+    "anchor gross_bookings_growth 2026Q2 not used: gross_bookings_per_unit_g.g0 already anchored",
+    "anchor revenue_growth 2026Q2 not used: take_rate.shift0 already anchored",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "EXPE",
+   "rows": [
+    {
+     "id": "guide:EXPE:adj_ebitda_margin_change:2026Q2",
+     "period": "2026Q2",
+     "metric": "adj_ebitda_margin_change",
+     "segment": "total",
+     "low": 0.5,
+     "high": 1.0,
+     "unit": "percentage points",
+     "basis": "margin",
+     "issued_in": "2026Q1",
+     "chunk_id": "EXPE-2026Q1-ER-EX99-004",
+     "quote": "| Adjusted EBITDA margin expansion** | +1 - 1.25pts | +1 - 1.25pts | 0.5 - 1pt |"
+    },
+    {
+     "id": "guide:EXPE:gross_bookings:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings",
+     "segment": "total",
+     "low": 32500.0,
+     "high": 33100.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "EXPE-2026Q1-ER-EX99-004",
+     "quote": "| Gross bookings | $127 - $129B +6 - 8% | $127 - $129B +6 - 8% | $32.5 - $33.1B +7 - 9% |"
+    },
+    {
+     "id": "guide:EXPE:gross_bookings_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "gross_bookings_growth",
+     "segment": "total",
+     "low": 7.0,
+     "high": 9.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "EXPE-2026Q1-ER-EX99-004",
+     "quote": "| Gross bookings | $127 - $129B +6 - 8% | $127 - $129B +6 - 8% | $32.5 - $33.1B +7 - 9% |"
+    },
+    {
+     "id": "guide:EXPE:revenue:2026Q2",
+     "period": "2026Q2",
+     "metric": "revenue",
+     "segment": "total",
+     "low": 4110.0,
+     "high": 4190.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q1",
+     "chunk_id": "EXPE-2026Q1-ER-EX99-004",
+     "quote": "| Revenue | $15.6 - $16.0B +6 - 9% | $15.6 - $16.0B +6 - 9% | $4.11 - $4.19B +9 - 11% |"
+    },
+    {
+     "id": "guide:EXPE:revenue_growth:2026Q2",
+     "period": "2026Q2",
+     "metric": "revenue_growth",
+     "segment": "total",
+     "low": 9.0,
+     "high": 11.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q1",
+     "chunk_id": "EXPE-2026Q1-ER-EX99-004",
+     "quote": "| Revenue | $15.6 - $16.0B +6 - 9% | $15.6 - $16.0B +6 - 9% | $4.11 - $4.19B +9 - 11% |"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "EXPE",
+   "period": "2026Q1",
+   "estimate_as_of": "2026-02-13",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 117.17,
+     "actual": 113.9,
+     "variance_pct": -2.79,
+     "estimate_id": "model:EXPE:2026-02-13:base:volume.2026Q1",
+     "actual_id": "kpi:EXPE:room_nights:2026Q1"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 34900.0,
+     "actual": 35530.0,
+     "variance_pct": 1.81,
+     "estimate_id": "model:EXPE:2026-02-13:base:gross_bookings.2026Q1",
+     "actual_id": "kpi:EXPE:gross_bookings:2026Q1"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 297.85,
+     "actual": 311.94,
+     "variance_pct": 4.73,
+     "estimate_id": "model:EXPE:2026-02-13:base:gross_bookings_per_unit.2026Q1",
+     "actual_id": "model:EXPE:2026-05-08:base:gross_bookings_per_unit.2026Q1"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 9.58,
+     "actual": 9.64,
+     "variance_pct": 0.61,
+     "estimate_id": "model:EXPE:2026-02-13:base:take_rate.2026Q1",
+     "actual_id": "model:EXPE:2026-05-08:base:take_rate.2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 1.43,
+     "actual": 1.53,
+     "variance_pct": 6.34,
+     "estimate_id": "model:EXPE:2026-02-13:base:adj_ebitda_margin_gb.2026Q1",
+     "actual_id": "model:EXPE:2026-05-08:base:adj_ebitda_margin_gb.2026Q1"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 3345.0,
+     "actual": 3426.0,
+     "variance_pct": 2.42,
+     "estimate_id": "model:EXPE:2026-02-13:base:revenue.2026Q1",
+     "actual_id": "kpi:EXPE:revenue:2026Q1"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 500.66,
+     "actual": 542.0,
+     "variance_pct": 8.26,
+     "estimate_id": "model:EXPE:2026-02-13:base:adj_ebitda.2026Q1",
+     "actual_id": "kpi:EXPE:adj_ebitda:2026Q1"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 14.97,
+     "actual": 15.82,
+     "variance_pct": 5.7,
+     "estimate_id": "model:EXPE:2026-02-13:base:adj_ebitda_margin.2026Q1",
+     "actual_id": "model:EXPE:2026-05-08:base:adj_ebitda_margin.2026Q1"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.9,
+     "actual": -0.05,
+     "variance_pct": -105.57,
+     "estimate_id": "model:EXPE:2026-02-13:base:eps_diluted.2026Q1",
+     "actual_id": "kpi:EXPE:eps_diluted:2026Q1"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 254.2,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:EXPE:2026-02-13:base:free_cash_flow.2026Q1",
+     "actual_id": "model:EXPE:2026-05-08:base:free_cash_flow.2026Q1"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 81.0,
+    "from_gross_value": 60.38,
+    "from_take_rate": 20.62,
+    "of_which_volume": -93.45,
+    "of_which_value_per_unit": 153.84
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:EXPE:2026-05-08:var-2026Q1:revenue_variance",
+    "from_gross_value": "model:EXPE:2026-05-08:var-2026Q1:from_gross_value",
+    "from_take_rate": "model:EXPE:2026-05-08:var-2026Q1:from_take_rate",
+    "of_which_volume": "model:EXPE:2026-05-08:var-2026Q1:of_which_volume",
+    "of_which_value_per_unit": "model:EXPE:2026-05-08:var-2026Q1:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0041
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0199
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0008
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.088
+    }
+   ]
+  },
+  "guidance_record": [
+   {
+    "id": "guide:EXPE:gross_bookings:2026Q1",
+    "period": "2026Q1",
+    "metric": "gross_bookings",
+    "segment": "total",
+    "low": 34600.0,
+    "high": 35200.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "EXPE-2025Q4-ER-EX99-005",
+    "quote": "| Gross bookings | $34.6 - $35.2B +10 - 12% | $127 - $129B +6 - 8% |",
+    "actual": 35530.0,
+    "actual_id": "kpi:EXPE:gross_bookings:2026Q1"
+   },
+   {
+    "id": "guide:EXPE:revenue:2026Q1",
+    "period": "2026Q1",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 3320.0,
+    "high": 3370.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "EXPE-2025Q4-ER-EX99-005",
+    "quote": "| Revenue | $3.32 - $3.37B +11 - 13% | $15.6 - $16.0B +6 - 9% |",
+    "actual": 3426.0,
+    "actual_id": "kpi:EXPE:revenue:2026Q1"
+   }
+  ]
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001324424-26-000051",
+   "ticker": "EXPE",
+   "company_name": "Expedia Group, Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-06-30",
+   "filing_date": "2026-08-05",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1324424/000132442426000051/earningsrelease-q22026.htm",
+   "form": "ER",
+   "fiscal_period": "Q2",
+   "accepted_at": "2026-08-05T20:00:16.000Z",
+   "retrieved_at": "2026-10-27T14:27:27+00:00"
+  },
+  "as_of": "2026-08-06",
+  "variance": {
+   "company": "EXPE",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-08",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 111.59,
+     "actual": 111.5,
+     "variance_pct": -0.08,
+     "estimate_id": "model:EXPE:2026-05-08:base:volume.2026Q2",
+     "actual_id": "kpi:EXPE:room_nights:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 32800.0,
+     "actual": 33928.0,
+     "variance_pct": 3.44,
+     "estimate_id": "model:EXPE:2026-05-08:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:EXPE:gross_bookings:2026Q2"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 293.93,
+     "actual": 304.29,
+     "variance_pct": 3.52,
+     "estimate_id": "model:EXPE:2026-05-08:base:gross_bookings_per_unit.2026Q2",
+     "actual_id": "model:EXPE:2026-08-06:base:gross_bookings_per_unit.2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 12.65,
+     "actual": 12.72,
+     "variance_pct": 0.52,
+     "estimate_id": "model:EXPE:2026-05-08:base:take_rate.2026Q2",
+     "actual_id": "model:EXPE:2026-08-06:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 3.63,
+     "actual": 3.3,
+     "variance_pct": -9.15,
+     "estimate_id": "model:EXPE:2026-05-08:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:EXPE:2026-08-06:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 4150.0,
+     "actual": 4315.0,
+     "variance_pct": 3.98,
+     "estimate_id": "model:EXPE:2026-05-08:base:revenue.2026Q2",
+     "actual_id": "kpi:EXPE:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 1190.77,
+     "actual": 1119.0,
+     "variance_pct": -6.03,
+     "estimate_id": "model:EXPE:2026-05-08:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:EXPE:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 28.69,
+     "actual": 25.93,
+     "variance_pct": -9.62,
+     "estimate_id": "model:EXPE:2026-05-08:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:EXPE:2026-08-06:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 5.21,
+     "actual": 7.16,
+     "variance_pct": 37.52,
+     "estimate_id": "model:EXPE:2026-05-08:base:eps_diluted.2026Q2",
+     "actual_id": "kpi:EXPE:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": 828.7,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:EXPE:2026-05-08:base:free_cash_flow.2026Q2",
+     "actual_id": "model:EXPE:2026-08-06:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 165.0,
+    "from_gross_value": 142.72,
+    "from_take_rate": 22.28,
+    "of_which_volume": -3.44,
+    "of_which_value_per_unit": 146.16
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:EXPE:2026-08-06:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:EXPE:2026-08-06:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:EXPE:2026-08-06:var-2026Q2:from_take_rate",
+    "of_which_volume": "model:EXPE:2026-08-06:var-2026Q2:of_which_volume",
+    "of_which_value_per_unit": "model:EXPE:2026-08-06:var-2026Q2:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0044
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0197
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.002
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0577
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "EXPE",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "4315.0",
+    "forecast": "4150.0",
+    "seasonal_naive": "4340.975903614458",
+    "guidance_mid": "4150.0",
+    "anchored": "True",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": null,
+   "eps_diluted": {
+    "ticker": "EXPE",
+    "as_of": "2026-05-08",
+    "issued": "2026Q1",
+    "target": "2026Q2",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "7.16",
+    "forecast": "5.206564060408492",
+    "seasonal_naive": "0.07948717948717948",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "EXPE",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-05",
+   "actual_gaap": "7.16",
+   "av_reported": "5.01",
+   "same_basis": "False",
+   "agent": "5.2066",
+   "consensus": "4.78",
+   "agent_ape": "0.2728",
+   "consensus_ape": "0.3324",
+   "agent_closer": "True",
+   "quadrant": "both_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "EXPE",
+   "target": "2026Q2",
+   "as_of": "2026-05-08",
+   "reported_date": "2026-08-05",
+   "actual_gaap": "4315.0",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "4150.0",
+   "consensus": "4172.709",
+   "agent_ape": "0.0382",
+   "consensus_ape": "0.033",
+   "agent_closer": "False",
+   "quadrant": "both_close"
+  }
+ }
+}

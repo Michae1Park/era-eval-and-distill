@@ -1,0 +1,800 @@
+{
+ "ticker": "ABNB",
+ "as_of": "2026-08-07",
+ "last_reported": "2026Q2",
+ "target": "2026Q3",
+ "known": {
+  "model": {
+   "company": "ABNB",
+   "as_of": "2026-08-07",
+   "forecast_from": "2026Q3",
+   "id_format": "model:ABNB:2026-08-07:base:<line>.<period>",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "values": {
+      "2025Q3": 133.6,
+      "2025Q4": 121.9,
+      "2026Q1": 156.2,
+      "2026Q2": 148.3,
+      "2026Q3": 147.42,
+      "2026Q4": 131.08,
+      "2027Q1": 170.27,
+      "2027Q2": 159.56,
+      "2027Q3": 156.27,
+      "2027Q4": 139.18,
+      "FY2025": 533.0,
+      "FY2026": 583.0,
+      "FY2027": 625.28
+     }
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "values": {
+      "2025Q3": null,
+      "2025Q4": 20400.0,
+      "2026Q1": 29200.0,
+      "2026Q2": 27200.0,
+      "2026Q3": 26549.61,
+      "2026Q4": 22903.32,
+      "2027Q1": 33243.72,
+      "2027Q2": 30510.73,
+      "2027Q3": 28887.77,
+      "2027Q4": 24867.45,
+      "FY2025": null,
+      "FY2026": 105852.92,
+      "FY2027": 117509.68
+     }
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "values": {
+      "2025Q3": null,
+      "2025Q4": 167.35,
+      "2026Q1": 186.94,
+      "2026Q2": 183.41,
+      "2026Q3": 180.1,
+      "2026Q4": 174.72,
+      "2027Q1": 195.24,
+      "2027Q2": 191.22,
+      "2027Q3": 184.85,
+      "2027Q4": 178.67,
+      "FY2025": null,
+      "FY2026": 181.57,
+      "FY2027": 187.93
+     }
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "values": {
+      "2025Q3": null,
+      "2025Q4": 13.62,
+      "2026Q1": 9.17,
+      "2026Q2": 13.26,
+      "2026Q3": 17.82,
+      "2026Q4": 12.94,
+      "2027Q1": 8.67,
+      "2027Q2": 12.72,
+      "2027Q3": 17.82,
+      "2027Q4": 12.94,
+      "FY2025": null,
+      "FY2026": 13.21,
+      "FY2027": 12.87
+     }
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "values": {
+      "2025Q3": null,
+      "2025Q4": 3.85,
+      "2026Q1": 1.78,
+      "2026Q2": 4.64,
+      "2026Q3": 9.14,
+      "2026Q4": 3.31,
+      "2027Q1": 1.4,
+      "2027Q2": 4.19,
+      "2027Q3": 9.14,
+      "2027Q4": 3.31,
+      "FY2025": null,
+      "FY2026": 4.69,
+      "FY2027": 4.43
+     }
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "values": {
+      "2025Q3": 4095.0,
+      "2025Q4": 2778.0,
+      "2026Q1": 2678.0,
+      "2026Q2": 3608.0,
+      "2026Q3": 4730.0,
+      "2026Q4": 2963.99,
+      "2027Q1": 2882.64,
+      "2027Q2": 3880.02,
+      "2027Q3": 5146.56,
+      "2027Q4": 3218.18,
+      "FY2025": 12241.0,
+      "FY2026": 13979.99,
+      "FY2027": 15127.4
+     }
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "values": {
+      "2025Q3": 2051.0,
+      "2025Q4": 786.0,
+      "2026Q1": 519.0,
+      "2026Q2": 1261.0,
+      "2026Q3": 2425.37,
+      "2026Q4": 757.53,
+      "2027Q1": 463.81,
+      "2027Q2": 1279.69,
+      "2027Q3": 2638.97,
+      "2027Q4": 822.49,
+      "FY2025": 4297.0,
+      "FY2026": 4962.9,
+      "FY2027": 5204.96
+     }
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "values": {
+      "2025Q3": 50.09,
+      "2025Q4": 28.29,
+      "2026Q1": 19.38,
+      "2026Q2": 34.95,
+      "2026Q3": 51.28,
+      "2026Q4": 25.56,
+      "2027Q1": 16.09,
+      "2027Q2": 32.98,
+      "2027Q3": 51.28,
+      "2027Q4": 25.56,
+      "FY2025": 35.1,
+      "FY2026": 35.5,
+      "FY2027": 34.41
+     }
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "values": {
+      "2025Q3": 2.21,
+      "2025Q4": 0.56,
+      "2026Q1": null,
+      "2026Q2": 1.27,
+      "2026Q3": 2.58,
+      "2026Q4": 0.38,
+      "2027Q1": -0.03,
+      "2027Q2": 0.99,
+      "2027Q3": 2.94,
+      "2027Q4": 0.44,
+      "FY2025": null,
+      "FY2026": 4.58,
+      "FY2027": 4.33
+     }
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "values": {
+      "2025Q3": null,
+      "2025Q4": null,
+      "2026Q1": null,
+      "2026Q2": null,
+      "2026Q3": null,
+      "2026Q4": null,
+      "2027Q1": null,
+      "2027Q2": null,
+      "2027Q3": null,
+      "2027Q4": null,
+      "FY2025": null,
+      "FY2026": null,
+      "FY2027": null
+     }
+    }
+   ],
+   "assumptions": [
+    {
+     "driver": "buybacks_q",
+     "value": 1027.75,
+     "default": 1027.75,
+     "source": "default"
+    },
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0015,
+     "default": -0.0011,
+     "source": "guidance guide:ABNB:adj_ebitda_margin:FY2026"
+    },
+    {
+     "driver": "d_and_a.ratio",
+     "value": 0.0131,
+     "default": 0.0131,
+     "source": "default"
+    },
+    {
+     "driver": "fade",
+     "value": 0.9,
+     "default": 0.9,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s1",
+     "value": 0.259,
+     "default": 0.259,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s2",
+     "value": 0.2546,
+     "default": 0.2546,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s3",
+     "value": 0.247,
+     "default": 0.247,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit.s4",
+     "value": 0.2395,
+     "default": 0.2395,
+     "source": "default"
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.049,
+     "default": 0.049,
+     "source": "default"
+    },
+    {
+     "driver": "sbc.ratio",
+     "value": 0.1297,
+     "default": 0.1297,
+     "source": "default"
+    },
+    {
+     "driver": "share_change",
+     "value": -0.0118,
+     "default": -0.0118,
+     "source": "default"
+    },
+    {
+     "driver": "shares_last",
+     "value": 597.0,
+     "default": 597.0,
+     "source": "default"
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0075,
+     "default": 0.0009,
+     "source": "guidance guide:ABNB:revenue:2026Q3"
+    },
+    {
+     "driver": "tax_rate",
+     "value": 0.1998,
+     "default": 0.1998,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s1",
+     "value": 0.2695,
+     "default": 0.2695,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s2",
+     "value": 0.2545,
+     "default": 0.2545,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s3",
+     "value": 0.251,
+     "default": 0.251,
+     "source": "default"
+    },
+    {
+     "driver": "volume.s4",
+     "value": 0.225,
+     "default": 0.225,
+     "source": "default"
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.1034,
+     "default": 0.1034,
+     "source": "default"
+    }
+   ],
+   "exceptions": [
+    "outside input cc:bts:airline_passengers \u2192 volume_g.g0: 2026Q3 from 2026-02\u20132026-04 y/y +0.9% (5-month lag); fit over 10 quarters b 0.02 R\u00b2 0.00; weight 0.00; g0 +10.34% \u2192 +10.34%",
+    "anchor revenue_growth 2026Q3 not used: take_rate.shift0 already anchored",
+    "seasonal share of gross_bookings_per_unit from 2 complete fiscal year(s) (2023, 2024), not 3",
+    "working capital held at 0 in the forecast; interest and other non-operating items 0 (\u00a78.3)"
+   ]
+  },
+  "guidance": {
+   "company": "ABNB",
+   "rows": [
+    {
+     "id": "guide:ABNB:revenue:2026Q3",
+     "period": "2026Q3",
+     "metric": "revenue",
+     "segment": "total",
+     "low": 4690.0,
+     "high": 4770.0,
+     "unit": "USD millions",
+     "basis": "level",
+     "issued_in": "2026Q2",
+     "chunk_id": "ABNB-2026Q2-ER-EX99-002",
+     "quote": "We expect to generate revenue of $4.69 billion to $4.77 billion"
+    },
+    {
+     "id": "guide:ABNB:revenue_growth:2026Q3",
+     "period": "2026Q3",
+     "metric": "revenue_growth",
+     "segment": "total",
+     "low": 15.0,
+     "high": 17.0,
+     "unit": "percent",
+     "basis": "growth_yoy",
+     "issued_in": "2026Q2",
+     "chunk_id": "ABNB-2026Q2-ER-EX99-002",
+     "quote": "representing year-over-year growth of 15% to 17%"
+    }
+   ]
+  },
+  "last_quarter_variance": {
+   "company": "ABNB",
+   "period": "2026Q2",
+   "estimate_as_of": "2026-05-08",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 146.69,
+     "actual": 148.3,
+     "variance_pct": 1.1,
+     "estimate_id": "model:ABNB:2026-05-08:base:volume.2026Q2",
+     "actual_id": "kpi:ABNB:nights_and_experiences:2026Q2"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 27071.25,
+     "actual": 27200.0,
+     "variance_pct": 0.48,
+     "estimate_id": "model:ABNB:2026-05-08:base:gross_bookings.2026Q2",
+     "actual_id": "kpi:ABNB:gross_booking_value:2026Q2"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 184.55,
+     "actual": 183.41,
+     "variance_pct": -0.61,
+     "estimate_id": "model:ABNB:2026-05-08:base:gross_bookings_per_unit.2026Q2",
+     "actual_id": "model:ABNB:2026-08-07:base:gross_bookings_per_unit.2026Q2"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 13.19,
+     "actual": 13.26,
+     "variance_pct": 0.59,
+     "estimate_id": "model:ABNB:2026-05-08:base:take_rate.2026Q2",
+     "actual_id": "model:ABNB:2026-08-07:base:take_rate.2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 4.19,
+     "actual": 4.64,
+     "variance_pct": 10.74,
+     "estimate_id": "model:ABNB:2026-05-08:base:adj_ebitda_margin_gb.2026Q2",
+     "actual_id": "model:ABNB:2026-08-07:base:adj_ebitda_margin_gb.2026Q2"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 3570.0,
+     "actual": 3608.0,
+     "variance_pct": 1.06,
+     "estimate_id": "model:ABNB:2026-05-08:base:revenue.2026Q2",
+     "actual_id": "q:ABNB:revenue:2026Q2"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 1133.32,
+     "actual": 1261.0,
+     "variance_pct": 11.27,
+     "estimate_id": "model:ABNB:2026-05-08:base:adj_ebitda.2026Q2",
+     "actual_id": "kpi:ABNB:adj_ebitda:2026Q2"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 31.75,
+     "actual": 34.95,
+     "variance_pct": 10.09,
+     "estimate_id": "model:ABNB:2026-05-08:base:adj_ebitda_margin.2026Q2",
+     "actual_id": "model:ABNB:2026-08-07:base:adj_ebitda_margin.2026Q2"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 0.77,
+     "actual": 1.27,
+     "variance_pct": 64.76,
+     "estimate_id": "model:ABNB:2026-05-08:base:eps_diluted.2026Q2",
+     "actual_id": "kpi:ABNB:eps_diluted:2026Q2"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": null,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:ABNB:2026-05-08:base:free_cash_flow.2026Q2",
+     "actual_id": "model:ABNB:2026-08-07:base:free_cash_flow.2026Q2"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 38.0,
+    "from_gross_value": 16.98,
+    "from_take_rate": 21.02,
+    "of_which_volume": 39.16,
+    "of_which_value_per_unit": -22.18
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:ABNB:2026-08-07:var-2026Q2:revenue_variance",
+    "from_gross_value": "model:ABNB:2026-08-07:var-2026Q2:from_gross_value",
+    "from_take_rate": "model:ABNB:2026-08-07:var-2026Q2:from_take_rate",
+    "of_which_volume": "model:ABNB:2026-08-07:var-2026Q2:of_which_volume",
+    "of_which_value_per_unit": "model:ABNB:2026-08-07:var-2026Q2:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": 0.0026
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.0554
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": 0.0001
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.0914
+    }
+   ]
+  },
+  "guidance_record": [
+   {
+    "id": "guide:ABNB:revenue:2025Q2",
+    "period": "2025Q2",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 2990.0,
+    "high": 3050.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q1",
+    "chunk_id": "ABNB-2025Q1-ER-EX99-001",
+    "quote": "In Q2 2025, we expect to generate revenue of $2.99 billion to $3.05 billion",
+    "actual": 3096.0,
+    "actual_id": "kpi:ABNB:revenue:2025Q2"
+   },
+   {
+    "id": "guide:ABNB:revenue:2025Q3",
+    "period": "2025Q3",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 4020.0,
+    "high": 4100.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q2",
+    "chunk_id": "ABNB-2025Q2-ER-EX99-001",
+    "quote": "In Q3 2025, we expect to generate revenue of $4.02 billion to $4.10 billion",
+    "actual": 4095.0,
+    "actual_id": "kpi:ABNB:revenue:2025Q3"
+   },
+   {
+    "id": "guide:ABNB:revenue:2025Q4",
+    "period": "2025Q4",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 2660.0,
+    "high": 2720.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q3",
+    "chunk_id": "ABNB-2025Q3-ER-EX99-001",
+    "quote": "In Q4 2025, we expect to generate revenue of $2.66 billion to $2.72 billion",
+    "actual": 2778.0,
+    "actual_id": "kpi:ABNB:revenue:2025Q4"
+   },
+   {
+    "id": "guide:ABNB:revenue:2026Q1",
+    "period": "2026Q1",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 2590.0,
+    "high": 2630.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2025Q4",
+    "chunk_id": "ABNB-2025Q4-ER-EX99-001",
+    "quote": "We expect to generate revenue of $2.59 billion to $2.63 billion",
+    "actual": 2678.0,
+    "actual_id": "kpi:ABNB:revenue:2026Q1"
+   },
+   {
+    "id": "guide:ABNB:revenue:2026Q2",
+    "period": "2026Q2",
+    "metric": "revenue",
+    "segment": "total",
+    "low": 3540.0,
+    "high": 3600.0,
+    "unit": "USD millions",
+    "basis": "level",
+    "issued_in": "2026Q1",
+    "chunk_id": "ABNB-2026Q1-ER-EX99-002",
+    "quote": "We expect to generate revenue of $3.54 billion to $3.60 billion",
+    "actual": 3608.0,
+    "actual_id": "kpi:ABNB:revenue:2026Q2"
+   }
+  ]
+ },
+ "outcome": {
+  "reported": {
+   "accession_no": "0001193125-26-449727",
+   "ticker": "ABNB",
+   "company_name": "Airbnb, Inc.",
+   "fiscal_year": 2026,
+   "period_end_date": "2026-09-30",
+   "filing_date": "2026-11-05",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1559720/000119312526449727/d437988dex991.htm",
+   "form": "ER",
+   "fiscal_period": "Q3",
+   "accepted_at": "2026-11-05T21:02:09.000Z",
+   "retrieved_at": "2026-12-08T08:02:49+00:00"
+  },
+  "as_of": "2026-11-06",
+  "variance": {
+   "company": "ABNB",
+   "period": "2026Q3",
+   "estimate_as_of": "2026-08-07",
+   "rows": [
+    {
+     "line": "volume",
+     "unit": "count millions",
+     "estimate": 147.42,
+     "actual": 155.0,
+     "variance_pct": 5.15,
+     "estimate_id": "model:ABNB:2026-08-07:base:volume.2026Q3",
+     "actual_id": "kpi:ABNB:nights_and_experiences:2026Q3"
+    },
+    {
+     "line": "gross_bookings",
+     "unit": "USD millions",
+     "estimate": 26549.61,
+     "actual": 27700.0,
+     "variance_pct": 4.33,
+     "estimate_id": "model:ABNB:2026-08-07:base:gross_bookings.2026Q3",
+     "actual_id": "kpi:ABNB:gross_booking_value:2026Q3"
+    },
+    {
+     "line": "gross_bookings_per_unit",
+     "unit": "USD",
+     "estimate": 180.1,
+     "actual": 178.71,
+     "variance_pct": -0.77,
+     "estimate_id": "model:ABNB:2026-08-07:base:gross_bookings_per_unit.2026Q3",
+     "actual_id": "model:ABNB:2026-11-06:base:gross_bookings_per_unit.2026Q3"
+    },
+    {
+     "line": "take_rate",
+     "unit": "percent",
+     "estimate": 17.82,
+     "actual": 17.58,
+     "variance_pct": -1.34,
+     "estimate_id": "model:ABNB:2026-08-07:base:take_rate.2026Q3",
+     "actual_id": "model:ABNB:2026-11-06:base:take_rate.2026Q3"
+    },
+    {
+     "line": "adj_ebitda_margin_gb",
+     "unit": "percent",
+     "estimate": 9.14,
+     "actual": 9.06,
+     "variance_pct": -0.85,
+     "estimate_id": "model:ABNB:2026-08-07:base:adj_ebitda_margin_gb.2026Q3",
+     "actual_id": "model:ABNB:2026-11-06:base:adj_ebitda_margin_gb.2026Q3"
+    },
+    {
+     "line": "revenue",
+     "unit": "USD millions",
+     "estimate": 4730.0,
+     "actual": 4869.0,
+     "variance_pct": 2.94,
+     "estimate_id": "model:ABNB:2026-08-07:base:revenue.2026Q3",
+     "actual_id": "q:ABNB:revenue:2026Q3"
+    },
+    {
+     "line": "adj_ebitda",
+     "unit": "USD millions",
+     "estimate": 2425.37,
+     "actual": 2509.0,
+     "variance_pct": 3.45,
+     "estimate_id": "model:ABNB:2026-08-07:base:adj_ebitda.2026Q3",
+     "actual_id": "kpi:ABNB:adj_ebitda:2026Q3"
+    },
+    {
+     "line": "adj_ebitda_margin",
+     "unit": "percent",
+     "estimate": 51.28,
+     "actual": 51.53,
+     "variance_pct": 0.49,
+     "estimate_id": "model:ABNB:2026-08-07:base:adj_ebitda_margin.2026Q3",
+     "actual_id": "model:ABNB:2026-11-06:base:adj_ebitda_margin.2026Q3"
+    },
+    {
+     "line": "eps_diluted",
+     "unit": "USD per share",
+     "estimate": 2.58,
+     "actual": 3.16,
+     "variance_pct": 22.45,
+     "estimate_id": "model:ABNB:2026-08-07:base:eps_diluted.2026Q3",
+     "actual_id": "kpi:ABNB:eps_diluted:2026Q3"
+    },
+    {
+     "line": "free_cash_flow",
+     "unit": "USD millions",
+     "estimate": null,
+     "actual": null,
+     "variance_pct": null,
+     "estimate_id": "model:ABNB:2026-08-07:base:free_cash_flow.2026Q3",
+     "actual_id": "model:ABNB:2026-11-06:base:free_cash_flow.2026Q3"
+    }
+   ],
+   "bridge": {
+    "revenue_variance": 139.0,
+    "from_gross_value": 204.95,
+    "from_take_rate": -65.95,
+    "of_which_volume": 243.37,
+    "of_which_value_per_unit": -38.42
+   },
+   "bridge_unit": "USD millions",
+   "bridge_ids": {
+    "revenue_variance": "model:ABNB:2026-11-06:var-2026Q3:revenue_variance",
+    "from_gross_value": "model:ABNB:2026-11-06:var-2026Q3:from_gross_value",
+    "from_take_rate": "model:ABNB:2026-11-06:var-2026Q3:from_take_rate",
+    "of_which_volume": "model:ABNB:2026-11-06:var-2026Q3:of_which_volume",
+    "of_which_value_per_unit": "model:ABNB:2026-11-06:var-2026Q3:of_which_value_per_unit"
+   },
+   "estimate_assumptions": [
+    {
+     "driver": "cost_to_gb.shift0",
+     "value": -0.0015
+    },
+    {
+     "driver": "fade",
+     "value": 0.9
+    },
+    {
+     "driver": "gross_bookings_per_unit_g.g0",
+     "value": 0.049
+    },
+    {
+     "driver": "take_rate.shift0",
+     "value": -0.0075
+    },
+    {
+     "driver": "volume_g.g0",
+     "value": 0.1034
+    }
+   ]
+  },
+  "backtest": {
+   "revenue": {
+    "ticker": "ABNB",
+    "as_of": "2026-08-07",
+    "issued": "2026Q2",
+    "target": "2026Q3",
+    "metric": "revenue",
+    "kpi": "revenue",
+    "actual": "4869.0",
+    "forecast": "4730.0",
+    "seasonal_naive": "4772.209302325581",
+    "guidance_mid": "4730.0",
+    "anchored": "True",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "volume": {
+    "ticker": "ABNB",
+    "as_of": "2026-08-07",
+    "issued": "2026Q2",
+    "target": "2026Q3",
+    "metric": "volume",
+    "kpi": "nights_and_experiences",
+    "actual": "155.0",
+    "forecast": "147.41514166109215",
+    "seasonal_naive": "147.41726190476192",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   },
+   "eps_diluted": {
+    "ticker": "ABNB",
+    "as_of": "2026-08-07",
+    "issued": "2026Q2",
+    "target": "2026Q3",
+    "metric": "eps_diluted",
+    "kpi": "eps_diluted",
+    "actual": "3.16",
+    "forecast": "2.580637384067222",
+    "seasonal_naive": "2.72495145631068",
+    "guidance_mid": "",
+    "anchored": "False",
+    "sample": "0",
+    "proposer": "defaults",
+    "proposals": "{\"applied\": [], \"notes\": []}"
+   }
+  },
+  "consensus_eps": {
+   "ticker": "ABNB",
+   "target": "2026Q3",
+   "as_of": "2026-08-07",
+   "reported_date": "2026-11-05",
+   "actual_gaap": "3.16",
+   "av_reported": "3.16",
+   "same_basis": "True",
+   "agent": "2.5806",
+   "consensus": "2.86",
+   "agent_ape": "0.1833",
+   "consensus_ape": "0.0949",
+   "agent_closer": "False",
+   "quadrant": "agent_missed"
+  },
+  "consensus_revenue": {
+   "ticker": "ABNB",
+   "target": "2026Q3",
+   "as_of": "2026-08-07",
+   "reported_date": "2026-11-05",
+   "actual_gaap": "4869.0",
+   "av_reported": "",
+   "same_basis": "True",
+   "agent": "4730.0",
+   "consensus": "4748.4667",
+   "agent_ape": "0.0285",
+   "consensus_ape": "0.0248",
+   "agent_closer": "False",
+   "quadrant": "both_close"
+  }
+ }
+}

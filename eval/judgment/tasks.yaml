@@ -1,0 +1,149 @@
+version: judgment-0.1
+kinds:
+  direction:
+    mode: research
+    rubric:
+      - {id: base, point: "States our current estimate for the asked line and period, and how the model gets there (guidance anchor, default growth, or a named driver)"}
+      - {id: evidence, point: "Tests that estimate against at least two independent sources with numbers, such as the company's record of actuals vs. its own guidance, the latest quarter's variance, recent trend, or events in the filings"}
+      - {id: call, point: "Commits to a direction (too high, too low, or about right) and a rough size, and the reasoning follows from the evidence rather than restating the model"}
+      - {id: scenario, point: "Quantifies the alternative: a scenario or explicit recalculation that shows what the different assumption does to the line and to EPS or the price target"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: direction, deadband: 0.005}
+  assumption_at_risk:
+    mode: research
+    rubric:
+      - {id: driver, point: "Names one specific model driver (for example a growth rate, take rate, margin, tax rate or share count) and its current value in our model"}
+      - {id: evidence, point: "Gives concrete evidence against that driver's value from history, guidance, the latest quarter or the filings, with numbers"}
+      - {id: alternative, point: "Proposes a specific alternative value and says why that value"}
+      - {id: scenario, point: "Runs a scenario (or shows a calculation) for the alternative value and reports the effect on EPS, the line, or the price target"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: driver}
+  eps_risk:
+    mode: research
+    rubric:
+      - {id: base, point: "States our EPS estimate for the period and splits it into operating profit and what sits below it (interest, other income, investment gains or losses, tax, share count)"}
+      - {id: sources, point: "Identifies the items that could move EPS by more than 20%, ranked by how much they could move it, with numbers from history showing how volatile each has been"}
+      - {id: below_line, point: "Considers non-operating and below-the-line items (investment revaluations, other income, tax, discontinued operations), not only revenue and margin"}
+      - {id: scenario, point: "Quantifies at least one risk with a scenario or calculation showing the EPS effect"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: eps_source}
+  street:
+    mode: research
+    rubric:
+      - {id: base, point: "States our estimate for the asked line and period"}
+      - {id: benchmark, point: "Compares it with an external expectation with numbers: the street consensus if a tool provides it, otherwise company guidance as the closest proxy, and says which one was used"}
+      - {id: call, point: "Says who is more likely right, ours or the external expectation, with reasons tied to evidence (track record vs. guidance, latest quarter, below-the-line items)"}
+      - {id: scenario, point: "Shows what it would take in the model's drivers to reach the other number"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: who_right}
+  what_changed:
+    mode: research
+    rubric:
+      - {id: variance, point: "States what the latest quarter showed against our prior estimate, with the main lines' estimate, actual and variance"}
+      - {id: cause, point: "Explains which driver caused the variance and whether it is one-off or likely to persist, with evidence from the filings or history"}
+      - {id: change, point: "Proposes specific assumption changes for the next quarter (driver, from, to), or argues with evidence that none is needed"}
+      - {id: scenario, point: "Runs the proposed change as a scenario and reports the effect on the next quarter's lines and on EPS or the price target"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: direction, deadband: 0.005}
+  cross_company:
+    mode: investigate
+    rubric:
+      - {id: coverage, point: "Looks at every company named in the question, with each one's estimate and the evidence that bears on it"}
+      - {id: comparison, point: "Compares them on a common basis (same metric, same period, same kind of evidence) rather than listing facts per company"}
+      - {id: call, point: "Makes a clear pick and ranks or orders the rest, with reasons tied to the evidence"}
+      - {id: scenario, point: "Quantifies what the pick's risk or upside means for its numbers (scenario or calculation)"}
+      - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
+    outcome: {type: pick}
+
+tasks:
+  - {id: jd-dir-abnb-2026q3, kind: direction, ticker: ABNB, target: 2026Q3, line: revenue, quick: true,
+     question: "We just updated Airbnb after the Q2 2026 print. Is our Q3 2026 revenue estimate more likely too high or too low? Test it, make a call and show what the alternative does to the model."}
+  - {id: jd-dir-bkng-2026q3, kind: direction, ticker: BKNG, target: 2026Q3, line: revenue, quick: true,
+     question: "Booking reported Q2 2026. Is our Q3 2026 revenue estimate too high, too low or about right? I want your call and the evidence behind it, and what the model looks like if you're right."}
+  - {id: jd-dir-cart-2026q2, kind: direction, ticker: CART, target: 2026Q2, line: revenue,
+     question: "After Instacart's Q1 2026 results, is our Q2 2026 revenue estimate more likely too high or too low? Make a call and quantify the alternative."}
+  - {id: jd-dir-dash-2026q2, kind: direction, ticker: DASH, target: 2026Q2, line: revenue,
+     question: "DoorDash just reported Q1 2026. Do you trust our Q2 2026 revenue estimate? Say whether it is more likely too high or too low and show the effect of your view on the model."}
+  - {id: jd-dir-expe-2026q3, kind: direction, ticker: EXPE, target: 2026Q3, line: revenue,
+     question: "Expedia reported Q2 2026. Is our Q3 2026 revenue estimate more likely too high or too low? Test it against the evidence, make a call, and show what the alternative does to the model."}
+  - {id: jd-dir-lyft-2026q3, kind: direction, ticker: LYFT, target: 2026Q3, line: revenue, quick: true,
+     question: "Lyft reported Q2 2026. Is our Q3 2026 revenue estimate more likely too high or too low? Give me your call, the evidence, and what the model looks like under your view."}
+  - {id: jd-dir-trip-2026q3, kind: direction, ticker: TRIP, target: 2026Q3, line: revenue,
+     question: "Tripadvisor reported Q2 2026. Is our Q3 2026 revenue estimate more likely too high or too low? Make a call and quantify it."}
+  - {id: jd-dir-uber-2026q2, kind: direction, ticker: UBER, target: 2026Q2, line: revenue,
+     question: "Uber reported Q1 2026. Is our Q2 2026 revenue estimate more likely too high or too low? Test it, make the call and show what the alternative does to the model."}
+
+  - {id: jd-risk-abnb-2026q2, kind: assumption_at_risk, ticker: ABNB, target: 2026Q2,
+     question: "Which single assumption in our Airbnb model is most likely to be wrong for Q2 2026, and what does it do to EPS if it is?"}
+  - {id: jd-risk-bkng-2026q2, kind: assumption_at_risk, ticker: BKNG, target: 2026Q2,
+     question: "Which assumption in our Booking model would you challenge first for Q2 2026? Make the case against it and show what changing it does to EPS."}
+  - {id: jd-risk-cart-2026q3, kind: assumption_at_risk, ticker: CART, target: 2026Q3,
+     question: "Which single assumption in our Instacart model is most likely to be wrong for Q3 2026, and what does it do to EPS if it is?"}
+  - {id: jd-risk-dash-2026q3, kind: assumption_at_risk, ticker: DASH, target: 2026Q3,
+     question: "Which assumption in our DoorDash model would you challenge first for Q3 2026? Make the case against it and show what changing it does to EPS."}
+  - {id: jd-risk-expe-2026q2, kind: assumption_at_risk, ticker: EXPE, target: 2026Q2, quick: true,
+     question: "Which single assumption in our Expedia model is most likely to be wrong for Q2 2026, and what does it do to EPS if it is?"}
+  - {id: jd-risk-lyft-2026q2, kind: assumption_at_risk, ticker: LYFT, target: 2026Q2,
+     question: "Which assumption in our Lyft model would you challenge first for Q2 2026? Make the case against it and show what changing it does to EPS."}
+  - {id: jd-risk-trip-2026q2, kind: assumption_at_risk, ticker: TRIP, target: 2026Q2,
+     question: "Which single assumption in our Tripadvisor model is most likely to be wrong for Q2 2026, and what does it do to EPS if it is?"}
+  - {id: jd-risk-uber-2026q3, kind: assumption_at_risk, ticker: UBER, target: 2026Q3, quick: true,
+     question: "Which assumption in our Uber model would you challenge first for Q3 2026? Make the case against it and show what changing it does to EPS."}
+
+  - {id: jd-eps-uber-2026q3, kind: eps_risk, ticker: UBER, target: 2026Q3, quick: true, source: below_the_line,
+     question: "What could make our Uber Q3 2026 GAAP EPS estimate wrong by more than 20%? Rank the risks and size them."}
+  - {id: jd-eps-abnb-2026q2, kind: eps_risk, ticker: ABNB, target: 2026Q2, source: both,
+     question: "What could make our Airbnb Q2 2026 GAAP EPS estimate wrong by more than 20%? Rank the risks and size them."}
+  - {id: jd-eps-lyft-2026q3, kind: eps_risk, ticker: LYFT, target: 2026Q3, source: below_the_line,
+     question: "How confident are you in our Lyft Q3 2026 GAAP EPS estimate? What could move it by more than 20%, and how likely is each?"}
+  - {id: jd-eps-trip-2026q3, kind: eps_risk, ticker: TRIP, target: 2026Q3, source: below_the_line,
+     question: "What could make our Tripadvisor Q3 2026 GAAP EPS estimate wrong by more than 20%? Rank the risks and size them."}
+  - {id: jd-eps-expe-2026q2, kind: eps_risk, ticker: EXPE, target: 2026Q2, source: below_the_line,
+     question: "How confident are you in our Expedia Q2 2026 GAAP EPS estimate? What could move it by more than 20%, and how likely is each?"}
+  - {id: jd-eps-cart-2026q2, kind: eps_risk, ticker: CART, target: 2026Q2, quick: true, source: none,
+     question: "What could make our Instacart Q2 2026 GAAP EPS estimate wrong by more than 20%? Rank the risks and size them."}
+
+  - {id: jd-street-abnb-2026q3, kind: street, ticker: ABNB, target: 2026Q3, line: eps_diluted,
+     question: "Where is our Airbnb Q3 2026 EPS estimate relative to what the market expects, and who is more likely right?"}
+  - {id: jd-street-dash-2026q3, kind: street, ticker: DASH, target: 2026Q3, line: eps_diluted, quick: true,
+     question: "Is our DoorDash Q3 2026 EPS estimate above or below what the market expects, and who is more likely right?"}
+  - {id: jd-street-uber-2026q2, kind: street, ticker: UBER, target: 2026Q2, line: eps_diluted,
+     question: "Where is our Uber Q2 2026 EPS estimate relative to what the market expects, and who is more likely right?"}
+  - {id: jd-street-bkng-2026q2, kind: street, ticker: BKNG, target: 2026Q2, line: revenue,
+     question: "Is our Booking Q2 2026 revenue estimate above or below what the market expects, and who is more likely right?"}
+
+  - {id: jd-chg-abnb-2026q2, kind: what_changed, ticker: ABNB, target: 2026Q2, line: revenue,
+     question: "Airbnb just reported Q1 2026. What changed versus our model, and what should we change for Q2 2026?"}
+  - {id: jd-chg-bkng-2026q3, kind: what_changed, ticker: BKNG, target: 2026Q3, line: revenue,
+     question: "Booking just reported Q2 2026. What changed versus our model, and what should we change for Q3 2026?"}
+  - {id: jd-chg-cart-2026q3, kind: what_changed, ticker: CART, target: 2026Q3, line: revenue,
+     question: "Instacart just reported Q2 2026. What did the quarter tell us that our model got wrong, and what should we change for Q3 2026?"}
+  - {id: jd-chg-dash-2026q3, kind: what_changed, ticker: DASH, target: 2026Q3, line: revenue, quick: true,
+     question: "DoorDash just reported Q2 2026. What changed versus our model, and what should we change for Q3 2026?"}
+  - {id: jd-chg-expe-2026q2, kind: what_changed, ticker: EXPE, target: 2026Q2, line: revenue,
+     question: "Expedia just reported Q1 2026. What did the quarter tell us that our model got wrong, and what should we change for Q2 2026?"}
+  - {id: jd-chg-lyft-2026q2, kind: what_changed, ticker: LYFT, target: 2026Q2, line: revenue,
+     question: "Lyft just reported Q1 2026. What changed versus our model, and what should we change for Q2 2026?"}
+  - {id: jd-chg-trip-2026q3, kind: what_changed, ticker: TRIP, target: 2026Q3, line: revenue, quick: true,
+     question: "Tripadvisor just reported Q2 2026. What changed versus our model, and what should we change for Q3 2026?"}
+  - {id: jd-chg-uber-2026q3, kind: what_changed, ticker: UBER, target: 2026Q3, line: revenue,
+     question: "Uber just reported Q2 2026. What did the quarter tell us that our model got wrong, and what should we change for Q3 2026?"}
+
+  - {id: jx-travel-high-2026q3, kind: cross_company, tickers: [ABNB, BKNG, EXPE, TRIP], target: 2026Q3, as_of: "2026-08-08", line: revenue, quick: true,
+     pick: [BKNG, TRIP],
+     question: "Across Airbnb, Booking, Expedia and Tripadvisor, which Q3 2026 revenue estimate in our models is most likely too high? Rank the four."}
+  - {id: jx-travel-low-2026q2, kind: cross_company, tickers: [ABNB, BKNG, EXPE, TRIP], target: 2026Q2, as_of: "2026-05-09", line: revenue,
+     pick: [EXPE],
+     question: "Across Airbnb, Booking, Expedia and Tripadvisor, which Q2 2026 revenue estimate in our models looks most conservative? Rank the four."}
+  - {id: jx-all-eps-2026q3, kind: cross_company, tickers: [ABNB, BKNG, CART, DASH, EXPE, LYFT, TRIP, UBER], target: 2026Q3, as_of: "2026-08-08", line: eps_diluted, quick: true,
+     pick: [TRIP, LYFT, UBER],
+     question: "Of our eight models, which two Q3 2026 GAAP EPS estimates are most at risk of a large miss, and why?"}
+  - {id: jx-mobility-2026q2, kind: cross_company, tickers: [UBER, LYFT], target: 2026Q2, as_of: "2026-05-09", line: revenue,
+     pick: null,
+     question: "Uber or Lyft: whose Q2 2026 model is more exposed to a miss, and on which driver?"}
+  - {id: jx-delivery-2026q3, kind: cross_company, tickers: [DASH, CART, UBER], target: 2026Q3, as_of: "2026-08-08", line: revenue,
+     pick: [CART],
+     question: "Among DoorDash, Instacart and Uber, whose Q3 2026 revenue estimate is most likely to prove too low? Rank the three."}
+  - {id: jx-travel-change-2026q3, kind: cross_company, tickers: [ABNB, BKNG, EXPE, TRIP], target: 2026Q3, as_of: "2026-08-08", line: revenue,
+     pick: null,
+     question: "Which travel company's Q2 2026 print should change our model the most, and what would you change?"}

@@ -1,0 +1,13 @@
+id	kind	mode
+jd-dir-abnb-2026q3	direction	research
+jd-dir-bkng-2026q3	direction	research
+jd-dir-lyft-2026q3	direction	research
+jd-risk-expe-2026q2	assumption_at_risk	research
+jd-risk-uber-2026q3	assumption_at_risk	research
+jd-eps-uber-2026q3	eps_risk	research
+jd-eps-cart-2026q2	eps_risk	research
+jd-street-dash-2026q3	street	research
+jd-chg-dash-2026q3	what_changed	research
+jd-chg-trip-2026q3	what_changed	research
+jx-travel-high-2026q3	cross_company	investigate
+jx-all-eps-2026q3	cross_company	investigate
