@@ -67,11 +67,6 @@ def outcome(task: dict, spec: dict, ctx: dict | None, contexts: dict) -> dict | 
     if kind == "eps_source":
         return {"type": kind, "label": task["source"], "base": estimate(ctx, "eps_diluted"),
                 "actual": actual(ctx, "eps_diluted")}
-    if kind == "who_right":
-        street = ctx["outcome"]["consensus_eps" if task["line"] == "eps_diluted" else "consensus_revenue"]
-        ours, theirs, real = float(street["agent"]), float(street["consensus"]), float(street["actual_gaap"])
-        return {"type": kind, "line": task["line"], "ours": ours, "consensus": theirs, "actual": real,
-                "label": "ours" if abs(ours - real) < abs(theirs - real) else "consensus"}
     if kind == "pick":
         surprises = {}
         for t in task["tickers"]:

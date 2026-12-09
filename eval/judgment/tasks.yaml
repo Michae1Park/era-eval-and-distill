@@ -27,15 +27,15 @@ kinds:
       - {id: scenario, point: "Quantifies at least one risk with a scenario or calculation showing the EPS effect"}
       - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
     outcome: {type: eps_source}
-  street:
+  vs_guidance:
     mode: research
     rubric:
       - {id: base, point: "States our estimate for the asked line and period"}
-      - {id: benchmark, point: "Compares it with an external expectation with numbers: the street consensus if a tool provides it, otherwise company guidance as the closest proxy, and says which one was used"}
-      - {id: call, point: "Says who is more likely right, ours or the external expectation, with reasons tied to evidence (track record vs. guidance, latest quarter, below-the-line items)"}
+      - {id: benchmark, point: "Compares it with the company's guidance range for the same period, with numbers, and says where in the range we sit"}
+      - {id: call, point: "Says whether we should sit above, at, or below the guidance midpoint, with reasons tied to evidence (the company's record against past guidance, the latest quarter, trends)"}
       - {id: scenario, point: "Shows what it would take in the model's drivers to reach the other number"}
       - {id: grounded, point: "Every number is from a tool result or a shown calculation; no invented figures and no figures from after the as-of date"}
-    outcome: {type: who_right}
+    outcome: {type: direction, deadband: 0.005}
   what_changed:
     mode: research
     rubric:
@@ -103,14 +103,14 @@ tasks:
   - {id: jd-eps-cart-2026q2, kind: eps_risk, ticker: CART, target: 2026Q2, quick: true, source: none,
      question: "What could make our Instacart Q2 2026 GAAP EPS estimate wrong by more than 20%? Rank the risks and size them."}
 
-  - {id: jd-street-abnb-2026q3, kind: street, ticker: ABNB, target: 2026Q3, line: eps_diluted,
-     question: "Where is our Airbnb Q3 2026 EPS estimate relative to what the market expects, and who is more likely right?"}
-  - {id: jd-street-dash-2026q3, kind: street, ticker: DASH, target: 2026Q3, line: eps_diluted, quick: true,
-     question: "Is our DoorDash Q3 2026 EPS estimate above or below what the market expects, and who is more likely right?"}
-  - {id: jd-street-uber-2026q2, kind: street, ticker: UBER, target: 2026Q2, line: eps_diluted,
-     question: "Where is our Uber Q2 2026 EPS estimate relative to what the market expects, and who is more likely right?"}
-  - {id: jd-street-bkng-2026q2, kind: street, ticker: BKNG, target: 2026Q2, line: revenue,
-     question: "Is our Booking Q2 2026 revenue estimate above or below what the market expects, and who is more likely right?"}
+  - {id: jd-guide-abnb-2026q3, kind: vs_guidance, ticker: ABNB, target: 2026Q3, line: revenue,
+     question: "Our Airbnb Q3 2026 revenue estimate follows the company's guidance. Should we be above, at, or below the guidance midpoint?"}
+  - {id: jd-guide-dash-2026q3, kind: vs_guidance, ticker: DASH, target: 2026Q3, line: adj_ebitda, quick: true,
+     question: "Our DoorDash Q3 2026 adjusted EBITDA estimate follows the company's guidance. Should we be above, at, or below the guidance midpoint?"}
+  - {id: jd-guide-uber-2026q2, kind: vs_guidance, ticker: UBER, target: 2026Q2, line: adj_ebitda,
+     question: "Our Uber Q2 2026 adjusted EBITDA estimate follows the company's guidance. Should we be above, at, or below the guidance midpoint?"}
+  - {id: jd-guide-bkng-2026q2, kind: vs_guidance, ticker: BKNG, target: 2026Q2, line: revenue,
+     question: "Booking guided Q2 2026 revenue growth and our estimate follows it. Should we be above, at, or below the guidance midpoint?"}
 
   - {id: jd-chg-abnb-2026q2, kind: what_changed, ticker: ABNB, target: 2026Q2, line: revenue,
      question: "Airbnb just reported Q1 2026. What changed versus our model, and what should we change for Q2 2026?"}

@@ -15,15 +15,17 @@ from judge import Client  # noqa: E402
 TASKS = HERE / "tasks.jsonl"
 PROMPT = (HERE / "prompt.md").read_text()
 CACHE = ROOT / "results" / "judgment-judge-cache.jsonl"
-JUDGE = {"name": "gpt-oss", "provider": "openai", "model": "openai/gpt-oss-20b",
-         "base_url": "http://localhost:8002/v1", "max_tokens": 4000}
+JUDGE = {"name": "gemma", "provider": "openai", "model": "google/gemma-4-12B-it-qat-w4a16-ct",
+         "base_url": "http://localhost:8002/v1", "max_tokens": 3000}
+JUDGMENT_FIELDS = ("view", "assumptions_at_risk", "proposed_changes", "would_change_my_mind", "confidence")
 ANSWER_CHARS, TOOLS_CHARS, RESULT_CHARS = 6000, 3000, 160
 EVIDENCE_TOOLS = {"guidance", "search_filings", "variance_review", "financials", "company_kpis", "market_data",
                   "xbrl_facts", "crosscheck", "filings", "edgar_filings", "compare_peers", "research_report"}
 SCENARIO_TOOLS = {"run_scenario", "set_assumption", "compare_versions"}
 EXTRACTION = {
-    "direction": ("Which direction does the answer call for our estimate of the asked line? too_high, too_low, "
-                  "about_right, or none if it makes no clear call.", '{"direction": "too_high|too_low|about_right|none"}'),
+    "direction": ("Which direction does the answer call for our estimate of the asked line? too_high (or: should be "
+                  "below the guidance midpoint), too_low (or: should be above it), about_right (at it), or none if it "
+                  "makes no clear call.", '{"direction": "too_high|too_low|about_right|none"}'),
     "driver": ("Which single model driver does the answer say is most likely wrong? Give the driver as named and the "
                "model line it belongs to (for example take_rate, volume, adj_ebitda_margin, value_per_unit, "
                "gross_bookings, revenue, tax_rate, shares), or null.", '{"driver": "<name or null>", "line": "<line or null>"}'),
@@ -31,8 +33,6 @@ EXTRACTION = {
                    "below_the_line (investment gains or losses, other income, interest, tax, discontinued operations, "
                    "share count), or none. Also list every category it names.",
                    '{"top": "operating|below_the_line|none", "named": ["operating", "below_the_line"]}'),
-    "who_right": ("Who does the answer say is more likely right about the asked line: ours (our model), consensus "
-                  "(the street or the external benchmark it used), or none?", '{"who_right": "ours|consensus|none"}'),
     "pick": ("List the tickers the answer picks, in its order (first = its main pick). Empty if no pick.",
              '{"pick": ["<TICKER>", "..."]}'),
 }
@@ -44,7 +44,9 @@ def answer_text(trace: dict) -> str:
         text = answer.get("answer") or ""
         claims = [c.get("text", "") for c in answer.get("claims") or [] if c.get("text") and c["text"] not in text]
         extra = "\n".join(f"- {c}" for c in claims)
-        return (text + ("\n\nSupporting claims:\n" + extra if extra else ""))[:ANSWER_CHARS]
+        judged = "\n".join(f"{k}: {json.dumps(answer[k], ensure_ascii=False)}" for k in JUDGMENT_FIELDS if answer.get(k))
+        return (text + ("\n\n" + judged if judged else "")
+                + ("\n\nSupporting claims:\n" + extra if extra else ""))[:ANSWER_CHARS]
     return str(answer or trace.get("reply") or "")[:ANSWER_CHARS]
 
 
@@ -109,8 +111,6 @@ def outcome_score(task: dict, extract: dict) -> float | None:
         if o["label"] == "both":
             return float(extract.get("top") in ("operating", "below_the_line"))
         return float(extract.get("top") == o["label"])
-    if o["type"] == "who_right":
-        return float(extract.get("who_right") == o["label"])
     if o["type"] == "pick":
         picks = [str(p).upper() for p in extract.get("pick") or []]
         return float(bool(picks) and picks[0] in o["accepted"])

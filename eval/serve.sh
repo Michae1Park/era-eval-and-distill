@@ -20,9 +20,13 @@ case "$preset" in
     CUDA_VISIBLE_DEVICES=${GPUS:-2} exec "${pin[@]}" "$VLLM_BIN" serve Qwen/Qwen3.5-4B --served-model-name Qwen/Qwen3.5-4B --port "$port" \
       --dtype bfloat16 --gpu-memory-utilization 0.85 --max-model-len 32768 --max-num-seqs 4 --no-enable-prefix-caching \
       --limit-mm-per-prompt '{"image":0,"video":0}' --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice ;;
+  gemma-4-12b-qat)
+    CUDA_VISIBLE_DEVICES=${GPUS:-2} exec "${pin[@]}" "$VLLM_BIN" serve google/gemma-4-12B-it-qat-w4a16-ct --port "$port" \
+      --gpu-memory-utilization 0.9 --max-model-len 16384 --max-num-seqs 4 --no-enable-prefix-caching \
+      --limit-mm-per-prompt '{"image":0,"audio":0}' ;;
   gpt-oss-20b-16gb)
     CUDA_VISIBLE_DEVICES=${GPUS:-2} exec "${pin[@]}" "$VLLM_BIN" serve openai/gpt-oss-20b --port "$port" \
-      --gpu-memory-utilization 0.97 --max-model-len 12288 --max-num-seqs 4 --enforce-eager --no-enable-prefix-caching \
+      --gpu-memory-utilization 0.95 --max-model-len 12288 --max-num-seqs 2 --enforce-eager --no-enable-prefix-caching \
       --reasoning-parser openai_gptoss ;;
   *)
     PORT=$port JUDGE_PORT=$port JUDGE_GPU_UTIL=0.9 exec "$agent/scripts/serve_vllm.sh" "$preset" ;;
