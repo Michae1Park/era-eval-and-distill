@@ -31,9 +31,11 @@
 
 | `core` level | Tasks | Definition |
 |---|---|---|
-| Easy | 156 | Teacher and 4B both pass |
-| Gap | 115 | Teacher passes ≥ 75% of its runs; 4B fails at least one run |
-| Ceiling | 29 | Teacher passes < 75% of its runs |
+| Easy | 156 | Teacher passes 3/4 or 4/4 runs; 4B passes 2/2 |
+| Gap | 115 | Teacher passes 3/4 or 4/4 runs; 4B passes 0/2 or 1/2 |
+| Ceiling | 29 | Teacher passes 0/4, 1/4 or 2/4 runs |
+
+Levels were assigned when 83 tasks had only 2 teacher runs. After topping those up to 4, three tasks no longer match their definition (one easy at teacher 2/4, two ceiling at 3/4); they keep their original level.
 
 ## Baseline (`core`)
 
