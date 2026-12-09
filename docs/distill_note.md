@@ -226,3 +226,19 @@ Smallest pass-rate gain detectable at α = 0.05, 80% power, paired by task:
 | 8 | 2.4 pts | 2.0 pts |
 
 - This counts only run-to-run noise, so it is a lower bound. Use k ≥ 4 on `core-test` to see gains of ~3 points.
+
+## Near-duplicates in the SFT set
+
+Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl`.
+
+| Check | Result |
+|---|---|
+| Distinct tool-call trajectories | 323 of 442 conversations (multi-turn turns share earlier calls) |
+| Same exact trajectory in more than one task | 2 trajectories |
+| Cross-task pairs with tool-call bigram Jaccard ≥ 0.8 | 3,544 pairs, all within 27 tasks (short 1–2 call runs) |
+| Trajectory embedding cosine | Not usable: the model truncates at 256 tokens, so most long trajectories score ≥ 0.95 |
+| SFT tasks with a question at cosine ≥ 0.95 to a `core-test` question | 14 tasks (16 multi-turn, 7 ask, 6 investigate, 2 research conversations) |
+| … at cosine ≥ 0.98 | 3 tasks |
+
+- The closest matches are templated questions on the same company and metric at a different period, e.g. `gen-mt-margin-model-dash-2026q2` asks "What was DoorDash's adjusted EBITDA in Q2 2026?" in its first turn, which is also a `core-test` question.
+- Trajectories are not near-duplicates across tasks beyond trivially short runs.
