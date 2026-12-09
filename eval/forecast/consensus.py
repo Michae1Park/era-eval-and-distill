@@ -41,6 +41,11 @@ def number(text: str | None) -> float | None:
         return None
 
 
+def revenue_millions(text: str | None) -> float | None:
+    value = number(text)
+    return None if value is None else value / 1e6
+
+
 def quarter_of(fiscal_end: str) -> str:
     d = date.fromisoformat(fiscal_end)
     return f"{d.year}Q{(d.month - 1) // 3 + 1}"
@@ -57,7 +62,9 @@ def load(ticker: str) -> dict[str, dict]:
 def load_estimates(ticker: str) -> tuple[str, dict[str, dict]]:
     raw = json.loads((CACHE / f"{ticker}-estimates.json").read_text())
     return raw["fetched"], {quarter_of(e["date"]): {"consensus_eps": number(e.get("eps_estimate_average")),
-                                                    "analysts": number(e.get("eps_estimate_analyst_count"))}
+                                                    "analysts": number(e.get("eps_estimate_analyst_count")),
+                                                    "consensus_revenue": revenue_millions(e.get("revenue_estimate_average")),
+                                                    "revenue_analysts": number(e.get("revenue_estimate_analyst_count"))}
                             for e in raw["data"]["estimates"] if e.get("horizon") == "fiscal quarter"}
 
 

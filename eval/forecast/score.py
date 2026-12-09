@@ -53,25 +53,39 @@ def quadrant(model_ape: float, consensus_ape: float) -> str:
     return "both_close"
 
 
-def versus_consensus(eps_rows: list[dict]) -> tuple[dict, list[dict]]:
+def eps_street(ticker: str, target: str) -> dict | None:
+    street = load(ticker).get(target)
+    if not street or street["consensus_eps"] is None:
+        return None
+    return {"consensus": street["consensus_eps"], "reported_date": street["reported_date"],
+            "reported": street["reported_eps"]}
+
+
+def revenue_street(ticker: str, target: str) -> dict | None:
+    estimate = load_estimates(ticker)[1].get(target)
+    if not estimate or estimate["consensus_revenue"] is None:
+        return None
+    return {"consensus": estimate["consensus_revenue"], "reported_date": (load(ticker).get(target) or {}).get("reported_date"),
+            "reported": None}
+
+
+def versus_consensus(model_rows: list[dict], street_of) -> tuple[dict, list[dict]]:
     rows = []
-    for r in eps_rows:
-        street = load(r["ticker"]).get(r["target"])
-        if not street or street["consensus_eps"] is None:
+    for r in model_rows:
+        street = street_of(r["ticker"], r["target"])
+        if not street:
             continue
         actual = float(r["actual"])
-        same_basis = street["reported_eps"] is not None and ape(street["reported_eps"], actual) is not None \
-            and ape(street["reported_eps"], actual) <= SAME_BASIS
-        leak_safe = street["reported_date"] is None or r["as_of"] <= street["reported_date"]
-        if not leak_safe:
+        same_basis = street["reported"] is None or (ape(street["reported"], actual) or 0) <= SAME_BASIS
+        if street["reported_date"] and r["as_of"] > street["reported_date"]:
             raise RuntimeError(f"{r['ticker']} {r['target']}: forecast as of {r['as_of']} is after the print")
-        model_ape, consensus_ape = r["model_ape"], ape(street["consensus_eps"], actual)
+        model_ape, consensus_ape = r["model_ape"], ape(street["consensus"], actual)
         rows.append({"ticker": r["ticker"], "target": r["target"], "as_of": r["as_of"],
                      "reported_date": street["reported_date"], "actual_gaap": actual,
-                     "av_reported": street["reported_eps"], "same_basis": same_basis,
-                     "agent": rounded(float(r["forecast"])), "consensus": street["consensus_eps"],
+                     "av_reported": street["reported"], "same_basis": same_basis,
+                     "agent": rounded(float(r["forecast"])), "consensus": rounded(street["consensus"]),
                      "agent_ape": rounded(model_ape), "consensus_ape": rounded(consensus_ape),
-                     "agent_closer": abs(float(r["forecast"]) - actual) < abs(street["consensus_eps"] - actual),
+                     "agent_closer": abs(float(r["forecast"]) - actual) < abs(street["consensus"] - actual),
                      "quadrant": quadrant(model_ape, consensus_ape)})
     matched = [r for r in rows if r["same_basis"]]
     wins = sum(r["agent_closer"] for r in matched)
@@ -91,7 +105,7 @@ def pct(value):
     return "–" if value is None else f"{value * 100:.1f}%"
 
 
-def report(label: str, acc: dict, street: dict, rows: list[dict]) -> str:
+def report(label: str, acc: dict, consensus: dict) -> str:
     lines = [f"# Forecast accuracy: {label}", "",
              "Walk-forward: each forecast is made the day after a release, for the next quarter, with the agent's "
              "leakage probe on. Errors are absolute % errors against the first-reported SEC value.", "",
@@ -102,25 +116,29 @@ def report(label: str, acc: dict, street: dict, rows: list[dict]) -> str:
         ci = a["beats_naive_ci95"]
         lines.append(f"| {group} | {a['forecasts']} | {pct(a['model_mdape'])} | {pct(a['naive_mdape'])} | "
                      f"{a['beats_naive']}/{a['paired']} | {pct(ci[0]) + '–' + pct(ci[1]) if ci else '–'} | {a['wilcoxon_p'] or '–'} |")
-    ci = street["agent_closer_ci95"] or [None, None]
-    lines += ["", "## EPS against consensus (Alpha Vantage)", "",
-              f"Scored on the same GAAP actual. {street['same_basis']} of {street['quarters']} quarters have a matching "
-              f"basis (Alpha Vantage's reported EPS within {SAME_BASIS:.0%} of SEC GAAP diluted EPS); "
-              f"{street['excluded_basis_mismatch']} are excluded (adjusted vs GAAP, or split-adjusted).", "",
-              f"- Agent closer than consensus: **{street['agent_closer']}/{street['same_basis']}** "
-              f"({pct(street['agent_closer_rate'])}, 95% CI {pct(ci[0])}–{pct(ci[1])})",
-              f"- MdAPE: agent {pct(street['agent_mdape'])}, consensus {pct(street['consensus_mdape'])} "
-              f"(Wilcoxon p {street['wilcoxon_p'] or '–'})", "",
-              f"| Quadrant (large miss > {LARGE_MISS:.0%}) | Quarters | Meaning |", "|---|---|---|",
-              f"| both_close | {street['quadrants']['both_close']} | Normal quarter |",
-              f"| agent_beat_street | {street['quadrants']['agent_beat_street']} | Agent right, Street wrong |",
-              f"| agent_missed | {street['quadrants']['agent_missed']} | Agent's own error: investigate |",
-              f"| both_missed | {street['quadrants']['both_missed']} | Genuine surprise |", "",
-              "| Ticker | Quarter | GAAP actual | Agent | Consensus | Agent APE | Consensus APE | Quadrant |",
-              "|---|---|---|---|---|---|---|---|"]
-    for r in sorted((r for r in rows if r["same_basis"]), key=lambda r: (r["ticker"], r["target"])):
-        lines.append(f"| {r['ticker']} | {r['target']} | {r['actual_gaap']} | {r['agent']:.2f} | {r['consensus']} | "
-                     f"{pct(r['agent_ape'])} | {pct(r['consensus_ape'])} | {r['quadrant']} |")
+    for metric, (street, rows) in consensus.items():
+        ci = street["agent_closer_ci95"] or [None, None]
+        basis = (f"{street['same_basis']} of {street['quarters']} quarters have a matching basis (Alpha Vantage's reported EPS "
+                 f"within {SAME_BASIS:.0%} of SEC GAAP diluted EPS); {street['excluded_basis_mismatch']} are excluded "
+                 "(adjusted vs GAAP, or split-adjusted)." if metric == "eps_diluted" else
+                 f"All {street['quarters']} quarters: revenue has one basis. Consensus is the Alpha Vantage quarterly revenue "
+                 "estimate average from the EARNINGS_ESTIMATES snapshot.")
+        lines += ["", f"## {metric} against consensus (Alpha Vantage)", "",
+                  f"Scored on the same SEC actual. {basis}", "",
+                  f"- Agent closer than consensus: **{street['agent_closer']}/{street['same_basis']}** "
+                  f"({pct(street['agent_closer_rate'])}, 95% CI {pct(ci[0])}–{pct(ci[1])})",
+                  f"- MdAPE: agent {pct(street['agent_mdape'])}, consensus {pct(street['consensus_mdape'])} "
+                  f"(Wilcoxon p {street['wilcoxon_p'] or '–'})", "",
+                  f"| Quadrant (large miss > {LARGE_MISS:.0%}) | Quarters | Meaning |", "|---|---|---|",
+                  f"| both_close | {street['quadrants']['both_close']} | Normal quarter |",
+                  f"| agent_beat_street | {street['quadrants']['agent_beat_street']} | Agent right, Street wrong |",
+                  f"| agent_missed | {street['quadrants']['agent_missed']} | Agent's own error: investigate |",
+                  f"| both_missed | {street['quadrants']['both_missed']} | Genuine surprise |", "",
+                  "| Ticker | Quarter | Actual | Agent | Consensus | Agent APE | Consensus APE | Quadrant |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for r in sorted((r for r in rows if r["same_basis"]), key=lambda r: (r["ticker"], r["target"])):
+            lines.append(f"| {r['ticker']} | {r['target']} | {r['actual_gaap']:,} | {r['agent']:,.2f} | {r['consensus']:,} | "
+                         f"{pct(r['agent_ape'])} | {pct(r['consensus_ape'])} | {r['quadrant']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -171,14 +189,19 @@ def main() -> None:
         group = "revenue" if r["metric"] == "revenue" else "eps_diluted" if r["metric"] == "eps_diluted" else "main_kpi"
         rows.append(r | {"group": group, "model_ape": ape(forecast, actual), "naive_ape": ape(naive, actual)})
     acc = accuracy(rows)
-    street, street_rows = versus_consensus([r for r in rows if r["group"] == "eps_diluted" and r["model_ape"] is not None])
-    (out / "summary.json").write_text(json.dumps({"accuracy": acc, "consensus": street}, indent=2))
-    with (out / "consensus.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(street_rows[0]))
-        writer.writeheader()
-        writer.writerows(street_rows)
-    (out / "report.md").write_text(report(args.label, acc, street, street_rows))
-    print(json.dumps({"accuracy": acc, "consensus": street}, indent=1))
+    scored = [r for r in rows if r["model_ape"] is not None]
+    consensus = {"eps_diluted": versus_consensus([r for r in scored if r["group"] == "eps_diluted"], eps_street),
+                 "revenue": versus_consensus([r for r in scored if r["group"] == "revenue"], revenue_street)}
+    (out / "summary.json").write_text(json.dumps({"accuracy": acc, "consensus": consensus["eps_diluted"][0],
+                                                  "consensus_revenue": consensus["revenue"][0]}, indent=2))
+    for metric, name in (("eps_diluted", "consensus.csv"), ("revenue", "consensus-revenue.csv")):
+        street_rows = consensus[metric][1]
+        with (out / name).open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(street_rows[0]))
+            writer.writeheader()
+            writer.writerows(street_rows)
+    (out / "report.md").write_text(report(args.label, acc, consensus))
+    print(json.dumps({"accuracy": acc, "consensus": {k: v[0] for k, v in consensus.items()}}, indent=1))
 
 
 if __name__ == "__main__":
