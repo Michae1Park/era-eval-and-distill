@@ -52,13 +52,16 @@ def ensemble(runs: list[dict], defaults: dict[str, float]) -> dict[str, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("tickers", nargs="+")
+    ap.add_argument("tickers", nargs="*")
+    ap.add_argument("--subset", type=Path, help="TSV of ticker and target pairs; overrides tickers and targets")
     ap.add_argument("--label", required=True)
     ap.add_argument("--targets", nargs="+", default=["2026Q1", "2026Q2", "2026Q3"])
     ap.add_argument("--db", type=Path, default=AGENT / "data/v4-q3/bt/parent_child.db")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--votes", type=int, default=1)
     args = ap.parse_args()
+    if args.subset:
+        args.subset = args.subset.resolve()
     os.environ.setdefault("ERA_COMPANIES", str(ROOT / "eval/forecast/corpus/companies-q3.yaml"))
     out = RESULTS / args.label
     out.mkdir(parents=True, exist_ok=True)
@@ -82,10 +85,12 @@ def main() -> None:
     streets = {m: street(m) for m in METRICS}
     old = old_agent()
 
+    wanted = ({(r["ticker"], r["target"]) for r in csv.DictReader(args.subset.open(), delimiter="\t")}
+              if args.subset else {(t, q) for t in args.tickers for q in args.targets})
     forecasts = []
-    for ticker in args.tickers:
+    for ticker in sorted({t for t, _ in wanted}):
         for period, release in sorted(releases(Store(args.db, AsOf.today()), ticker).items()):
-            if next_quarter(period) in args.targets:
+            if (ticker, next_quarter(period)) in wanted:
                 forecasts.append((ticker, next_quarter(period), run_day(release)))
     work = [(t, q, a, v) for t, q, a in forecasts for v in range(args.votes)]
 
