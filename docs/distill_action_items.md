@@ -17,7 +17,15 @@ Then: 4B base on `core-test`, k=4.
 
 **Base vs SFT 4B on `core-test`: done.** SFT 0.876 vs base 0.728 pass@1 (paired +0.149, CI 0.108–0.191); safety fails 31 → 1. Tables in `distill_note.md`.
 
-Next: per-company breakdown; inspect the 1 SFT safety fail, the 10 regressed tasks and research under-searching (median 1 tool call).
+**DPO on `core` (since 2026-12-09 21:35 KST), unattended via `training/pipeline_dpo_core.sh`, log `results/logs/pipeline-dpo-core.log`:**
+1. SFT model sampled on `core`, k=8, with telemetry (`core-4b-sft-k8-2314fd7`, 2,400 runs, SFT server alone on 8004 at 0.85).
+2. Score; serve the teacher as `Qwen/Qwen3.6-27B-FP8` on 8001 (the AWQ build is not on this machine).
+3. `build_dpo.py` step-level pairs → `training/data/dpo-core-k8.jsonl`; `dpo.py` with the feasibility defaults (β 0.1, lr 5e-6, 2 epochs) → `training/runs/core-sft-dpo`.
+4. Serve on 8005; `core-test` k=4 as `core-test-4b-sft-dpo-core-2314fd7`; paired stats vs SFT.
+
+No dev split: DPO settings are fixed in advance and `core-test` is used once. The k=8 samples can also feed an RFT round later.
+
+Then: per-company breakdown.
 
 ## Decisions (2026-12-09)
 
@@ -68,3 +76,4 @@ Next: per-company breakdown; inspect the 1 SFT safety fail, the 10 regressed tas
 | 2026-12-09 | Found the random segfaults come from faulty cores 0–15; rebuilt `training/.venv` pinned to 16–31 |
 | 2026-12-09 | `core-test` baseline was killed at 63/800 when a wait task was stopped; restarted with `setsid` (resumed, 737 left). Launch long jobs with `setsid nohup ... & disown` |
 | 2026-12-09 | Base and SFT 4B finished on `core-test` (800 runs each), scored and compared |
+| 2026-12-09 | Triage of SFT on `core-test`: metric-name recovery, rate-limit retry loops, one injection, one forecast safety fail; research not under-searching |
