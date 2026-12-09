@@ -23,6 +23,8 @@ QUESTION = ("Forecast {name}'s {target} quarter. Our model's estimate for {targe
 NAMES = {"UBER": "Uber", "BKNG": "Booking Holdings", "ABNB": "Airbnb", "EXPE": "Expedia", "DASH": "DoorDash",
          "LYFT": "Lyft", "CART": "Instacart", "TRIP": "Tripadvisor"}
 METRICS = ("revenue", "eps_diluted")
+BANDS = {"revenue": (0.02, 0.0), "eps_diluted": (0.10, 0.05)}
+FAR_OFF = 3
 RETRIES = 2
 
 
@@ -183,6 +185,24 @@ def share(hits: list[bool]) -> str:
     return f"{sum(hits)}/{len(hits)}"
 
 
+def band(metric: str, actual: float) -> float:
+    pct, floor = BANDS[metric]
+    return max(pct * abs(actual), floor)
+
+
+def far_off(r: dict, metric: str) -> bool:
+    references = [r["defaults"]] + ([r["consensus"]] if r["consensus"] is not None else [])
+    return all(abs(v - r["actual"]) > FAR_OFF * band(metric, r["actual"]) for v in references)
+
+
+def ballpark(rows: list[dict], metric: str) -> dict:
+    def hits(source):
+        scored = [r for r in rows if r[source] is not None
+                  and (source != "consensus" or metric == "revenue" or r["consensus_same_basis"])]
+        return share([abs(r[source] - r["actual"]) <= band(metric, r["actual"]) for r in scored])
+    return {s: hits(s) for s in ("agent", "defaults", "old_agent", "consensus")}
+
+
 def summary(rows: list[dict], traces: list[dict]) -> dict:
     actual = {(r["ticker"], r["target"], r["metric"]): r["actual"] for r in rows}
     default = {(r["ticker"], r["target"], r["metric"]): r["defaults"] for r in rows}
@@ -211,6 +231,10 @@ def summary(rows: list[dict], traces: list[dict]) -> dict:
                              "defaults": share([closer(r["defaults"], r["consensus"], r["actual"]) for r in comparable]),
                              "old_agent": share([closer(r["old_agent"], r["consensus"], r["actual"])
                                                  for r in comparable if r["old_agent"] is not None])},
+            "ballpark": {"band": f"within {BANDS[metric][0]:.0%}" + (f" or {BANDS[metric][1]}" if BANDS[metric][1] else ""),
+                         "all": ballpark(chosen, metric),
+                         "excluding_far_off": ballpark([r for r in chosen if not far_off(r, metric)], metric),
+                         "far_off": [f"{r['ticker']} {r['target']}" for r in chosen if far_off(r, metric)]},
             "ensemble_closer_than_old_agent": share([closer(r["agent"], r["old_agent"], r["actual"])
                                                      for r in old_rows if moved(r["agent"], r["old_agent"])]),
         }
