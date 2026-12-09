@@ -25,8 +25,8 @@ Read this file first when picking up the work. Results go in [`distill_note.md`]
 
 | What | State | How to restore |
 |---|---|---|
-| GPU | 1× L40S (46 GB), used by the 4B server | |
-| 4B server | Qwen3.5-4B, vLLM 0.20.0, port 8003, still running | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
+| GPU | 1× L40S (46 GB), free since the reboot | |
+| 4B server | Not running (stopped by the reboot) | `GPUS=0 eval/serve.sh qwen3.5-4b 8003` |
 | Warehouse LLM container | `agentic-warehouse-automation-llm-1` stopped to free the GPU | `docker start agentic-warehouse-automation-llm-1` once done |
 | Agent worktree | `~/workspace/equity-research-agent-2314fd7`, detached at the baseline agent commit; `data/` and `.env` link to the main checkout | `git -C ~/workspace/equity-research-agent worktree remove ../equity-research-agent-2314fd7` when no longer needed |
 | Other remote | Not used anymore; everything runs on this machine | |
