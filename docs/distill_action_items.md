@@ -27,12 +27,13 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 7 | SFT from the SFT model on `refine-core-k8.jsonl`: LoRA r16, lr 1e-4, 2 epochs, max length 32k | `training/runs/core-refine` |
 | 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
 | 9a | Sample the refined model k=8 on `core` with telemetry | `results/core-4b-refine-k8-2314fd7` |
-| 9b | Branch-value pairs (`build_rs_dpo.py`: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
+| 9a+ | Tasks with both passing and failing k=8 runs (`results/mixed-tasks-refine-k8.tsv`) get 24 more runs, to k=32, with telemetry | `results/core-4b-refine-k32-topup-2314fd7` |
+| 9b | Branch-value pairs over both samples (`build_rs_dpo.py`: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
 | 9c | RPO from the refined model (DPO + SFT loss on the chosen step, weight 1): β 0.1, lr 5e-6, up to 3 epochs; stops early once the 16-step mean preference loss, log(1 + e^−margin), is ≤ 0.3 and fell < 0.01 since the previous 16 steps | `training/runs/core-refine-dpo` |
 | 10 | `core-test` k=4; stats vs refined and vs SFT | `results/core-test-4b-refine-dpo-2314fd7` |
 
-- **Open:** branch-value pairs on SFT-4B's k=8 sample gave only ~23 pairs. Likely too few for DPO; options are more runs on the mixed tasks before 9b.
-- Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, sampling ~5.5 h: done in about 20 h.
+- Branch-value pairs on SFT-4B's k=8 sample gave only ~23 pairs (~9 RPO steps), hence the k=32 top-up (step 9a+, ~1,300 runs, ~3 h).
+- Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, sampling ~5.5 h, top-up ~3 h: done in about 23 h.
 - If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
 - After it finishes: write the results into `distill_note.md` (refined vs SFT, DPO vs refined, teacher ceiling).
 
@@ -76,5 +77,6 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-10 | Added a k=32 top-up on the mixed tasks before building pairs |
 | 2026-12-10 | Step 9c is RPO (SFT term weight 1), not plain DPO; early stop on the preference part of the loss (16-step mean ≤ 0.3 and flat); pairs switched to branch value (alternatives noted in the plan) |
 | 2026-12-10 | New plan (refinement on teacher fixes, then on-policy DPO); old experiments archived; teacher `core-test` eval started |

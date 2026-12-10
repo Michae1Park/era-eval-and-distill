@@ -31,7 +31,7 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 - **Loss:** DPO preference loss + SFT loss on the chosen step (weight 1), β 0.1, lr 5e-6, up to 3 epochs, early stop once the preference loss is low and flat.
 
 - **Pairs (branch value, decided 2026-12-10):** in the refined model's k=8 runs of a task, find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
-- **Expected yield:** on SFT-4B's k=8 sample this gives only ~23 pairs (21 tasks): most branch points split 1 vs 1 or 7 vs 1. More runs per mixed task are needed (open question).
+- **More runs on mixed tasks (decided 2026-12-10):** on SFT-4B's k=8 sample branch value gives only ~23 pairs (21 tasks), since most branch points split 1 vs 1 or 7 vs 1. Tasks with both passing and failing runs get 24 more runs (k=32); all-pass and all-fail tasks have no informative branches and are not topped up.
 - **Checks before training:** pairs that reward "more calls", argument dropping, or near-identical chosen and rejected.
 - **Watch in training:** chosen log-probs falling while the margin grows.
 

@@ -9,6 +9,7 @@ SFT_EVAL=results/core-test-4b-sft-core-2314fd7/test
 REFINE=training/runs/core-refine
 REFINE_EVAL=core-test-4b-refine-2314fd7
 SAMPLE=core-4b-refine-k8-2314fd7
+TOPUP=core-4b-refine-k32-topup-2314fd7
 DPO=training/runs/core-refine-dpo
 DPO_EVAL=core-test-4b-refine-dpo-2314fd7
 AGENT=(agent_repo=../equity-research-agent-2314fd7)
@@ -53,10 +54,28 @@ ERA_TELEMETRY=1 ERA_TELEMETRY_DB=$ROOT/results/$SAMPLE/telemetry.db "${PIN[@]}" 
   --label $SAMPLE --split dev --subset $TASKS/core.tsv --k 8 --workers 16 \
   --set "${AGENT[@]}" generation.model=openai:core-refine generation.base_url=http://localhost:8005/v1
 "${PIN[@]}" uv run python eval/scoring/score.py results/$SAMPLE/dev | tail -1
+
+step "9a+. top up tasks with both passing and failing runs to k=32"
+python3 - results/$SAMPLE/dev/scores.jsonl results/mixed-tasks-refine-k8.tsv <<'PY'
+import json, sys
+from collections import defaultdict
+runs = defaultdict(list)
+for s in map(json.loads, open(sys.argv[1])):
+    if s["pass"] is not None:
+        runs[s["task_id"]].append(bool(s["pass"]))
+mixed = sorted(t for t, v in runs.items() if any(v) and not all(v))
+open(sys.argv[2], "w").write("task_id\n" + "".join(f"{t}\n" for t in mixed))
+print(f"{len(mixed)} mixed tasks")
+PY
+mkdir -p results/$TOPUP
+ERA_TELEMETRY=1 ERA_TELEMETRY_DB=$ROOT/results/$TOPUP/telemetry.db "${PIN[@]}" uv run python eval/harness/run.py \
+  --label $TOPUP --split dev --subset results/mixed-tasks-refine-k8.tsv --k 24 --workers 16 \
+  --set "${AGENT[@]}" generation.model=openai:core-refine generation.base_url=http://localhost:8005/v1
+"${PIN[@]}" uv run python eval/scoring/score.py results/$TOPUP/dev | tail -1
 stop_port 8005
 
 step "9b. passing vs failing pairs from the refined model's own runs"
-(cd training && CUDA_VISIBLE_DEVICES= "${PIN[@]}" .venv/bin/python build_rs_dpo.py ../results/$SAMPLE/dev --out data/dpo-refine-k8.jsonl)
+(cd training && CUDA_VISIBLE_DEVICES= "${PIN[@]}" .venv/bin/python build_rs_dpo.py ../results/$SAMPLE/dev ../results/$TOPUP/dev --out data/dpo-refine-k8.jsonl)
 (cd training && python3 filter_dpo.py data/dpo-refine-k8.jsonl --out data/dpo-refine-k8-filtered.jsonl)
 
 step "9c. train DPO"

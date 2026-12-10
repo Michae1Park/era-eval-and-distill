@@ -39,7 +39,7 @@ def branch_points(convos: list[tuple[dict, bool]]) -> dict[str, dict[str, list]]
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("run", type=Path, help="results/<label>/dev of the student, scored, with ../telemetry.db")
+    ap.add_argument("runs", type=Path, nargs="+", help="results/<label>/dev dirs of the student, scored, each with ../telemetry.db")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--tokenizer", default="Qwen/Qwen3.5-4B")
     ap.add_argument("--per-task", type=int, default=8)
@@ -54,9 +54,11 @@ def main() -> None:
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
-    scores = {(s["task_id"], s["sample"]): s for s in map(json.loads, (args.run / "scores.jsonl").open())}
-    modes = {t["task_id"]: t["mode"] for t in map(json.loads, (args.run / "traces.jsonl").open())}
-    by_run = runs_of_conversations(args.run)
+    scores, modes, by_run = {}, {}, {}
+    for j, run_dir in enumerate(args.runs):
+        scores |= {(s["task_id"], 1000 * j + s["sample"]): s for s in map(json.loads, (run_dir / "scores.jsonl").open())}
+        modes |= {t["task_id"]: t["mode"] for t in map(json.loads, (run_dir / "traces.jsonl").open())}
+        by_run |= {(task, 1000 * j + sample): c for (task, sample), c in runs_of_conversations(run_dir).items()}
 
     by_task = defaultdict(list)
     for run, s in scores.items():
