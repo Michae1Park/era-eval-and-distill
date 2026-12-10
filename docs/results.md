@@ -263,7 +263,14 @@ Each stage's ranking is built from the same candidates: keyword and dense are ea
 
 V1's Recall@8 of 0.917 came from a different setting: 4 companies' annual 10-Ks, with each fact in one filing. This corpus has 8 companies and every quarter's release and 10-Q, with the same tables repeated across quarters. Only the judged production numbers above describe the current agent.
 
-**Validation still to do:** `judge-audit.md` holds 40 relevance and 40 sufficiency verdicts for human review (agree or disagree). The judge is the same teacher model that answers, so their errors may be correlated. Report the agreement rate next to the headline.
+**Judge audit (2026-12-10):** Claude (claude-opus-5-5) labeled the 40 relevance and 40 sufficiency verdicts in `judge-audit.md` against the full chunk text and the task gold. It is a second model, not a human, but a different family from the teacher judge.
+
+| Verdict | Agree | Disagreements |
+|---|---|---|
+| Relevance | **39/40** (97.5%) | 1: a chunk marked relevant for UBER bookings vs. guidance matched only a constant-currency growth cell |
+| Context sufficiency | **37/40** (92.5%) | 3, all with the judge too strict: ABNB nights under the "Nights and Seats Booked" name, LYFT EBITDA margin on revenue (both inputs present), UBER false-premise question (the growth figures are present) |
+
+The judge errs toward strictness on sufficiency, so sufficiency@8 = 0.898 is if anything a slight underestimate.
 
 ## 8. Forecast backtest and consensus (2026-12-08/09)
 
@@ -387,7 +394,23 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 
 ## 9. Judge calibration
 
-TODO: κ and % agreement per dimension on the 50 human-verified runs.
+**Judgment judge** (Gemma 4 12B, `eval/judgment/judge.py`) against Claude (claude-opus-5-5) as the labeler, on the 22 judged answers of the judgment quick set (`jq-base-215aad1`, 12; `jq-research-b8736cd`, 10): 110 rubric points. Claude saw the same inputs as the judge (question, rubric, reference, tool log, answer) and not the judge's reasons.
+
+| Point | n | Agreement | Cohen's κ | Gemma met, Claude not |
+|---|---|---|---|---|
+| scenario | 22 | 0.95 | 0.91 | 1 |
+| grounded | 22 | 0.86 | 0.35 | 3 |
+| base | 12 | 0.92 | 0.82 | 1 |
+| evidence | 10 | 0.90 | 0.78 | 1 |
+| call | 10 | 0.70 | 0.44 | 3 |
+| alternative / change | 8 | 0.38 | 0.00 | 5 |
+| cause | 4 | 0.75 | 0.50 | 1 |
+| driver, sources, below_line, variance, coverage, comparison, benchmark | 20 | 1.00 | — | 0 |
+| **All** | **110** | **0.86** | **0.70** | **15** |
+
+**Verdict:** passes the κ ≥ 0.6 gate overall. All 15 disagreements have Gemma more lenient. It counts "revert to the default" or "consider raising X" as a proposed alternative with no value or reason, accepts a direction call with no size, and passes figures from scenarios that were never run. Absolute rubric rates run 0.06–0.15 above Claude's (base 0.70 vs. 0.55, research 0.76 vs. 0.64). The base → research improvement holds under both raters (+0.06 Gemma, +0.09 Claude). Read the absolute scores as an upper bound; the deltas are reliable.
+
+Labels: `results/judgment-calibration/claude-labels.txt`.
 
 ## 10. Training data
 
