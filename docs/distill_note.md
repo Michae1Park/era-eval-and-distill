@@ -401,12 +401,12 @@ The teacher's fix steps become SFT examples: the student's conversation up to th
 | The student answered and the teacher made another tool call instead: dropped | 1,119 |
 | At most 16 per task | **988** (159 tasks) |
 
-| Fix steps by type | Steps |
+| Fix steps by bad step | Steps |
 |---|---|
-| Tool call after a repeated call | 288 |
-| Tool call after a not-found error | 330 |
-| Corrected answer | 272 |
-| Calculator call after a calculator error | 91 |
+| After a repeated call | 288 |
+| After a not-found error | 330 |
+| After a rejected answer (teacher answers) | 272 |
+| After a calculator error | 91 |
 | Other | 7 |
 
 | Mode | Fix steps |
