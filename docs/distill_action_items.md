@@ -28,7 +28,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
 | 9a | Sample the refined model k=8 on `core` with telemetry | `results/core-4b-refine-k8-2314fd7` |
 | 9b | Pairs at the first step where a passing and a failing run of the same task differ (`build_rs_dpo.py`, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
-| 9c | DPO from the refined model: β 0.1, lr 5e-6, 3 epochs, no SFT term | `training/runs/core-refine-dpo` |
+| 9c | DPO from the refined model: β 0.1, lr 5e-6, up to 3 epochs, no SFT term; stops early once the 16-step mean loss is ≤ 0.3 and fell < 0.01 since the previous 16 steps | `training/runs/core-refine-dpo` |
 | 10 | `core-test` k=4; stats vs refined and vs SFT | `results/core-test-4b-refine-dpo-2314fd7` |
 
 - Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, sampling ~5.5 h: done in about 20 h.

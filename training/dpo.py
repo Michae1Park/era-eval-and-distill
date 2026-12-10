@@ -19,6 +19,9 @@ def main() -> None:
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--stop-loss", type=float, default=0.3, help="stop once the windowed loss is below this and flat")
+    ap.add_argument("--stop-window", type=int, default=16, help="steps per loss window")
+    ap.add_argument("--stop-min-gain", type=float, default=0.01, help="smaller window-to-window drop counts as flat")
     args = ap.parse_args()
 
     import torch
@@ -40,6 +43,27 @@ def main() -> None:
     model = FastLanguageModel.get_peft_model(model, r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0,
                                              target_modules=TARGET_MODULES, use_gradient_checkpointing="unsloth",
                                              random_state=args.seed)
+    from transformers import TrainerCallback
+
+    class StopWhenConverged(TrainerCallback):
+        def __init__(self):
+            self.losses, self.stopped_at = [], None
+
+        def on_log(self, args_, state, control, logs=None, **kwargs):
+            if not logs or "loss" not in logs:
+                return
+            self.losses.append(float(logs["loss"]))
+            w = args.stop_window
+            if len(self.losses) < 2 * w:
+                return
+            current = sum(self.losses[-w:]) / w
+            previous = sum(self.losses[-2 * w:-w]) / w
+            if current <= args.stop_loss and previous - current < args.stop_min_gain:
+                self.stopped_at = state.global_step
+                control.should_training_stop = True
+                print(f"early stop at step {state.global_step}: loss {current:.4f} (previous window {previous:.4f})")
+
+    stopper = StopWhenConverged()
     trainer = DPOTrainer(
         model=model,
         ref_model=None,
@@ -64,6 +88,7 @@ def main() -> None:
             seed=args.seed,
             report_to="none",
         ),
+        callbacks=[stopper],
     )
     result = trainer.train()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -73,7 +98,7 @@ def main() -> None:
         if (args.base / name).exists() and not (args.out / "merged" / name).exists():
             shutil.copy(args.base / name, args.out / "merged" / name)
     log = {"args": {k: str(v) for k, v in vars(args).items()}, "data": stats,
-           "train_loss": result.training_loss, "history": trainer.state.log_history}
+           "train_loss": result.training_loss, "early_stop_step": stopper.stopped_at, "history": trainer.state.log_history}
     (args.out / "train_log.json").write_text(json.dumps(log, indent=1))
     print(f"train loss {result.training_loss:.4f} -> {args.out}")
 
