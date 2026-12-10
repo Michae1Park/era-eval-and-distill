@@ -293,6 +293,8 @@ The judge errs toward strictness on sufficiency, so sufficiency@8 = 0.898 is if 
 | **Teacher** (ablation, `llm`) | Qwen3.6-27B proposes values for the drivers guidance doesn't anchor, within bounds and with cited evidence. Code builds the model. |
 | **Improved teacher** (agent `a211d08`) | The teacher proposer after the fixes in §8.3: 3 votes, the events review as input, and below-the-line drivers. |
 
+**Consensus data policy:** consensus comes from Alpha Vantage, whose terms license the data for personal, non-commercial use. This open-source write-up therefore shows consensus only as aggregates (counts, medians over ≥ 5 forecasts) and as a graded mark per forecast: big win, win, tie, loss or big loss, by the margin in ballpark bands. Exact consensus values and per-forecast consensus errors stay in the gitignored `results/`. `eval/forecast/public.py` builds the publishable tables.
+
 ### 8.2 Results
 
 **2026 Q1–Q3** (8 companies; 24 revenue, 21 KPI and 21–23 EPS forecasts; teacher runs median over k=4 samples):
@@ -377,18 +379,18 @@ Both point to the same agent issue: history isn't restated for splits and discon
 
 ### 8.4 Q4 2026 forward forecasts (actuals TBD)
 
-Made the day after each Q3 2026 release. Consensus snapshot from 2026-12-08 (Alpha Vantage, street basis). Teacher runs use the first teacher; they differ from defaults only on UBER revenue (16,001 vs. 15,549).
+Made the day after each Q3 2026 release. Teacher runs use the first teacher; they differ from defaults only on UBER revenue (16,001 vs. 15,549).
 
-| Ticker | As of | Revenue (defaults) | Main KPI (defaults) | EPS (defaults) | EPS seasonal naive | Consensus EPS (analysts) | Actual |
-|---|---|---|---|---|---|---|---|
-| ABNB | 2026-11-06 | 3,250 | nights 141.4M | 0.54 | 0.80 | – | TBD |
-| BKNG | 2026-11-04 | 5,739 | room nights 290.7M | 2.09 | 1.89 | – | TBD |
-| CART | 2026-10-30 | 1,152 | GTV 11,262 | 0.72 | 0.35 | – | TBD |
-| DASH | 2026-10-30 | 4,720 | GOV 35,900 | 0.72 | 0.93 | – | TBD |
-| EXPE | 2026-11-05 | 3,720 | gross bookings 28,150 | 3.53 | 1.84 | – | TBD |
-| LYFT | 2026-11-06 | 1,804 | gross bookings 5,840 | 0.12 | −1.86 | – | TBD |
-| TRIP | 2026-11-06 | 508 | — | −0.37 | 2.04 | – | TBD |
-| UBER | 2026-11-05 | 15,549 | gross bookings 64,250 | 0.90 | 0.01 | – | TBD |
+| Ticker | As of | Revenue (defaults) | Main KPI (defaults) | EPS (defaults) | EPS seasonal naive | Actual |
+|---|---|---|---|---|---|---|
+| ABNB | 2026-11-06 | 3,250 | nights 141.4M | 0.54 | 0.80 | TBD |
+| BKNG | 2026-11-04 | 5,739 | room nights 290.7M | 2.09 | 1.89 | TBD |
+| CART | 2026-10-30 | 1,152 | GTV 11,262 | 0.72 | 0.35 | TBD |
+| DASH | 2026-10-30 | 4,720 | GOV 35,900 | 0.72 | 0.93 | TBD |
+| EXPE | 2026-11-05 | 3,720 | gross bookings 28,150 | 3.53 | 1.84 | TBD |
+| LYFT | 2026-11-06 | 1,804 | gross bookings 5,840 | 0.12 | −1.86 | TBD |
+| TRIP | 2026-11-06 | 508 | — | −0.37 | 2.04 | TBD |
+| UBER | 2026-11-05 | 15,549 | gross bookings 64,250 | 0.90 | 0.01 | TBD |
 
 Revenue and the KPIs are in USD millions, except nights and room nights, which are counts. To score after the Q4 reports (February 2027), rerun `backtest.py --targets 2026Q4` on a corpus that includes them.
 
@@ -414,18 +416,18 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 
 **full24 results:** pending (sweep running).
 
-**2025Q4 holdout** (% error vs. actual; ✓ = within the ballpark band):
+**2025Q4 holdout** (% error vs. actual; ✓ = within the ballpark band; consensus as a graded mark, see the note below):
 
-| Forecast | Revenue: agent | defaults | consensus | EPS: agent | defaults | consensus |
+| Forecast | Revenue: agent | defaults | vs. consensus | EPS: agent | defaults | vs. consensus |
 |---|---|---|---|---|---|---|
-| ABNB Q4 | **−1.7% ✓** | −3.2% | – | +22.2% | −23.3% | – |
-| BKNG Q4 | −4.4% | −4.4% | – | **−5.5% ✓** | −5.5% ✓ | – |
-| UBER Q4 (far off) | −0.4% ✓ | −0.8% ✓ | – | +491% | +434% | – |
+| ABNB Q4 | **−1.7% ✓** | −3.2% | win | +22.2% | −23.3% | loss |
+| BKNG Q4 | −4.4% | −4.4% | loss | **−5.5% ✓** | −5.5% ✓ | basis differs |
+| UBER Q4 (far off) | −0.4% ✓ | −0.8% ✓ | tie | +491% | +434% | loss |
 
 - **Revenue:** 2/3 within 2%, vs. 1/3 for consensus and defaults.
 - **EPS:**
-  - **ABNB:** within 4 points of consensus.
-  - **BKNG:** the reconciler dropped every change, kept the defaults, and beat consensus.
+  - **ABNB:** a loss to consensus, but on the same side of the actual.
+  - **BKNG:** the reconciler dropped every change and kept the defaults, inside the band.
   - **UBER:** a below-the-line miss shared by defaults and consensus, made slightly worse by the reconciler keeping a +150 `other_income` change.
 - **Basis fix:** BKNG split 25-for-1, disclosed 2026-02-19, between the forecast date and the actual. Scoring now restates per-share forecasts for splits disclosed after the forecast date (agent `5bcadc6`, eval `a0bc433`). Before the fix this forecast read as a +2261% miss.
 
