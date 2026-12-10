@@ -398,9 +398,8 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 
 **What changed from §8.2:** the forecast is now made by the research agent itself (agent `eb4a438`), not the proposer.
 - **Agent:** Qwen3.6-27B runs the research loop with tools and proposes driver changes with cited evidence.
-- **Votes:** 3 votes per forecast.
-- **Reconciler:** an LLM judges each proposed change on its cited evidence, the driver's 8-quarter history and every analyst's view. It keeps a change only on strong evidence (one-off, accounting change, management statement), or on moderate evidence (a guidance-beat record, bookings/revenue drivers only, smallest proposed size). Kept values must be ones some vote proposed.
-- **Script:** `eval/forecast/agentic.py`.
+- **Votes:** 3 per forecast, combined by the **mean ensemble**: each driver is averaged over the votes, and a vote that didn't change a driver counts as its default.
+- **Script:** `eval/forecast/agentic.py`. The publishable view is `eval/forecast/public.py` (consensus only as aggregates and graded marks, §8.1).
 
 **Pass criteria** (judged against actuals first, consensus second; keeping good defaults counts):
 
@@ -414,22 +413,70 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 - **full24:** `eval/forecast/corpus/full24.tsv`, the 24 forecasts of 2026 Q1–Q3.
 - **2025Q4 holdout:** 3 forecasts sampled with a fixed seed (ABNB, BKNG, UBER), never used in design.
 
-**full24 results:** pending (sweep running).
+#### full24 (mean ensemble)
 
-**2025Q4 holdout** (% error vs. actual; ✓ = within the ballpark band; consensus as a graded mark, see the note below):
+| | Agent | Defaults | Consensus |
+|---|---|---|---|
+| **Revenue** within 2% (24) | 9 | 9 | 10 |
+| Revenue median % error (24) | 2.5% | 2.5% | 2.1% |
+| Revenue marks vs. consensus | big win 2, win 5, tie 8, loss 4, big loss 5 | | |
+| **GAAP EPS** median % error (all 23) | **17.9%** | 24.3% | |
+| EPS within the band (all 23) | 5 | 8 | |
+| EPS median % error (12 same-basis) | **12.4%** | 12.1% | 17.8% |
+| EPS within the band (12 same-basis) | 4 | 5 | 6 |
+| EPS marks vs. consensus (12 same-basis) | big win 3, win 2, tie 2, loss 3, big loss 2 | | |
+
+**Against the pass criteria:**
+
+| Criterion | Result | |
+|---|---|---|
+| Revenue ballpark hits ≥ consensus | 9 vs. 10 | ✗ by one |
+| Revenue closer than consensus ≥ 12/24 | 9/24 | ✗ |
+| EPS median % error ≤ defaults | 17.9% vs. 24.3% | ✓ |
+| EPS closer than consensus ≥ 6/12 same-basis | 5/12 | ✗ by one |
+| No new large EPS misses | 5 forecasts leave the band (CART Q1 and Q3, DASH Q1 and Q2, TRIP Q2); 2 enter it (DASH Q3, LYFT Q2) | ✗ |
+| Holdout | see below | ✓ |
+
+**Reading:** on par with street consensus, not ahead of it.
+- On same-basis EPS the agent's median error is below consensus's (12.4% vs. 17.8%), and its wins and losses balance (5 and 5).
+- On revenue it trails consensus by about half a point of median error and one ballpark hit.
+- Consensus has a quarter more information (it is set just before the release; the agent forecasts at the prior release).
+- Most large misses are shared with consensus. Seven forecasts are far off for the defaults and consensus alike: below-the-line swings (UBER, TRIP Q3, LYFT Q3) and basis breaks.
+
+**What the agent added over the defaults:**
+- **EPS:** its changes moved closer to the actual in 12 of the 22 forecasts it changed, and the median error fell from 24.3% to 17.9%.
+- **Revenue:** it changed 12 forecasts and moved closer in 7, with the same median error.
+
+**Next-iteration targets** (agent-only large misses, where consensus was close):
+- LYFT Q1 revenue: a one-off reserve left in the take-rate base.
+- TRIP Q1 revenue: a decline under-modelled.
+- DASH Q2 EPS and CART Q1/Q3 EPS: unanimous cost cuts on good defaults.
+- TRIP Q2 EPS: Q1 net interest carried as if recurring.
+
+The common pattern is a recent pattern treated as recurring.
+
+**Known issue:** an answer-review bug (fixed 2026-12-10 in agent `7a98575`) dropped the proposed changes from 1 of the 72 runs (CART Q3, vote 0). That forecast's mean ensemble therefore omits that vote's changes. It will be rerun with the post-mortem fix.
+
+**Reconciler (dropped 2026-12-10, kept as an ablation):** an LLM judged each proposed change on its cited evidence and kept only strong or moderate ones.
+- On full24 it lost to the mean ensemble on GAAP EPS: closer on 9 forecasts and worse on 13, with a median error of 24.6% vs. 17.9%.
+- It added a revenue miss (UBER Q2, +9.4%) by rating a misread change as strong.
+- It was tuned offline on 10 hand-picked cases and did not generalize, so the mean ensemble is the combiner from here on.
+
+#### 2025Q4 holdout (mean ensemble)
 
 | Forecast | Revenue: agent | defaults | vs. consensus | EPS: agent | defaults | vs. consensus |
 |---|---|---|---|---|---|---|
-| ABNB Q4 | **−1.7% ✓** | −3.2% | win | +22.2% | −23.3% | loss |
-| BKNG Q4 | −4.4% | −4.4% | loss | **−5.5% ✓** | −5.5% ✓ | basis differs |
-| UBER Q4 (far off) | −0.4% ✓ | −0.8% ✓ | tie | +491% | +434% | loss |
+| ABNB Q4 | **−1.7% ✓** | −3.2% | win | +19.6% | −23.3% | tie |
+| BKNG Q4 | −4.1% | −4.4% | loss | **−5.0% ✓** | −5.5% ✓ | basis differs |
+| UBER Q4 (far off) | −0.3% ✓ | −0.8% ✓ | tie | +463% | +434% | tie |
 
-- **Revenue:** 2/3 within 2%, vs. 1/3 for consensus and defaults.
-- **EPS:**
-  - **ABNB:** a loss to consensus, but on the same side of the actual.
-  - **BKNG:** the reconciler dropped every change and kept the defaults, inside the band.
-  - **UBER:** a below-the-line miss shared by defaults and consensus, made slightly worse by the reconciler keeping a +150 `other_income` change.
+- **Revenue:** 2/3 within 2%, vs. 1/3 for the defaults and for consensus.
+- **EPS:** no forecast is clearly worse than both the defaults and consensus.
+  - **ABNB:** misses on the other side of the actual, by about as much as consensus.
+  - **UBER:** a below-the-line miss shared by all three.
 - **Basis fix:** BKNG split 25-for-1, disclosed 2026-02-19, between the forecast date and the actual. Scoring now restates per-share forecasts for splits disclosed after the forecast date (agent `5bcadc6`, eval `a0bc433`). Before the fix this forecast read as a +2261% miss.
+
+**Non-GAAP EPS:** a separate, optional forecast target built on this GAAP base, for the companies that report non-GAAP EPS ([`nongaap.md`](nongaap.md)); in tuning.
 
 ## 9. Judge calibration
 

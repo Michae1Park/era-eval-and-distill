@@ -65,9 +65,10 @@ def section(rows: list[dict], metric: str) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Publishable forecast results: consensus only as aggregates and graded marks")
     ap.add_argument("label")
+    ap.add_argument("--agent", default="mean_ensemble", help="forecasts.csv column scored as the agent")
     args = ap.parse_args()
     out = RESULTS / args.label
-    rows = [r | {k: number(r[k]) for k in ("actual", "agent", "defaults", "consensus")}
+    rows = [r | {k: number(r[k]) for k in ("actual", "defaults", "consensus")} | {"agent": number(r[args.agent])}
             | {"consensus_same_basis": r["consensus_same_basis"] == "True"}
             for r in csv.DictReader((out / "forecasts.csv").open())]
     lines = [f"# {args.label} (publishable)", "",
