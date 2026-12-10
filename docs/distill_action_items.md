@@ -10,7 +10,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## Next (unattended, started 2026-12-10 21:30)
 
-`training/pipeline_refine_dpo.sh` in tmux session `distill` (window `refine-dpo`; `tmux attach -t distill`), log `results/logs/pipeline-refine-dpo.log`. Waits for the teacher eval, then runs plan steps 7–10 on its own; finished steps are skipped on a rerun (trained models are kept, evals resume).
+`training/pipeline_refine_dpo.sh`, log `results/logs/pipeline-refine-dpo.log`. Waits for the teacher eval, then runs plan steps 7–10 on its own; finished steps are skipped on a rerun (trained models are kept, evals resume).
 
 | Step | What | Output |
 |---|---|---|
@@ -50,7 +50,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## Lessons
 
-- Launch long jobs in tmux (session `distill`) or with `setsid nohup ... < /dev/null & disown`; stop them by PID (`pkill -f` matches the calling shell).
+- Launch long jobs with `setsid nohup ... < /dev/null & disown`; stop them by PID (`pkill -f` matches the calling shell).
 - vLLM reserves KV cache up to `--gpu-memory-utilization`: the 4B needs ~9 GB, so 0.40 leaves room to train alongside an eval.
 - `build_dpo.py` runs 4 threads × 3 samples against the teacher: ~13 h for 3,618 bad steps. Raise the threads for the next round.
 - The `attempt to write a readonly database` errors during `build_dpo.py` are harmless (telemetry write to the main checkout).
