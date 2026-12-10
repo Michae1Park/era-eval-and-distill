@@ -27,10 +27,11 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 7 | SFT from the SFT model on `refine-core-k8.jsonl`: LoRA r16, lr 1e-4, 2 epochs, max length 32k | `training/runs/core-refine` |
 | 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
 | 9a | Sample the refined model k=8 on `core` with telemetry | `results/core-4b-refine-k8-2314fd7` |
-| 9b | Pairs at the first step where a passing and a failing run of the same task differ (`build_rs_dpo.py`, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
+| 9b | Branch-value pairs (`build_rs_dpo.py`: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
 | 9c | DPO from the refined model: β 0.1, lr 5e-6, up to 3 epochs, no SFT term; stops early once the 16-step mean loss is ≤ 0.3 and fell < 0.01 since the previous 16 steps | `training/runs/core-refine-dpo` |
 | 10 | `core-test` k=4; stats vs refined and vs SFT | `results/core-test-4b-refine-dpo-2314fd7` |
 
+- **Open:** branch-value pairs on SFT-4B's k=8 sample gave only ~23 pairs. Likely too few for DPO; options are more runs on the mixed tasks before 9b.
 - Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, sampling ~5.5 h: done in about 20 h.
 - If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
 - After it finishes: write the results into `distill_note.md` (refined vs SFT, DPO vs refined, teacher ceiling).
@@ -75,4 +76,5 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-10 | DPO: early stop added (16-step loss ≤ 0.3 and flat); pairs switched to branch value (alternatives noted in the plan) |
 | 2026-12-10 | New plan (refinement on teacher fixes, then on-policy DPO); old experiments archived; teacher `core-test` eval started |

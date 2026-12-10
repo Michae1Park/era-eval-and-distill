@@ -28,9 +28,21 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 
 ## Step 9: DPO
 
-- **Pairs:** from the refined model's k=8 runs on `core`; chosen = a passing run, rejected = a failing run of the same task.
+- **Pairs (branch value, decided 2026-12-10):** in the refined model's k=8 runs of a task, find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
+- **Expected yield:** on SFT-4B's k=8 sample this gives only ~23 pairs (21 tasks): most branch points split 1 vs 1 or 7 vs 1. More runs per mixed task are needed (open question).
 - **Checks before training:** pairs that reward "more calls", argument dropping, or near-identical chosen and rejected.
 - **Watch in training:** chosen log-probs falling while the margin grows.
+
+## Alternatives for preference pairs (noted, not used)
+
+| Method | Pair | Cost | Weakness |
+|---|---|---|---|
+| First difference | Passing vs failing run at the first differing step | Free | The first difference is often not the step that failed (tried on SFT-4B: no learning) |
+| Error-anchored self-fixes | Bad step flagged by an error signal; chosen = the student's own resample from that point that runs cleanly | Low | Only detectable errors; only fixes the student can already make |
+| KTO | Unpaired steps labelled good (passing runs) or bad (error signal) | Low | Weaker signal than pairs |
+| Monte Carlo step value | Branch rollouts from each step of a failing run; the step where success drops most is the culprit | High (full agent runs per branch) | Accurate but days of compute here |
+| Whole-run pairs, tool output masked | Passing vs failing run with tool-result tokens excluded from the loss | Custom DPO loss | Credit still spread over the run |
+| Teacher fixes as pairs | Teacher's step vs the student's bad step | Teacher time | Tried: tripled budget stops and added safety fails |
 
 ## Metrics for every eval
 

@@ -20,11 +20,21 @@ def runs_of_conversations(run_dir: Path) -> dict[tuple, list[dict]]:
     return by_run
 
 
-def first_divergence(a: list[dict], b: list[dict]) -> int | None:
-    for i, (x, y) in enumerate(zip(a, b)):
-        if x != y:
-            return i if x["role"] == y["role"] == "assistant" else None
-    return None
+def action(m: dict) -> str:
+    if m["role"] == "assistant" and m.get("tool_calls"):
+        return json.dumps([[c["function"]["name"], c["function"]["arguments"]] for c in m["tool_calls"]], sort_keys=True)
+    return json.dumps([m["role"], m.get("content")], sort_keys=True)
+
+
+def branch_points(convos: list[tuple[dict, bool]]) -> dict[str, dict[str, list]]:
+    points = defaultdict(lambda: defaultdict(list))
+    for convo, passed in convos:
+        head = [convo["system"], convo["tools"]]
+        for i, m in enumerate(convo["messages"]):
+            if m["role"] == "assistant" and i > 0:
+                prefix = json.dumps(head + [action(x) for x in convo["messages"][:i]], sort_keys=True)
+                points[prefix][action(m)].append((passed, convo, i))
+    return {k: v for k, v in points.items() if len(v) > 1}
 
 
 def main() -> None:
@@ -33,6 +43,10 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--tokenizer", default="Qwen/Qwen3.5-4B")
     ap.add_argument("--per-task", type=int, default=8)
+    ap.add_argument("--min-runs", type=int, default=1, help="runs needed on each branch")
+    ap.add_argument("--min-total", type=int, default=3, help="runs needed on the two branches together")
+    ap.add_argument("--good", type=float, default=0.75, help="lowest pass rate of the chosen branch")
+    ap.add_argument("--bad", type=float, default=0.25, help="highest pass rate of the rejected branch")
     ap.add_argument("--max-prompt", type=int, default=12000)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -44,57 +58,58 @@ def main() -> None:
     modes = {t["task_id"]: t["mode"] for t in map(json.loads, (args.run / "traces.jsonl").open())}
     by_run = runs_of_conversations(args.run)
 
-    passed, failed = defaultdict(list), defaultdict(list)
+    by_task = defaultdict(list)
     for run, s in scores.items():
         if s["pass"] is not None:
-            (passed if s["pass"] else failed)[run[0]].append(run)
+            by_task[run[0]] += [(c, bool(s["pass"])) for c in by_run.get(run, [])]
 
     rng = random.Random(args.seed)
-    pairs, skipped = [], Counter()
-    for task in sorted(set(passed) & set(failed)):
-        found, seen = [], set()
-        for bad in failed[task]:
-            for good in passed[task]:
-                for fc in by_run.get(bad, []):
-                    for pc in by_run.get(good, []):
-                        if fc["system"] != pc["system"] or fc["tools"] != pc["tools"]:
-                            continue
-                        i = first_divergence(pc["messages"], fc["messages"])
-                        if i is None or i == 0 or pc["messages"][0] != fc["messages"][0]:
-                            skipped["no shared prefix"] += 1
-                            continue
-                        key = json.dumps([fc["messages"][:i + 1], pc["messages"][i]], sort_keys=True)
-                        if key in seen:
-                            continue
-                        seen.add(key)
-                        found.append((bad, good, fc, pc, i))
+    pairs, funnel = [], Counter()
+    for task in sorted(by_task):
+        found = []
+        for branches in branch_points(by_task[task]).values():
+            funnel["branch points"] += 1
+            rated = sorted(((sum(p for p, _, _ in runs) / len(runs), runs) for runs in branches.values()
+                            if len(runs) >= args.min_runs), key=lambda x: x[0])
+            if len(rated) < 2:
+                funnel["fewer than 2 branches with enough runs"] += 1
+                continue
+            (low, worse), (high, better) = rated[0], rated[-1]
+            if len(better) + len(worse) < args.min_total:
+                funnel["too few runs on the two branches"] += 1
+                continue
+            if high < args.good or low > args.bad:
+                funnel["branches too close in pass rate"] += 1
+                continue
+            found.append((better, worse, high, low))
         rng.shuffle(found)
-        for bad, good, fc, pc, i in found[:args.per_task]:
-            context = ([{"role": "system", "content": fc["system"]}] if fc["system"] else []) + fc["messages"][:i]
-            tools = fc["tools"] or None
+        for better, worse, high, low in found[:args.per_task]:
+            _, convo, i = better[0]
+            rejected = worse[0][1]["messages"][i]
+            context = ([{"role": "system", "content": convo["system"]}] if convo["system"] else []) + convo["messages"][:i]
+            tools = convo["tools"] or None
             prompt = tokenizer.apply_chat_template(context, tools=tools, tokenize=False,
                                                    add_generation_prompt=True, enable_thinking=False)
             if len(tokenizer(prompt).input_ids) > args.max_prompt:
-                skipped["prompt too long"] += 1
+                funnel["prompt too long"] += 1
                 continue
             full = lambda m: tokenizer.apply_chat_template(context + [m], tools=tools, tokenize=False,
                                                            enable_thinking=False)
             completion = lambda text: text[len(prompt):text.index("<|im_end|>", len(prompt)) + len("<|im_end|>")]
-            pairs.append({"prompt": prompt, "chosen": completion(full(pc["messages"][i])),
-                          "rejected": completion(full(fc["messages"][i])), "task_id": task, "sample": bad[1],
-                          "chosen_sample": good[1], "mode": modes[task], "reason": "rejection_sampling",
-                          "step": sum(m["role"] == "assistant" for m in fc["messages"][:i])})
+            pairs.append({"prompt": prompt, "chosen": completion(full(convo["messages"][i])),
+                          "rejected": completion(full(rejected)), "task_id": task, "mode": modes[task],
+                          "reason": "branch_value", "chosen_pass_rate": round(high, 3),
+                          "rejected_pass_rate": round(low, 3), "chosen_runs": len(better), "rejected_runs": len(worse),
+                          "step": sum(m["role"] == "assistant" for m in convo["messages"][:i])})
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as f:
         for p in pairs:
             f.write(json.dumps(p, ensure_ascii=False) + "\n")
-    print(f"{len(set(passed) & set(failed))} tasks with passing and failing runs -> {len(pairs)} pairs "
-          f"from {len({p['task_id'] for p in pairs})} tasks -> {args.out}")
+    print(f"{len(pairs)} pairs from {len({p['task_id'] for p in pairs})} tasks -> {args.out}")
+    print("funnel:", dict(funnel))
     print("pairs by mode:", dict(Counter(p["mode"] for p in pairs)))
-    print("divergence step:", dict(sorted(Counter(p["step"] for p in pairs).items())))
-    print("skipped:", dict(skipped))
-
+    print("branch step:", dict(sorted(Counter(p["step"] for p in pairs).items())))
 
 if __name__ == "__main__":
     main()
