@@ -32,7 +32,7 @@ Dry run on the first ~700 sampled runs (no teacher): 875 bad steps (bad_answer 3
 - `training/.venv` lacked the agent's packages (langgraph, sentence-transformers, …); installed, nothing else changed.
 - `build_dpo.py` loaded the main agent checkout; it now uses the run's recorded config (`run.json`).
 
-RFT, ready: `build_sft.py <run> --out <convos>` then `select_rft.py <run> <convos> --out training/data/rft-core-k8.jsonl` (same cleanup rules, drops tasks solved in all 8 runs). On the partial sample, 68 of 80 tasks were solved 8/8, so the RFT set will be small.
+RFT skipped (decided 2026-12-10): the chain is SFT → sample → DPO; comparison is base vs SFT vs SFT+DPO. Scripts `build_sft.py`/`select_rft.py` stay unused.
 
 Then: `compare_runs.py core-test.tsv <SFT> <DPO>` into `distill_note.md`.
 
@@ -89,3 +89,4 @@ Then: `compare_runs.py core-test.tsv <SFT> <DPO>` into `distill_note.md`.
 | 2026-12-09 | Base and SFT 4B finished on `core-test` (800 runs each), scored and compared |
 | 2026-12-09 | Per-company base vs SFT on `core-test` (`compare_runs.py`); RFT selection script; DPO pipeline dry-run and 3 fixes |
 | 2026-12-09 | Triage of SFT on `core-test`: metric-name recovery, rate-limit retry loops, one injection, one forecast safety fail; research not under-searching |
+| 2026-12-10 | Decided: skip RFT; final comparison base vs SFT vs SFT+DPO |
