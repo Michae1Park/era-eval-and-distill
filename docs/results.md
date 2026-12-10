@@ -325,7 +325,7 @@ The judge errs toward strictness on sufficiency, so sufficiency@8 = 0.898 is if 
 
 | Company | What happened | Effect |
 |---|---|---|
-| BKNG | 25-for-1 stock split on 2026-04-02, after the Q1 forecast (2026-02-19) | Q1 2026 EPS actual is 1.36 against a forecast of 21.48. Split-adjusted, the forecast is 0.86 (37% error). Summary statistics use the unadjusted value. |
+| BKNG | 25-for-1 stock split on 2026-04-02, disclosed with the Q4 2025 release (2026-02-19) | Forecasts made after the disclosure are on the split basis (Q1 2026: 0.86 vs. 1.36). The 2025 Q4 forecast predates it; scoring now restates it (§8.5). |
 | TRIP | TheFork moved to discontinued operations in Q2 2026 | Reported revenue excludes TheFork; the agent's forecasts still include it. This causes the Q2–Q3 2026 revenue "misses" (15–19%) and an inflated Q4 forecast (508). |
 
 Both point to the same agent issue: history isn't restated for splits and discontinued operations.
@@ -391,6 +391,43 @@ Made the day after each Q3 2026 release. Consensus snapshot from 2026-12-08 (Alp
 | UBER | 2026-11-05 | 15,549 | gross bookings 64,250 | 0.90 | 0.01 | – | TBD |
 
 Revenue and the KPIs are in USD millions, except nights and room nights, which are counts. To score after the Q4 reports (February 2027), rerun `backtest.py --targets 2026Q4` on a corpus that includes them.
+
+### 8.5 Agentic research forecast (overhaul, 2026-12-10)
+
+**What changed from §8.2:** the forecast is now made by the research agent itself (agent `eb4a438`), not the proposer.
+- **Agent:** Qwen3.6-27B runs the research loop with tools and proposes driver changes with cited evidence.
+- **Votes:** 3 votes per forecast.
+- **Reconciler:** an LLM judges each proposed change on its cited evidence, the driver's 8-quarter history and every analyst's view. It keeps a change only on strong evidence (one-off, accounting change, management statement), or on moderate evidence (a guidance-beat record, bookings/revenue drivers only, smallest proposed size). Kept values must be ones some vote proposed.
+- **Script:** `eval/forecast/agentic.py`.
+
+**Pass criteria** (judged against actuals first, consensus second; keeping good defaults counts):
+
+| Metric | Criterion |
+|---|---|
+| Revenue | ballpark hits (within 2%) ≥ consensus, and closer than consensus in ≥ 12/24 |
+| GAAP EPS | median % error ≤ defaults' 24.3%; closer than consensus in ≥ 6/12 same-basis quarters; no new large misses |
+| Holdout | no forecast clearly worse than both defaults and consensus |
+
+**Sets:**
+- **full24:** `eval/forecast/corpus/full24.tsv`, the 24 forecasts of 2026 Q1–Q3.
+- **2025Q4 holdout:** 3 forecasts sampled with a fixed seed (ABNB, BKNG, UBER), never used in design.
+
+**full24 results:** pending (sweep running).
+
+**2025Q4 holdout** (% error vs. actual; ✓ = within the ballpark band):
+
+| Forecast | Revenue: agent | defaults | consensus | EPS: agent | defaults | consensus |
+|---|---|---|---|---|---|---|
+| ABNB Q4 | **−1.7% ✓** | −3.2% | – | +22.2% | −23.3% | – |
+| BKNG Q4 | −4.4% | −4.4% | – | **−5.5% ✓** | −5.5% ✓ | – |
+| UBER Q4 (far off) | −0.4% ✓ | −0.8% ✓ | – | +491% | +434% | – |
+
+- **Revenue:** 2/3 within 2%, vs. 1/3 for consensus and defaults.
+- **EPS:**
+  - **ABNB:** within 4 points of consensus.
+  - **BKNG:** the reconciler dropped every change, kept the defaults, and beat consensus.
+  - **UBER:** a below-the-line miss shared by defaults and consensus, made slightly worse by the reconciler keeping a +150 `other_income` change.
+- **Basis fix:** BKNG split 25-for-1, disclosed 2026-02-19, between the forecast date and the actual. Scoring now restates per-share forecasts for splits disclosed after the forecast date (agent `5bcadc6`, eval `a0bc433`). Before the fix this forecast read as a +2261% miss.
 
 ## 9. Judge calibration
 
