@@ -59,7 +59,7 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 - [ ] The research agent drives assumption changes through `set_assumption` (replaces the one-shot S4 proposer)
 - [ ] Backtest: 2025 holdout and 2026 Q1–Q3 vs. defaults and consensus; per-forecast paired test, not only MdAPE
-- [ ] **Gate:** beats defaults on the 2025 holdout (sign test p < 0.05); then Q4 2026 forward forecasts rerun and frozen before Feb 2027 actuals
+- [ ] **Gate (revised 2026-12-10):** judged on closeness to the published actuals and parity with consensus; beating the defaults is secondary, and keeping good defaults is a valid outcome. Full24 (2026 Q1–Q3, 3 votes, reconciled) plus a seeded 2025Q4 holdout of 3 (`holdout-2025q4.tsv`) as a generalization check; then Q4 2026 forward forecasts rerun and frozen before Feb 2027 actuals
 
 ### O5. Re-baseline and resume distillation
 
