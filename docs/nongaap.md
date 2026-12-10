@@ -21,18 +21,28 @@ An optional forecast target, added on a separate path so the revenue and GAAP EP
 
 Check: with the toggle off, regenerated defaults and the agent's tool outputs are byte-identical to before.
 
-## The bridge
+## The bridge (as built, agent `219c37c`)
 
-| Item | In non-GAAP | Notes |
+Top-down from the GAAP model, so the bridge never reads GAAP other income (investment gains and revaluations swing the GAAP-to-non-GAAP gap by hundreds of millions a quarter):
+
+| Line | Forecast | History |
 |---|---|---|
-| Stock-based compensation | added back | recurring; already a model line |
-| Amortization of acquired intangibles | added back | recurring; not separated in the model today |
-| Investment gains/losses, revaluations | excluded | unforecastable; lumped in `other_income` today, so a GAAP `other_income` change must be split, not copied |
-| Restructuring, legal, impairments | excluded | one-offs |
-| Tax effect of adjustments | subtracted | company-specific |
+| `ng_other` | mean of the last two quarters + `@ng_other_adj` | non-GAAP pre-tax − (adj. EBITDA − D&A), implied at `@ng_tax_rate` |
+| `adj_pretax` | adj. EBITDA − D&A + `ng_other` | non-GAAP net income / (1 − `@ng_tax_rate`) |
+| `ng_tax` | `adj_pretax` × `@ng_tax_rate` | |
+| `adj_net_income` | `adj_pretax` − `ng_tax` | `adj_eps` × diluted shares |
+| `adj_eps` | `adj_net_income` / diluted shares | company-reported (`kpi:adj_eps`) |
+| `gaap_other_income`, `ng_bridge` | shown for the item-by-item bridge to GAAP net income | |
 
-- **Start:** defaults from `adj_eps − eps` history plus SBC from the model; the agent reads the release reconciliation tables through search.
-- **Escalate:** curate structured bridge-item history only if the first iteration shows the agent can't reconstruct the items.
+- **Agent drivers (toggle on, only these):** `ng_tax_rate` (bounds 10–35%) and `ng_other_adj` (± 2 × the largest `ng_other` in 8 quarters).
+- **Defaults:** `ng_tax_rate` = 1 − the slope of non-GAAP net income on adj. EBITDA − D&A over the last 8 quarters (≥ 4 points; else the GAAP default); `ng_other_adj` = 0. Changing the tax rate re-derives `ng_other`'s history at the new rate, so the two stay consistent.
+- `ng_other` is stable (BKNG about −20 to −75, EXPE −10 to −30, TRIP −5 to −20, UBER about −450 to −550 USD M a quarter), while non-GAAP minus GAAP net income swings from −740 to +1,290 (UBER).
+- **Data gaps:** Q4 uses Q3's diluted shares, and a quarter whose D&A isn't filed yet (Q4, or the latest quarter before its 10-Q) uses the latest earlier D&A.
+- **Toggle off:** byte-identical models, drivers, `model_view` review and `run_scenario` for all 8 companies at two as-of dates. Unit tests show the same 19 failures as before the change.
+
+**Baseline (GAAP mean ensemble + default bridge, no LLM): 7/11 within the band.** The big misses come from the frozen GAAP base: EXPE Q1 −35%, UBER Q2 +31%, TRIP Q1 (actual −0.11).
+
+**Sets** (seed 20261210, `eval/forecast/corpus/nongaap-*.tsv`): tune BKNG Q3, EXPE Q2, TRIP Q1, UBER Q3; validate BKNG Q2, EXPE Q3, TRIP Q2, UBER Q2.
 
 ## Scope
 
