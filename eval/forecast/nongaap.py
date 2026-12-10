@@ -57,6 +57,7 @@ def main() -> None:
     ap.add_argument("--db", type=Path, default=AGENT / "data/v4-q3/bt/parent_child.db")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--votes", type=int, default=3)
+    ap.add_argument("--first", nargs="*", default=[], help="TICKER:TARGET cases to run before the rest")
     ap.add_argument("--dry", action="store_true", help="check the GAAP base rebuild and print the default bridge only")
     args = ap.parse_args()
     args.subset = args.subset.resolve()
@@ -83,6 +84,8 @@ def main() -> None:
     retrieval["device"] = "cpu"
     base_runs, streets = gaap_base(), street()
     cases = [(r["ticker"], r["target"]) for r in csv.DictReader(args.subset.open(), delimiter="\t")]
+    first = [tuple(c.split(":")) for c in args.first]
+    cases = [c for c in first if c in cases] + [c for c in cases if c not in first]
     today = Store(args.db, AsOf.today())
     actuals, basis, pinned = {}, {}, {}
     for ticker, target in cases:
