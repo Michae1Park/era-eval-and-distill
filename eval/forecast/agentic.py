@@ -52,6 +52,22 @@ def ensemble(runs: list[dict], defaults: dict[str, float]) -> dict[str, float]:
     return kept
 
 
+def votes_of(runs: list[dict]) -> list[list[dict]]:
+    votes = []
+    for t in runs:
+        why = {c.get("driver"): c for c in t["answer"].get("proposed_changes") or []}
+        effects = {e["driver"]: e for e in t["effects"]}
+        votes.append([{"driver": d, "to": v, "why": why.get(d, {}).get("why"),
+                       "evidence": why.get(d, {}).get("evidence") or [],
+                       "effect": {m: effects[d][m] for m in METRICS} if d in effects else None}
+                      for d, v in t["changes"].items()])
+    return votes
+
+
+def views_of(runs: list[dict]) -> list[str]:
+    return [f"{t['answer'].get('answer', '')} {t['answer'].get('view', '')}".strip()[:3000] for t in runs]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("tickers", nargs="*")
@@ -72,17 +88,24 @@ def main() -> None:
     os.chdir(AGENT)
     sys.path.insert(0, str(AGENT / "src"))
     from era_agent import telemetry
-    from era_agent.agent.factory import agent_factory
+    from era_agent.agent.factory import RESEARCH, agent_factory
     from era_agent.agent.review import drivers
     from era_agent.asof import AsOf
     from era_agent.evaluation.backtest import releases, run_day
+    from era_agent.models import get_model
     from era_agent.research.forecast import next_quarter
+    from era_agent.research.reconcile import reconcile
+    from era_agent.research.refs import Resolver
     from era_agent.store import Store
 
     config = yaml.safe_load((ROOT / "eval/harness/config.yaml").read_text())
     retrieval = yaml.safe_load((AGENT / config["retrieval"]).read_text())["retrieval"]
     retrieval["device"] = "cpu"
     factory = agent_factory(args.db, retrieval, config["generation"], config["agent"])
+    generation = config["generation"]
+    judge = get_model(generation["model"], base_url=generation["base_url"], thinking=True,
+                      temperature=RESEARCH["temperature"], top_p=RESEARCH["top_p"], top_k=RESEARCH["top_k"],
+                      thinking_budget=RESEARCH["thinking_budget"])
     defaults = {(r["ticker"], r["target"], r["metric"]): r for r in csv.DictReader((DEFAULTS / "forecasts.csv").open())}
     streets = {m: street(m) for m in METRICS}
     old = old_agent()
@@ -149,8 +172,12 @@ def main() -> None:
     for ticker, target, as_of in forecasts:
         runs = [t for t in traces if t["ticker"] == ticker and t["target"] == target]
         base_values = {k: v for t in runs for k, v in t["default_assumptions"].items()}
-        kept = ensemble([t["changes"] for t in runs], base_values)
-        agreed = values(factory(as_of, "research").toolbox, ticker, target, kept)
+        box = factory(as_of, "research").toolbox
+        mean = ensemble([t["changes"] for t in runs], base_values)
+        kept, decisions = reconcile(judge, Resolver(Store(args.db, AsOf.of(as_of)), book=box.book), ticker, target,
+                                    votes_of(runs), base_values, box.book.base(ticker).model, views_of(runs))
+        agreed = values(box, ticker, target, kept)
+        averaged = values(box, ticker, target, mean)
         for metric in METRICS:
             d = defaults.get((ticker, target, metric))
             if d is None:
@@ -159,7 +186,8 @@ def main() -> None:
             rows.append({"ticker": ticker, "target": target, "as_of": as_of, "metric": metric,
                          "actual": float(d["actual"]), "defaults": float(d["forecast"]),
                          "agent": agreed[metric], "agent_runs": json.dumps([t["forecast"][metric] for t in runs]),
-                         "ensemble_changes": json.dumps(kept), "old_agent": old.get((ticker, target, metric)),
+                         "ensemble_changes": json.dumps(kept), "reconcile_decisions": json.dumps(decisions),
+                         "mean_ensemble": averaged[metric], "mean_changes": json.dumps(mean), "old_agent": old.get((ticker, target, metric)),
                          "consensus": float(s["consensus"]) if s else None,
                          "consensus_same_basis": (s or {}).get("same_basis") == "True"})
     with (out / "forecasts.csv").open("w", newline="") as f:
