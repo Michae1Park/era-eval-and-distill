@@ -11,17 +11,17 @@ step() { echo "[$(date '+%F %T')] $*"; }
 stop_port() { pkill -f "vllm serve .*--port $1" || true; while pgrep -f "vllm serve .*--port $1" >/dev/null; do sleep 5; done; sleep 10; }
 wait_port() { until curl -sf "localhost:$1/v1/models" >/dev/null; do sleep 10; done; }
 
+step "train DPO (rejection sampling)"
+(cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-rs-core-k8-filtered.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo-rs --epochs 1)
+
 step "wait for teacher-fix DPO pipeline"
 while pgrep -f "pipeline_dpo_core.sh" >/dev/null; do sleep 60; done
 grep -q "\] done$" results/logs/pipeline-dpo-core.log
 stop_port 8005
 
-step "train DPO (rejection sampling)"
-(cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-rs-core-k8-filtered.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo-rs --epochs 1)
-
 step "serve DPO-RS model"
 CUDA_VISIBLE_DEVICES=0 "${PIN[@]}" $V serve training/runs/core-sft-dpo-rs/merged --served-model-name core-sft-dpo-rs --port 8006 \
-  --gpu-memory-utilization 0.85 --max-num-seqs 16 "${SERVE[@]}" > results/logs/serve-dpo-rs-8006.log 2>&1 &
+  --gpu-memory-utilization 0.40 --max-num-seqs 16 "${SERVE[@]}" > results/logs/serve-dpo-rs-8006.log 2>&1 &
 wait_port 8006
 
 step "eval on core-test"

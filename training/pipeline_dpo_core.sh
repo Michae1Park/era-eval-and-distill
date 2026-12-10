@@ -34,11 +34,11 @@ fi
 (cd training && python3 filter_dpo.py data/dpo-core-k8.jsonl --out data/dpo-core-k8-filtered.jsonl)
 
 step "train DPO"
-(cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-core-k8-filtered.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo --epochs 1)
+test -s training/runs/core-sft-dpo/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-core-k8-filtered.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo --epochs 1)
 
 step "serve DPO model"
 CUDA_VISIBLE_DEVICES=0 "${PIN[@]}" $V serve training/runs/core-sft-dpo/merged --served-model-name core-sft-dpo --port 8005 \
-  --gpu-memory-utilization 0.85 --max-num-seqs 16 "${SERVE[@]}" > results/logs/serve-dpo-8005.log 2>&1 &
+  --gpu-memory-utilization 0.40 --max-num-seqs 16 "${SERVE[@]}" > results/logs/serve-dpo-8005.log 2>&1 &
 wait_port 8005
 
 step "eval on core-test"
