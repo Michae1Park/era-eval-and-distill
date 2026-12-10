@@ -17,7 +17,7 @@ grep -q "\] done$" results/logs/pipeline-dpo-core.log
 stop_port 8005
 
 step "train DPO (rejection sampling)"
-(cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-rs-core-k8.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo-rs --epochs 1)
+(cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-rs-core-k8-filtered.jsonl --base runs/core-sft/merged --out runs/core-sft-dpo-rs --epochs 1)
 
 step "serve DPO-RS model"
 CUDA_VISIBLE_DEVICES=0 "${PIN[@]}" $V serve training/runs/core-sft-dpo-rs/merged --served-model-name core-sft-dpo-rs --port 8006 \
