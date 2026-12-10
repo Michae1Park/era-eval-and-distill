@@ -17,7 +17,7 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 6 | Teacher fixes: sample SFT-4B k=8 on `core`, the teacher rewrites each bad step | `core` | Done (1,440 fixes) |
 | 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Done |
 | 8 | Eval refined 4B | `core-test` | Done: 0.905 (SFT 0.876) |
-| 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | |
+| 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | Running |
 | 10 | Eval RPO | `core-test` | |
 
 ## Step 7: refinement on teacher fixes
