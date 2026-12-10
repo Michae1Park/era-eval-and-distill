@@ -78,3 +78,4 @@ The efficiency area, measured on the same GPU for every checkpoint. Throughput (
 - US companies and SEC filings only; eight online marketplaces.
 - Retrieval gold covers earnings releases; 10-Q matches are found only when the quote matches verbatim.
 - Judge labels are drafted by Claude before human review, which may bias them toward its wording.
+- The corpus has no earnings-call transcripts. Forecasts miss what management says only on the call, such as Uber's Q1 2026 mobility take-rate drop, which consensus priced in and the agent could not see.
