@@ -72,7 +72,8 @@ def test_output_labels_are_new_or_from_this_pipeline(script):
 
 def test_overrides_match_harness_config(script):
     config = yaml.safe_load((ROOT / "eval" / "harness" / "config.yaml").read_text())
-    agent = re.search(r"^AGENT=\((.*)\)$", script, re.M).group(1).split()
+    agent = [a.replace("$AGENT_REPO", variables(script)["AGENT_REPO"])
+             for a in re.search(r"^AGENT=\((.*)\)$", script, re.M).group(1).split()]
     overrides = agent + ["generation.model=openai:x", "generation.base_url=http://localhost:8005/v1"]
     for item in overrides:
         path, _, _ = item.partition("=")
@@ -92,7 +93,7 @@ def harness_subset_ids(path: Path) -> set[str]:
 
 
 def test_mixed_task_list_is_read_back_by_the_harness(script, tmp_path):
-    code = re.search(r"<<'PY'\n(.*?)\nPY\n", script, re.S).group(1)
+    code = next(c for c in re.findall(r"<<'PY'\n(.*?)\nPY\n", script, re.S) if "mixed" in c)
     scores = SFT_SAMPLE / "scores.jsonl"
     if not scores.exists():
         pytest.skip("SFT sample not present")
@@ -161,3 +162,65 @@ def test_stats_and_report_run_on_existing_results(script):
                    check=True, capture_output=True, timeout=600)
     subprocess.run(["uv", "run", "python", "eval/core_report.py", str(TASKS / "core-test.tsv"), str(sft)],
                    check=True, capture_output=True, cwd=ROOT, timeout=600)
+
+
+def function(script: str, name: str) -> str:
+    return re.search(rf"^{name}\(\) \{{\n.*?^\}}\n", script, re.M | re.S).group(0)
+
+
+def run_bash(body: str, tmp_path: Path) -> subprocess.CompletedProcess:
+    path = tmp_path / "t.sh"
+    path.write_text("set -euo pipefail\nstep() { echo \"$*\"; }\n" + body)
+    return subprocess.run(["bash", str(path)], capture_output=True, text=True, timeout=120)
+
+
+def test_wait_port_gives_up_when_no_server_runs(script, tmp_path):
+    result = run_bash(function(script, "wait_port") + "wait_port 8999\necho REACHED\n", tmp_path)
+    assert result.returncode == 1
+    assert "REACHED" not in result.stdout
+    assert "did not come up" in result.stdout
+
+
+def test_check_traces_stops_on_gpu_errors_only(script, tmp_path):
+    good = tmp_path / "good.jsonl"
+    good.write_text("\n".join(json.dumps(t) for t in [
+        {"task_id": "a", "status": "ok"}, {"task_id": "b", "status": "timeout"},
+        {"task_id": "c", "status": "agent_error", "error": "ValueError: bad metric"}]) + "\n")
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps({"task_id": "d", "status": "infra_error",
+                               "error": "OutOfMemoryError: CUDA out of memory"}) + "\n")
+    helper = function(script, "check_traces")
+    assert run_bash(helper + f"check_traces {good}\n", tmp_path).returncode == 0
+    assert run_bash(helper + f"check_traces {bad}\n", tmp_path).returncode == 1
+
+
+def test_every_sample_and_eval_is_checked_before_scoring(script):
+    assert 'check_traces "results/$1/test/traces.jsonl"' in function(script, "evaluate")
+    for var in ("SAMPLE", "TOPUP"):
+        check = script.index(f"check_traces results/${var}/dev/traces.jsonl")
+        assert check < script.index(f"score.py results/${var}/dev")
+
+
+def test_retrieval_device_is_decided_once_before_the_first_eval(script):
+    calls = [m.start() for m in re.finditer(r"^pick_retrieval_device$", script, re.M)]
+    assert len(calls) == 1
+    assert calls[0] < script.index("evaluate $REFINE_EVAL")
+    assert calls[0] > script.index("serve $REFINE core-refine")
+
+
+def test_reports_cannot_abort_the_pipeline(script):
+    for line in script.splitlines():
+        if "stats.py" in line or "core_report.py" in line:
+            assert "|| step" in line, line
+
+
+def test_gpu_retrieval_check_accepts_its_flags():
+    help_text = subprocess.run([str(ROOT / ".venv" / "bin" / "python"), str(TRAINING / "check_gpu_retrieval.py"),
+                                "--help"], capture_output=True, text=True, check=True).stdout
+    for flag in ("--agent-repo", "--threads", "--passages", "--rounds"):
+        assert flag in help_text
+
+
+def test_dpo_refuses_to_train_on_no_pairs():
+    source = (TRAINING / "dpo.py").read_text()
+    assert "if not kept:" in source and "nothing to train" in source

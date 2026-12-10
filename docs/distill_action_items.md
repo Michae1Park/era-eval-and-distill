@@ -33,6 +33,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 10 | `core-test` k=4; stats vs refined and vs SFT | `results/core-test-4b-refine-dpo-2314fd7` |
 
 - Branch-value pairs on SFT-4B's k=8 sample gave only ~23 pairs (~9 RPO steps), hence the k=32 top-up (step 9a+, ~1,300 runs, ~3 h).
+- **Safeguards in the pipeline:** before the step 8 eval, `training/check_gpu_retrieval.py` runs 16 threads of embed + rerank on the GPU next to the served 4B; if it runs out of memory, retrieval falls back to CPU for every later step (decided once, so refined and RPO evals use the same device). After every eval and sample, runs that failed with a CUDA or out-of-memory error stop the pipeline before scoring. A server that does not come up within 20 min stops it. `core_report` and `stats` failures are logged, not fatal. `dpo.py` stops with a message if no pairs are usable.
 - **Retrieval on GPU from step 8 on** (`--set device=cuda`): the embedder and reranker ran on CPU and were the bottleneck. Base and SFT `core-test` evals used CPU retrieval, so refined/RPO vs SFT also includes this change (numerics only; same models).
 - Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, k=4 sampling ~2.7 h, top-up ~3 h, all faster with GPU retrieval (not measured yet): done by ~19:00 on 2026-12-11 at the latest.
 - If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
@@ -46,7 +47,7 @@ Run before launching or changing a pipeline (CPU only, ~1 min):
 cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/python -m pytest tests -q
 ```
 
-`training/tests/` covers SFT encoding and collation, the refinement builder, the DPO filter, the branch-value pair builder (end to end on the SFT sample), RPO early stopping, and a preflight of `pipeline_refine_dpo.sh` (frozen eval files clean, agent clean, inputs present, no stale models or result folders, `--set` keys valid, flags accepted by each script, mixed-task list read back by the harness, k adds to 32, telemetry paths, stats and report commands).
+`training/tests/` covers SFT encoding and collation, the refinement builder, the DPO filter, the branch-value pair builder (end to end on the SFT sample), RPO early stopping, and a preflight of `pipeline_refine_dpo.sh` (safeguards behave as intended, frozen eval files clean, agent clean, inputs present, no stale models or result folders, `--set` keys valid, flags accepted by each script, mixed-task list read back by the harness, k adds to 32, telemetry paths, stats and report commands).
 
 ## Key files
 
@@ -74,6 +75,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 ## Lessons
 
 - Launch long jobs with `setsid nohup ... < /dev/null & disown`; stop them by PID (`pkill -f` matches the calling shell).
+- A retrieval out-of-memory error is not caught by the agent's tools: it becomes a failed run and lowers the score instead of crashing. With the teacher on the GPU, 16 concurrent reranks ran out of memory in ~5 GB.
 - `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` is needed: ROS on `PYTHONPATH` registers pytest plugins that fail to import.
 - Never commit changes under `eval/` or tracked `training/data/` while an eval runs: `run.py` refuses dirty frozen files and a resume rejects a changed eval stamp.
 - vLLM reserves KV cache up to `--gpu-memory-utilization`: the 4B needs ~9 GB, so 0.40 leaves room to train alongside an eval.
@@ -90,6 +92,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-10 | Second bug pass: GPU retrieval check with CPU fallback, GPU-error guard on traces, server start timeout, non-fatal reports, no-pairs guard (72 tests passing) |
 | 2026-12-10 | Unit tests for the steps 7–10 code (65 passing); fixed `sft.py` to tokenize prompt and completion separately; pair builder now skips pairs whose prompt is not a prefix of the rendered step |
 | 2026-12-10 | Speed-ups: step 9a samples k=4 (mixed tasks then topped up to k=32); retrieval on GPU from step 8 on |
 | 2026-12-10 | Added a k=32 top-up on the mixed tasks before building pairs |

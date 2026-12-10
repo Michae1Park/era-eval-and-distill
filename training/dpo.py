@@ -52,6 +52,8 @@ def main() -> None:
     kept = [{k: r[k] for k in ("prompt", "chosen", "rejected")} for r in rows if fits(r)]
     stats = {"pairs": len(rows), "kept": len(kept), "dropped_too_long": len(rows) - len(kept)}
     print(json.dumps(stats))
+    if not kept:
+        raise SystemExit(f"no usable pairs in {args.data}: nothing to train")
 
     model = FastLanguageModel.get_peft_model(model, r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0,
                                              target_modules=TARGET_MODULES, use_gradient_checkpointing="unsloth",
