@@ -152,7 +152,9 @@ def main() -> None:
         kept = ensemble([t["changes"] for t in runs], base_values)
         agreed = values(factory(as_of, "research").toolbox, ticker, target, kept)
         for metric in METRICS:
-            d = defaults[(ticker, target, metric)]
+            d = defaults.get((ticker, target, metric))
+            if d is None:
+                continue
             s = streets[metric].get((ticker, target))
             rows.append({"ticker": ticker, "target": target, "as_of": as_of, "metric": metric,
                          "actual": float(d["actual"]), "defaults": float(d["forecast"]),
@@ -206,7 +208,7 @@ def ballpark(rows: list[dict], metric: str) -> dict:
 def summary(rows: list[dict], traces: list[dict]) -> dict:
     actual = {(r["ticker"], r["target"], r["metric"]): r["actual"] for r in rows}
     default = {(r["ticker"], r["target"], r["metric"]): r["defaults"] for r in rows}
-    out = {"forecasts": len(rows) // len(METRICS), "runs": len(traces),
+    out = {"forecasts": len({(r["ticker"], r["target"]) for r in rows}), "runs": len(traces),
            "tool_calls_median": median(t["tool_calls"] for t in traces),
            "runs_with_changes": share([bool(t["changes"]) for t in traces]),
            "changes_per_run_median": median(len(t["changes"]) for t in traces)}
@@ -215,7 +217,8 @@ def summary(rows: list[dict], traces: list[dict]) -> dict:
         differs = [r for r in chosen if moved(r["agent"], r["defaults"])]
         comparable = [r for r in chosen if r["consensus"] is not None and (metric == "revenue" or r["consensus_same_basis"])]
         old_rows = [r for r in chosen if r["old_agent"] is not None]
-        single = [(t["forecast"][metric], (t["ticker"], t["target"], metric)) for t in traces]
+        single = [(t["forecast"][metric], (t["ticker"], t["target"], metric)) for t in traces
+                  if (t["ticker"], t["target"], metric) in default]
         single_moved = [(v, k) for v, k in single if moved(v, default[k])]
         out[metric] = {
             "ensemble_differs_from_defaults": share([True] * len(differs) + [False] * (len(chosen) - len(differs))),
@@ -244,7 +247,7 @@ def summary(rows: list[dict], traces: list[dict]) -> dict:
         hits = defaultdict(list)
         for e, t in changes:
             k = (t["ticker"], t["target"], metric)
-            if moved(e[metric], default[k]):
+            if k in default and moved(e[metric], default[k]):
                 hit = closer(e[metric], default[k], actual[k])
                 hits["all"].append(hit)
                 hits["anchored" if e["anchored"] else "unanchored"].append(hit)
@@ -255,7 +258,7 @@ def summary(rows: list[dict], traces: list[dict]) -> dict:
     for t in traces:
         for metric in METRICS:
             k = (t["ticker"], t["target"], metric)
-            if moved(t["forecast"][metric], default[k]):
+            if k in default and moved(t["forecast"][metric], default[k]):
                 by_count[f"{min(len(t['changes']), 3)}{'+' if len(t['changes']) >= 3 else ''} changes"].append(
                     closer(t["forecast"][metric], default[k], actual[k]))
     out["runs_closer_than_defaults_by_change_count"] = {k: share(v) for k, v in sorted(by_count.items())}
