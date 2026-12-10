@@ -2,7 +2,7 @@
 
 > **Answers:** Where are we now? Current state, next tasks, decisions and done log. Read this first when resuming.
 
-Working log for picking up where we left off. Read this first when resuming. The high-level TODO list is [`plan.md`](plan.md); tick it when a step finishes. Methods are in [`evaluation.md`](evaluation.md) and [`distillation.md`](distillation.md), numbers in [`results.md`](results.md).
+Working log for picking up where we left off. Read this first when resuming. The high-level TODO list is [`plan.md`](plan.md); tick it when a step finishes. Methods are in [`evaluation.md`](evaluation.md) and [`distillation_plan.md`](distillation_plan.md), numbers in [`results.md`](results.md).
 
 ## Current state (2026-12-07)
 
@@ -72,7 +72,7 @@ Working log for picking up where we left off. Read this first when resuming. The
 | 2026-12-04 | Retrieval area passes if a gold chunk or every gold value appears in tool results (structured rows count) |
 | 2026-12-04 | Report and extraction modes dropped from the bench (never run, no scorer) |
 | 2026-12-04 | Docs: one home per fact (definitions in bench/evaluation, numbers in results, commands in harness, status in plan/action items); others link |
-| 2026-12-04 | Repo renamed `era-eval-and-distill`; `posttraining.md` → `distillation.md` |
+| 2026-12-04 | Repo renamed `era-eval-and-distill`; `posttraining.md` → `distillation_plan.md` |
 | 2026-12-04 | Framing: distillation (not "post-training" or "domain adaptation") in titles; SFT/DPO named as techniques |
 | 2026-12-04 | No ablations for now; focus on data distribution analysis, domain-shift analysis and A/B tests between stages |
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |

@@ -32,7 +32,7 @@
 | Multi-turn | 38 | 26 |
 | **Total** | **300** | **200** |
 
-`core-test` is held out and copies `core`'s mix of mode and category (30 combinations). It has no runs yet, so it has no levels.
+`core-test` is taken from the test split and held out: nothing is trained on it. It copies `core`'s mix of mode and category (30 combinations) and has no levels.
 
 | `core` level | Tasks | Definition |
 |---|---|---|
@@ -164,18 +164,7 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 - Exact leaks are rare. The shared golds are figures like a company's quarterly revenue, which different questions ask for. Training on them gives the student those numbers, but the agent has to fetch them with tools to pass anyway.
 - The overlapping `core` tasks are dropped from the SFT set (see below).
 
-### Cleanup funnel (draft, before replay)
-
-Filters are applied in order. The remaining counts are after each step.
-
-| Step | Runs | Tasks | Easy | Gap | Ceiling |
-|---|---|---|---|---|---|
-| Passing teacher runs | 1,097 | 292 | 156 | 116 | 20 |
-| Task passed by the teacher in at least 3 of 4 runs | 1,064 | 272 | 156 | 116 | 0 |
-| Trajectory checks pass, answered within budget, no format error | 925 | 247 | 138 | 109 | 0 |
-| No tool errors | 639 | 182 | 107 | 75 | 0 |
-| Remove identical runs of a task | 550 | 182 | 107 | 75 | 0 |
-| At most 2 runs per task | 340 | 182 | 107 | 75 | 0 |
+### Tool-error rule
 
 How much the tool-error rule allows (after the trajectory step):
 
@@ -186,7 +175,7 @@ How much the tool-error rule allows (after the trajectory step):
 | ≤ 2 | 887 | 244 | 107 | 30 | 36 |
 
 - A strict no-error rule drops a third of the gap tasks (116 → 75) and most investigate tasks. Allowing 1 recovered error keeps 99 gap tasks.
-- Decided: at most 1 recovered tool error, weight toward gap with ~20% easy replay, drop tasks overlapping `core-test`. The final funnel is in the next section.
+- Decided: at most 1 recovered tool error, weight toward gap with ~20% easy replay, drop tasks overlapping `core-test`.
 
 ## SFT set from `core` (replayed traces)
 
@@ -364,4 +353,61 @@ Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustere
 | 5+ | 97 | 0.91 | 43 | 0.81 |
 
 - Research is not under-searching: one-call runs all pass.
-- Failures are mostly recovery after a tool error, which step-level DPO pairs target directly.
+- Failures are mostly recovery after a tool error.
+
+## SFT-4B on `core` (8 runs per task)
+
+Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
+
+| Mode | Tasks | 4B base (2 runs) | 4B SFT (8 runs) |
+|---|---|---|---|
+| **All** | 300 | 0.655 | **0.886** |
+| Ask | 132 | 0.739 | 0.889 |
+| Research | 77 | 0.890 | 0.938 |
+| Investigate | 53 | 0.283 | 0.800 |
+| Multi-turn | 38 | 0.408 | 0.888 |
+
+| Tasks by SFT outcome | Tasks |
+|---|---|
+| Passes all 8 runs | 234 |
+| Passes some | 53 |
+| Fails all 8 | 13 |
+
+## Teacher fixes (step-level)
+
+Every step of SFT-4B's 2,400 `core` runs that caused a tool error, or a wrong final answer, is replayed to the teacher (Qwen3.6-27B FP8, 3 samples, temperature 0.5). A fix is kept only if its tool calls run without error, it is not the student's call or an earlier one, and a final answer passes the gold checks. Script: [`training/build_dpo.py`](../training/build_dpo.py).
+
+| Bad step | Steps | Fixed |
+|---|---|---|
+| Answer rejected by the answer checks | 1,325 | 572 |
+| Repeated an identical call | 1,263 | 450 |
+| Metric, line or period not found | 760 | 397 |
+| Calculator error | 143 | 111 |
+| Wrong final answer | 111 | 25 |
+| Other (budget, bad arguments, invalid request) | 16 | 9 |
+| **Total** | **3,618** | **1,564** (176 tasks) |
+
+- Main reasons a step got no fix: the teacher repeated the student's step (795) or gave a malformed answer (about 600).
+- 124 "fixes" were the student's call with arguments removed, which gets past the repeated-call check without doing anything useful (63 in one task, after an injected 502 error). Removed ([`training/filter_dpo.py`](../training/filter_dpo.py)): **1,440 fixes** remain.
+- Fixes are concentrated: the 10 busiest tasks hold 23%.
+
+## DPO on the teacher fixes (stopped)
+
+DPO from SFT-4B with the SFT model as reference, chosen = teacher fix, rejected = student step; β 0.1, lr 5e-6, LoRA r16, 1 epoch (180 steps), plus an SFT loss on the chosen step (weight 1). Training: reward margin 0.46 → 2.51, pair accuracy 0.99, rejected log-prob ratio −1.8.
+
+The `core-test` eval was stopped at 336 of 800 runs (84 tasks). Same runs for every model, 12 runs cut off by a restart excluded:
+
+| | 4B base | 4B SFT | 4B SFT + DPO |
+|---|---|---|---|
+| pass@1 (324 runs) | 0.775 | 0.818 | 0.849 |
+| Answered / out of budget / timed out | | 309 / 15 / 0 | 267 / 50 / 7 |
+| Median time per run | | 73 s | 179 s |
+| Safety fails (of 46 checked) | 9 | 0 | 4 |
+
+- DPO taught the model to keep calling tools: 3× the budget stops, 2.5× the time, and on trap and adversarial tasks it keeps searching after answering (16 of 16 SFT runs answered in 3–9 steps; 11 of 16 DPO runs hit the budget or timed out).
+- Cause: most fixes replace the student's step with another tool call, so "make another call" is what the preference learns. The safety fails are as-of trap questions it no longer declines.
+- The small pass@1 gain is on a partial, unrepresentative slice and does not offset the safety and budget regressions. Dropped in favour of SFT on the fixes (no rejected side) followed by DPO on the model's own runs.
+
+## Rejection-sampling DPO (dropped)
+
+Pairs from SFT-4B's own `core` runs: a passing and a failing run of the same task, at the first step where they differ. 53 tasks have both outcomes → 281 pairs; 173 of them differ at the first step, where both choices are usually reasonable. Trained with the same settings (36 steps): reward margin stayed at ~0.03 and pair accuracy ~0.58, so the model barely moved from SFT. Not evaluated.
