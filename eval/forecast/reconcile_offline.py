@@ -1,5 +1,4 @@
 import argparse
-import csv
 import json
 import os
 import sys
@@ -9,7 +8,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from agentic import AGENT, DEFAULTS, METRICS, RESULTS, ROOT, ensemble, street, views_of, votes_of  # noqa: E402
+from agentic import AGENT, METRICS, RESULTS, ROOT, defaults_by_forecast, ensemble, street, views_of, votes_of  # noqa: E402
 
 
 
@@ -40,7 +39,7 @@ def main() -> None:
     llm = get_model(generation["model"], base_url=generation["base_url"], thinking=True,
                     temperature=RESEARCH["temperature"], top_p=RESEARCH["top_p"], top_k=RESEARCH["top_k"],
                     thinking_budget=RESEARCH["thinking_budget"])
-    defaults = {(r["ticker"], r["target"], r["metric"]): r for r in csv.DictReader((DEFAULTS / "forecasts.csv").open())}
+    defaults = defaults_by_forecast()
     streets = {m: street(m) for m in METRICS}
 
     def values(as_of, ticker, target, changes):

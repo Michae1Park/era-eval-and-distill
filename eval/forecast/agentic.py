@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 AGENT = (ROOT / ".." / "equity-research-agent").resolve()
 RESULTS = ROOT / "results" / "forecast"
-DEFAULTS = RESULTS / "o0-defaults-2026q1q3"
+DEFAULTS = (RESULTS / "o0-defaults-2026q1q3", RESULTS / "o0-defaults-2025")
 OLD_AGENT = RESULTS / "teacher-v2-2026q1q3"
 QUESTION = ("Forecast {name}'s {target} quarter. Our model's estimate for {target} is a mechanical baseline. "
             "Question its assumptions against the evidence, decide which ones to change and to what, test your "
@@ -30,7 +30,15 @@ RETRIES = 2
 
 def street(metric: str) -> dict:
     name = "consensus.csv" if metric == "eps_diluted" else "consensus-revenue.csv"
-    return {(r["ticker"], r["target"]): r for r in csv.DictReader((DEFAULTS / name).open())}
+    return {(r["ticker"], r["target"]): r for r in defaults_rows(name)}
+
+
+def defaults_rows(name: str) -> list[dict]:
+    return [r for run in DEFAULTS for r in csv.DictReader((run / name).open())]
+
+
+def defaults_by_forecast() -> dict:
+    return {(r["ticker"], r["target"], r["metric"]): r for r in defaults_rows("forecasts.csv")}
 
 
 def old_agent() -> dict:
@@ -106,7 +114,7 @@ def main() -> None:
     judge = get_model(generation["model"], base_url=generation["base_url"], thinking=True,
                       temperature=RESEARCH["temperature"], top_p=RESEARCH["top_p"], top_k=RESEARCH["top_k"],
                       thinking_budget=RESEARCH["thinking_budget"])
-    defaults = {(r["ticker"], r["target"], r["metric"]): r for r in csv.DictReader((DEFAULTS / "forecasts.csv").open())}
+    defaults = defaults_by_forecast()
     streets = {m: street(m) for m in METRICS}
     old = old_agent()
 
