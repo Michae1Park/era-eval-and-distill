@@ -77,4 +77,5 @@ Top-down from the GAAP model, so the bridge never reads GAAP other income (inves
   - ballpark hits (within 10% or 0.05) ≥ same-basis consensus;
   - median % error ≤ the default bridge's;
   - no new big misses where the default bridge was in the band.
+- **Reading a miss (user, 2026-12-10, same as GAAP):** closeness to the actual first, parity with consensus second. A large miss is acceptable when it is on par with or better than the same-basis consensus miss for that quarter: a miss shared with the street points to an unforecastable quarter, not to the agent. Where consensus is not same-basis, a miss is judged against the default bridge only.
 - **Answer:** reports revenue, GAAP EPS, non-GAAP EPS and the bridge item by item.
