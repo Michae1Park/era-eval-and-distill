@@ -26,7 +26,7 @@ METRICS = ("revenue", "eps_diluted", "adj_eps")
 PER_SHARE = {"eps_diluted", "adj_eps"}
 BAND = (0.10, 0.05)
 SAME_BASIS = 0.05
-MAX_CALLS = 12
+MAX_CALLS = yaml.safe_load((ROOT / "eval/harness/config.yaml").read_text())["agent"]["max_calls"]
 MATCH = 1e-9
 
 
