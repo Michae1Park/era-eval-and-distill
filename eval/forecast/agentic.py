@@ -23,6 +23,7 @@ QUESTION = ("Forecast {name}'s {target} quarter. Our model's estimate for {targe
 NAMES = {"UBER": "Uber", "BKNG": "Booking Holdings", "ABNB": "Airbnb", "EXPE": "Expedia", "DASH": "DoorDash",
          "LYFT": "Lyft", "CART": "Instacart", "TRIP": "Tripadvisor"}
 METRICS = ("revenue", "eps_diluted")
+PER_SHARE = {"eps_diluted"}
 BANDS = {"revenue": (0.02, 0.0), "eps_diluted": (0.10, 0.05)}
 FAR_OFF = 3
 RETRIES = 2
@@ -102,6 +103,7 @@ def main() -> None:
     from era_agent.evaluation.backtest import releases, run_day
     from era_agent.models import get_model
     from era_agent.research.forecast import next_quarter
+    from era_agent.research.datapack import splits_disclosed_between
     from era_agent.research.reconcile import reconcile
     from era_agent.research.refs import Resolver
     from era_agent.store import Store
@@ -120,18 +122,22 @@ def main() -> None:
 
     wanted = ({(r["ticker"], r["target"]) for r in csv.DictReader(args.subset.open(), delimiter="\t")}
               if args.subset else {(t, q) for t in args.tickers for q in args.targets})
-    forecasts = []
+    forecasts, basis = [], {}
     for ticker in sorted({t for t, _ in wanted}):
-        for period, release in sorted(releases(Store(args.db, AsOf.today()), ticker).items()):
-            if (ticker, next_quarter(period)) in wanted:
-                forecasts.append((ticker, next_quarter(period), run_day(release)))
+        by_period = releases(Store(args.db, AsOf.today()), ticker)
+        for period, release in sorted(by_period.items()):
+            target = next_quarter(period)
+            if (ticker, target) in wanted:
+                forecasts.append((ticker, target, run_day(release)))
+                basis[ticker, target] = splits_disclosed_between(
+                    Store(args.db, AsOf.of(run_day(release))), Store(args.db, AsOf.of(run_day(by_period[target]))), ticker)
     work = [(t, q, a, v) for t, q, a in forecasts for v in range(args.votes)]
 
     def values(box, ticker: str, target: str, changes: dict) -> dict[str, float]:
         base = box.book.base(ticker).model
         found = box._scenario(ticker, changes, None, target) if changes else None
         model = box.book.model(ticker, found["version"]) if found and "version" in found else base
-        return {m: model.value(m, target) for m in METRICS}
+        return {m: model.value(m, target) / (basis[ticker, target] if m in PER_SHARE else 1.0) for m in METRICS}
 
     def one(item):
         ticker, target, as_of, vote = item
