@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -19,7 +20,7 @@ def main() -> None:
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--stop-loss", type=float, default=0.3, help="stop once the windowed loss is below this and flat")
+    ap.add_argument("--stop-loss", type=float, default=0.3, help="stop once the windowed preference loss, log(1 + e^-margin), is below this and flat")
     ap.add_argument("--stop-window", type=int, default=16, help="steps per loss window")
     ap.add_argument("--stop-min-gain", type=float, default=0.01, help="smaller window-to-window drop counts as flat")
     args = ap.parse_args()
@@ -50,9 +51,9 @@ def main() -> None:
             self.losses, self.stopped_at = [], None
 
         def on_log(self, args_, state, control, logs=None, **kwargs):
-            if not logs or "loss" not in logs:
+            if not logs or "rewards/margins" not in logs:
                 return
-            self.losses.append(float(logs["loss"]))
+            self.losses.append(math.log1p(math.exp(-float(logs["rewards/margins"]))))
             w = args.stop_window
             if len(self.losses) < 2 * w:
                 return
@@ -61,7 +62,7 @@ def main() -> None:
             if current <= args.stop_loss and previous - current < args.stop_min_gain:
                 self.stopped_at = state.global_step
                 control.should_training_stop = True
-                print(f"early stop at step {state.global_step}: loss {current:.4f} (previous window {previous:.4f})")
+                print(f"early stop at step {state.global_step}: preference loss {current:.4f} (previous window {previous:.4f})")
 
     stopper = StopWhenConverged()
     trainer = DPOTrainer(

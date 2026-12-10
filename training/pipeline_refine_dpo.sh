@@ -61,7 +61,7 @@ step "9b. passing vs failing pairs from the refined model's own runs"
 
 step "9c. train DPO"
 test -s $DPO/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-refine-k8-filtered.jsonl \
-  --base runs/core-refine/merged --out runs/core-refine-dpo --epochs 3 --sft-weight 0)
+  --base runs/core-refine/merged --out runs/core-refine-dpo --epochs 3 --sft-weight 1.0)
 
 step "10. eval DPO on core-test"
 serve $DPO core-refine-dpo

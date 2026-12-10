@@ -17,8 +17,8 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 6 | Teacher fixes: sample SFT-4B k=8 on `core`, the teacher rewrites each bad step | `core` | Done (1,440 fixes) |
 | 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Next |
 | 8 | Eval refined 4B | `core-test` | |
-| 9 | DPO on the refined model's own runs: passing vs failing runs of the same task | `core` | |
-| 10 | Eval DPO | `core-test` | |
+| 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | |
+| 10 | Eval RPO | `core-test` | |
 
 ## Step 7: refinement on teacher fixes
 
@@ -26,7 +26,9 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 - **Balance:** most fixes are "make another tool call". Add answer steps (the teacher's fixes that answer, and SFT-4B's own correct answer steps from passing runs) so the model keeps learning when to stop.
 - **Iterate** if one round helps and the refined model still has many bad steps on `core`.
 
-## Step 9: DPO
+## Step 9: RPO
+
+- **Loss:** DPO preference loss + SFT loss on the chosen step (weight 1), β 0.1, lr 5e-6, up to 3 epochs, early stop once the preference loss is low and flat.
 
 - **Pairs (branch value, decided 2026-12-10):** in the refined model's k=8 runs of a task, find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
 - **Expected yield:** on SFT-4B's k=8 sample this gives only ~23 pairs (21 tasks): most branch points split 1 vs 1 or 7 vs 1. More runs per mixed task are needed (open question).
