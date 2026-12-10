@@ -83,9 +83,14 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 - [ ] **O1 judgment eval:** tasks, judge, outcome and process scoring built (`aa51bcf`); quick-set baseline on agent `215aad1` (eval-baseline-v1 + O0 data fix) running. Left: full 40 × k=4 baseline, judge calibration (user labels a sample), regression set. Was: design the task schema (rubric points, gold evidence, as-of), draft ~40 tasks, outcome scorer, process metrics, judge calibration with user labels. Then run the current agent (`eval-baseline-v1`) k=4 as the baseline. The bench is frozen at `eval-v1.9`: add judgment tasks as a new versioned set with its own tag, without changing frozen tasks
 - [ ] Then O2 → O3 → O4 → O5 in order, each behind its gate ([`plan.md`](plan.md#current-priority-agent-overhaul-from-2026-12-09))
 
+- [ ] **O4 full24 sweep (`full24-eb4a438`, holdout `holdout-2025q4-eb4a438`):** final analysis against the pass criteria when it ends; §8.5 of `results.md` filled in from `eval/forecast/public.py` output only
+- [ ] **O4 post-mortem targets** (agent-only large misses, 2026-12-10, mean ensemble): LYFT Q1 revenue (one-off reserve left in the take-rate base), TRIP Q1 revenue (decline under-modelled), DASH Q2 EPS (unanimous cost cut on a good default). Also TRIP Q2 EPS (Q1 net interest carried as recurring). Common failure: a pattern applied as if recurring; unanimous votes are not evidence. Reconciler fix: close the unanimous-weak loophole for cost/margin and below-the-line drivers
+- [ ] **O4b non-GAAP EPS** ([`nongaap.md`](nongaap.md)): next after the sweep wrap-up; before the GAAP post-mortem fix
+- [ ] **Full-dev k=1** (`full-dev-eb4a438`) queued in tmux `fulldev`, starts when the sweep exits
+
 ## Carried over from the baseline work
 
-- [ ] **Retrieval audit (user):** mark agree or disagree on the 80 verdicts in `results/retrieval/erabench-ask/judge-audit.md`. Report the agreement rate next to the retrieval headline
+- [x] **Retrieval audit:** labeled by Claude (2026-12-10): relevance 39/40, sufficiency 37/40; in `results.md` §7.2
 - [ ] **README walkthrough with the user:** task success is done (`c67462e`). Retrieval and forecasts sections are next for review
 - [ ] **Q4 2026 proposer forecasts:** don't rerun until the backtest's consensus comparison is settled (user, 2026-12-09); it now needs O4 anyway
 - [ ] **BKNG and TRIP basis breaks:** footnoted in the README and results §8; fixed properly in O0
@@ -197,6 +202,13 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 | 2026-12-09 | Judgment judge is Gemma 4 12B QAT (`google/gemma-4-12B-it-qat-w4a16-ct`, 9.6 GiB), the largest Gemma 4 that fits GPU 2 with a 16k context (26B-A4B AWQ is 16 GiB). It replaces gpt-oss-20b, which was a stopgap. Uncalibrated until the user labels a sample |
 | 2026-12-09 | The four street tasks became guidance tasks (should we sit above, at or below the guidance midpoint?), scored as direction calls; consensus stays eval-only |
 | 2026-12-09 | Baseline frozen as tags `baseline-v1` / `eval-baseline-v1`. **Agent overhaul** on branch `overhaul` in both repos; distillation paused. This revisits 2026-12-03 (the agent repo is no longer frozen: it changes on `overhaul`, and the baseline is the tag), 2026-12-07 no thinking mode (thinking to be tested for Research and Investigate), and 2026-12-07 re-plan removal (to be re-measured on judgment tasks, not the quick sets) |
+| 2026-12-10 | Forecast success (user): closeness to the published actuals first, parity with consensus second; beating the defaults is secondary and keeping good defaults is valid |
+| 2026-12-10 | A reconciler judges proposed changes on cited evidence (strong / moderate / weak); kept values must be ones some vote proposed. Mean ensemble kept beside it |
+| 2026-12-10 | Missing earnings-call transcripts are a documented limitation, not added to the corpus |
+| 2026-12-10 | Consensus (Alpha Vantage, personal non-commercial licence) is published only as aggregates (medians over ≥ 5 forecasts) and graded marks (big win / win / tie / loss / big loss, by ballpark bands); raw values stay in gitignored files. History rewritten and force-pushed to remove earlier raw values |
+| 2026-12-10 | Framing (proposed, pending the final same-basis EPS count): "on par with street consensus despite its later information; most large misses are shared with consensus". EPS vs. consensus is judged only on same-basis quarters (street EPS is mostly adjusted) |
+| 2026-12-10 | Retrieval judge audit and judgment-judge calibration done by Claude as labeler (user); judgment judge κ 0.70 overall, lenient on alternative/change/call |
+| 2026-12-10 | Non-GAAP EPS (user): a forecast toggle on a separate path (overlay template, own prompts, own outputs); only companies that report non-GAAP EPS (BKNG, EXPE, TRIP, UBER Q2–Q3); built on the frozen reconciled GAAP base from `full24-eb4a438`; 3 votes + bridge reconciler, 12 calls per vote; tune 4 → validate 4 → full 11. Design in [`nongaap.md`](nongaap.md) |
 
 ## Done
 
