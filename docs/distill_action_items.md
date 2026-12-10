@@ -29,6 +29,8 @@ Then: 4B base on `core-test`, k=4.
 
 **2026-12-10 19:15:** vLLM for the DPO evals lowered from 0.85 to 0.40 of the GPU (the 4B needs ~9 GB; the rest was unused KV cache) so RS-DPO trains alongside the teacher-fix eval. The teacher-fix eval was stopped at 57/800 and resumed (in-flight runs redone). The RS pipeline now trains first, then waits for the teacher-fix pipeline before its own eval. Only one GPU (L40S) here.
 
+**RS-DPO dropped (2026-12-10 20:30):** trained (`runs/core-sft-dpo-rs`, 36 steps) but did not learn: reward margin ~0.03, pair accuracy ~0.58 vs teacher-fix DPO margin 2.5, accuracy 0.99. Not evaluated; pipeline stopped. Comparison is base vs SFT vs SFT+DPO (teacher fixes).
+
 **Second DPO arm, rejection sampling (decided 2026-12-10):** `training/build_rs_dpo.py` pairs a passing and a failing k=8 run of the same task at the first step where they differ (same step-level format as the teacher pairs; ≤8 per task). 53 tasks have both outcomes → **281 pairs from 47 tasks** (`training/data/dpo-rs-core-k8.jsonl`); 173 diverge at the first step. Queued behind the teacher-fix pipeline: `training/pipeline_dpo_rs_core.sh` (log `results/logs/pipeline-dpo-rs-core.log`) trains `runs/core-sft-dpo-rs` with the same settings, serves it on 8006, evals `core-test-4b-sft-dpo-rs-core-2314fd7`, stats vs SFT and vs teacher-fix DPO. Final comparison: base vs SFT vs SFT+DPO (teacher fixes) vs SFT+DPO (rejection sampling).
 
 No dev split: DPO settings are fixed in advance and `core-test` is used once.
@@ -99,3 +101,4 @@ Then: `compare_runs.py core-test.tsv <SFT> <DPO>` into `distill_note.md`.
 | 2026-12-10 | Built rejection-sampling DPO pairs (281) and queued their DPO run behind the teacher-fix one |
 | 2026-12-10 | Teacher DPO pairs built and checked; dropped 124 argument-dropping pairs and restarted DPO training |
 | 2026-12-10 | Eval servers at 0.40 GPU memory; RS-DPO training runs alongside the teacher-fix eval |
+| 2026-12-10 | Dropped RS-DPO (no learning signal: margin ~0.03); not evaluated |
