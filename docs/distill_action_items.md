@@ -23,7 +23,7 @@ Then: 4B base on `core-test`, k=4.
 3. `build_dpo.py` step-level pairs → `training/data/dpo-core-k8.jsonl`; `dpo.py` β 0.1, lr 5e-6, **1 epoch** (≈10× the quick-set pairs) → `training/runs/core-sft-dpo`.
 4. Serve on 8005; `core-test` k=4 as `core-test-4b-sft-dpo-core-2314fd7`; paired stats vs SFT.
 
-**Status 2026-12-10 09:00:** step 1 done (2,400/2,400 ok, finished 03:01); scored, safety gate FAIL (7 of 496 rule-checked runs); step 3 `build_dpo.py` running since 03:05, no progress counter, output not written yet. The log has ~1,100 `attempt to write a readonly database` errors from the agent's telemetry during replay (looks harmless, not verified).
+**Status 2026-12-10 09:00:** step 1 done (2,400/2,400 ok, finished 03:01); scored, safety gate FAIL (7 of 496 rule-checked runs); step 3 `build_dpo.py` running since 03:05, no progress counter, output not written yet. The log has ~1,100 `attempt to write a readonly database` errors from the agent's telemetry during replay (harmless: the builder's tool replay tries to log to the main checkout's `data/telemetry.db`, which is open read-only; `telemetry._write` swallows the error and tool results are unaffected). At 14:30, 3,017 teacher requests done (~45/h lately, total unknown).
 
 No dev split: DPO settings are fixed in advance and `core-test` is used once.
 
