@@ -476,7 +476,7 @@ The common pattern is a recent pattern treated as recurring.
   - **UBER:** a below-the-line miss shared by all three.
 - **Basis fix:** BKNG split 25-for-1, disclosed 2026-02-19, between the forecast date and the actual. Scoring now restates per-share forecasts for splits disclosed after the forecast date (agent `5bcadc6`, eval `a0bc433`). Before the fix this forecast read as a +2261% miss.
 
-**Non-GAAP EPS:** a separate, optional forecast target built on this GAAP base, for the companies that report non-GAAP EPS ([`nongaap.md`](nongaap.md)); in tuning.
+**Non-GAAP EPS:** a separate, optional forecast target built on this GAAP base, for the companies that report non-GAAP EPS ([`nongaap.md`](nongaap.md)). Full 11 (agent `1520e32`): 6/11 within the band (the default bridge also 6/11), 7/11 within the band or on par with same-basis consensus; median % error 8.4% vs. the default bridge's 6.9%. The misses come from the GAAP base.
 
 ## 9. Judge calibration
 
