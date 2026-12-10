@@ -441,7 +441,7 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 - On same-basis EPS the agent's median error is below consensus's (12.4% vs. 17.8%), and its wins and losses balance (5 and 5).
 - On revenue it trails consensus by about half a point of median error and one ballpark hit.
 - Consensus has a quarter more information (it is set just before the release; the agent forecasts at the prior release).
-- Most large misses are shared with consensus. Seven forecasts are far off for the defaults and consensus alike: below-the-line swings (UBER, TRIP Q3, LYFT Q3) and basis breaks.
+- Most large misses are shared with consensus. Eight forecasts are far off (more than 3 bands) for the defaults and consensus alike. Six are EPS: below-the-line swings at UBER Q1 and Q3, TRIP Q1 and Q3 and LYFT Q3, and EXPE Q1, whose actual is near zero. Two are revenue: BKNG Q3, and TRIP Q2, a basis break.
 
 **What the agent added over the defaults:**
 - **EPS:** its changes moved closer to the actual in 12 of the 22 forecasts it changed, and the median error fell from 24.3% to 17.9%.
