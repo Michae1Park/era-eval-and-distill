@@ -7,6 +7,18 @@ from pathlib import Path
 from sft import SERVING_FILES, TARGET_MODULES
 
 
+def preference_loss(margin: float) -> float:
+    return math.log1p(math.exp(-margin))
+
+
+def converged(losses: list[float], window: int, stop_loss: float, min_gain: float) -> tuple[bool, float, float]:
+    if len(losses) < 2 * window:
+        return False, float("nan"), float("nan")
+    current = sum(losses[-window:]) / window
+    previous = sum(losses[-2 * window:-window]) / window
+    return current <= stop_loss and previous - current < min_gain, current, previous
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("data", type=Path, help="jsonl from build_dpo.py")
@@ -53,13 +65,9 @@ def main() -> None:
         def on_log(self, args_, state, control, logs=None, **kwargs):
             if not logs or "rewards/margins" not in logs:
                 return
-            self.losses.append(math.log1p(math.exp(-float(logs["rewards/margins"]))))
-            w = args.stop_window
-            if len(self.losses) < 2 * w:
-                return
-            current = sum(self.losses[-w:]) / w
-            previous = sum(self.losses[-2 * w:-w]) / w
-            if current <= args.stop_loss and previous - current < args.stop_min_gain:
+            self.losses.append(preference_loss(float(logs["rewards/margins"])))
+            stop, current, previous = converged(self.losses, args.stop_window, args.stop_loss, args.stop_min_gain)
+            if stop:
                 self.stopped_at = state.global_step
                 control.should_training_stop = True
                 print(f"early stop at step {state.global_step}: preference loss {current:.4f} (previous window {previous:.4f})")

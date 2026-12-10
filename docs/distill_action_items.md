@@ -38,6 +38,16 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 - If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
 - After it finishes: write the results into `distill_note.md` (refined vs SFT, DPO vs refined, teacher ceiling).
 
+## Tests
+
+Run before launching or changing a pipeline (CPU only, ~1 min):
+
+```bash
+cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/python -m pytest tests -q
+```
+
+`training/tests/` covers SFT encoding and collation, the refinement builder, the DPO filter, the branch-value pair builder (end to end on the SFT sample), RPO early stopping, and a preflight of `pipeline_refine_dpo.sh` (frozen eval files clean, agent clean, inputs present, no stale models or result folders, `--set` keys valid, flags accepted by each script, mixed-task list read back by the harness, k adds to 32, telemetry paths, stats and report commands).
+
 ## Key files
 
 | What | Where |
@@ -64,6 +74,8 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 ## Lessons
 
 - Launch long jobs with `setsid nohup ... < /dev/null & disown`; stop them by PID (`pkill -f` matches the calling shell).
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` is needed: ROS on `PYTHONPATH` registers pytest plugins that fail to import.
+- Never commit changes under `eval/` or tracked `training/data/` while an eval runs: `run.py` refuses dirty frozen files and a resume rejects a changed eval stamp.
 - vLLM reserves KV cache up to `--gpu-memory-utilization`: the 4B needs ~9 GB, so 0.40 leaves room to train alongside an eval.
 - `build_dpo.py` runs 4 threads × 3 samples against the teacher: ~13 h for 3,618 bad steps. Raise the threads for the next round.
 - The `attempt to write a readonly database` errors during `build_dpo.py` are harmless (telemetry write to the main checkout).
@@ -78,6 +90,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-10 | Unit tests for the steps 7–10 code (65 passing); fixed `sft.py` to tokenize prompt and completion separately; pair builder now skips pairs whose prompt is not a prefix of the rendered step |
 | 2026-12-10 | Speed-ups: step 9a samples k=4 (mixed tasks then topped up to k=32); retrieval on GPU from step 8 on |
 | 2026-12-10 | Added a k=32 top-up on the mixed tasks before building pairs |
 | 2026-12-10 | Step 9c is RPO (SFT term weight 1), not plain DPO; early stop on the preference part of the loss (16-step mean ≤ 0.3 and flat); pairs switched to branch value (alternatives noted in the plan) |

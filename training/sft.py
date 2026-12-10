@@ -22,16 +22,24 @@ def generated_spans(text: str) -> list[tuple[int, int]]:
 
 def encode(tokenizer, row: dict) -> dict:
     if "completion" in row:
-        text = row["prompt"] + row["completion"]
-        spans = [(len(row["prompt"]), len(text))]
-    else:
-        text = tokenizer.apply_chat_template(row["messages"], tools=row["tools"] or None, tokenize=False,
-                                             enable_thinking=False)
-        spans = generated_spans(text)
+        prompt = tokenizer(row["prompt"], add_special_tokens=False)["input_ids"]
+        completion = tokenizer(row["completion"], add_special_tokens=False)["input_ids"]
+        return {"input_ids": prompt + completion, "labels": [-100] * len(prompt) + completion}
+    text = tokenizer.apply_chat_template(row["messages"], tools=row["tools"] or None, tokenize=False,
+                                         enable_thinking=False)
+    spans = generated_spans(text)
     encoded = tokenizer(text, return_offsets_mapping=True, add_special_tokens=False)
     labels = [token if end > start and any(a <= start and end <= b for a, b in spans) else -100
               for token, (start, end) in zip(encoded["input_ids"], encoded["offset_mapping"])]
     return {"input_ids": encoded["input_ids"], "labels": labels}
+
+
+def serving_source(base: str) -> Path:
+    from huggingface_hub import snapshot_download
+
+    if Path(base).is_dir():
+        return Path(base)
+    return Path(snapshot_download(base, allow_patterns=list(SERVING_FILES)))
 
 
 def collate(batch: list[dict]) -> dict:
@@ -61,7 +69,6 @@ def main() -> None:
 
     import torch
     from datasets import Dataset
-    from huggingface_hub import snapshot_download
     from trl import SFTConfig, SFTTrainer
     from unsloth import FastLanguageModel
 
@@ -105,7 +112,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(args.out / "adapter")
     model.save_pretrained_merged(str(args.out / "merged"), processor, save_method="merged_16bit")
-    base = Path(args.base) if Path(args.base).is_dir() else Path(snapshot_download(args.base, allow_patterns=list(SERVING_FILES)))
+    base = serving_source(args.base)
     for name in SERVING_FILES:
         if (base / name).exists() and not (args.out / "merged" / name).exists():
             shutil.copy(base / name, args.out / "merged" / name)

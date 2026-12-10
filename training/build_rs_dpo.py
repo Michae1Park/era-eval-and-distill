@@ -37,6 +37,26 @@ def branch_points(convos: list[tuple[dict, bool]]) -> dict[str, dict[str, list]]
     return {k: v for k, v in points.items() if len(v) > 1}
 
 
+def pick_branches(branches: dict, min_runs: int, min_total: int, good: float, bad: float):
+    rated = sorted(((sum(p for p, _, _ in runs) / len(runs), runs) for runs in branches.values()
+                    if len(runs) >= min_runs), key=lambda x: x[0])
+    if len(rated) < 2:
+        return "fewer than 2 branches with enough runs"
+    (low, worse), (high, better) = rated[0], rated[-1]
+    if len(better) + len(worse) < min_total:
+        return "too few runs on the two branches"
+    if high < good or low > bad:
+        return "branches too close in pass rate"
+    return better, worse, high, low
+
+
+def render_completion(tokenizer, context: list[dict], tools, prompt: str, message: dict) -> str | None:
+    full = tokenizer.apply_chat_template(context + [message], tools=tools, tokenize=False, enable_thinking=False)
+    if not full.startswith(prompt):
+        return None
+    return full[len(prompt):full.index("<|im_end|>", len(prompt)) + len("<|im_end|>")]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", type=Path, nargs="+", help="results/<label>/dev dirs of the student, scored, each with ../telemetry.db")
@@ -71,19 +91,11 @@ def main() -> None:
         found = []
         for branches in branch_points(by_task[task]).values():
             funnel["branch points"] += 1
-            rated = sorted(((sum(p for p, _, _ in runs) / len(runs), runs) for runs in branches.values()
-                            if len(runs) >= args.min_runs), key=lambda x: x[0])
-            if len(rated) < 2:
-                funnel["fewer than 2 branches with enough runs"] += 1
+            picked = pick_branches(branches, args.min_runs, args.min_total, args.good, args.bad)
+            if isinstance(picked, str):
+                funnel[picked] += 1
                 continue
-            (low, worse), (high, better) = rated[0], rated[-1]
-            if len(better) + len(worse) < args.min_total:
-                funnel["too few runs on the two branches"] += 1
-                continue
-            if high < args.good or low > args.bad:
-                funnel["branches too close in pass rate"] += 1
-                continue
-            found.append((better, worse, high, low))
+            found.append(picked)
         rng.shuffle(found)
         for better, worse, high, low in found[:args.per_task]:
             _, convo, i = better[0]
@@ -95,11 +107,16 @@ def main() -> None:
             if len(tokenizer(prompt).input_ids) > args.max_prompt:
                 funnel["prompt too long"] += 1
                 continue
-            full = lambda m: tokenizer.apply_chat_template(context + [m], tools=tools, tokenize=False,
-                                                           enable_thinking=False)
-            completion = lambda text: text[len(prompt):text.index("<|im_end|>", len(prompt)) + len("<|im_end|>")]
-            pairs.append({"prompt": prompt, "chosen": completion(full(convo["messages"][i])),
-                          "rejected": completion(full(rejected)), "task_id": task, "mode": modes[task],
+            chosen = render_completion(tokenizer, context, tools, prompt, convo["messages"][i])
+            rejected_text = render_completion(tokenizer, context, tools, prompt, rejected)
+            if chosen is None or rejected_text is None:
+                funnel["prompt is not a prefix of the rendered step"] += 1
+                continue
+            if chosen == rejected_text:
+                funnel["chosen and rejected render the same"] += 1
+                continue
+            pairs.append({"prompt": prompt, "chosen": chosen,
+                          "rejected": rejected_text, "task_id": task, "mode": modes[task],
                           "reason": "branch_value", "chosen_pass_rate": round(high, 3),
                           "rejected_pass_rate": round(low, 3), "chosen_runs": len(better), "rejected_runs": len(worse),
                           "step": sum(m["role"] == "assistant" for m in convo["messages"][:i])})
