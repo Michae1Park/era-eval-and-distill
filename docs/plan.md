@@ -59,7 +59,7 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 - [ ] The research agent drives assumption changes through `set_assumption` (replaces the one-shot S4 proposer)
 - [ ] Backtest: 2025 holdout and 2026 Q1–Q3 vs. defaults and consensus; per-forecast paired test, not only MdAPE
-- [ ] **Gate (revised 2026-12-10):** judged on closeness to the published actuals and parity with consensus; beating the defaults is secondary, and keeping good defaults is a valid outcome. Full24 (2026 Q1–Q3, 3 votes, reconciled) plus a seeded 2025Q4 holdout of 3 (`holdout-2025q4.tsv`) as a generalization check; then Q4 2026 forward forecasts rerun and frozen before Feb 2027 actuals
+- [ ] **Gate (revised 2026-12-10):** judged on closeness to the published actuals and parity with consensus; beating the defaults is secondary, and keeping good defaults is a valid outcome. Full24 (2026 Q1–Q3, 3 votes, mean ensemble; the reconciler was dropped 2026-12-10) plus a seeded 2025Q4 holdout of 3 (`holdout-2025q4.tsv`) as a generalization check; then Q4 2026 forward forecasts rerun and frozen before Feb 2027 actuals
 
 ### O4b. Non-GAAP EPS forecasts (separate path, from 2026-12-10)
 
@@ -67,8 +67,8 @@ Design and decisions: [`nongaap.md`](nongaap.md).
 
 - [ ] Forecast toggle (not a mode): default revenue + GAAP EPS; on adds non-GAAP EPS and the bridge
 - [ ] Overlay template with `adj_eps` and bridge drivers; toggle off is byte-identical (defaults and tool outputs diffed)
-- [ ] Non-GAAP research and reconcile prompts, separate from the GAAP ones; bridge drivers only, GAAP frozen at the reconciled values
-- [ ] Eval script on the frozen `full24-eb4a438` GAAP base (rebuild check per case), outputs in `results/forecast-nongaap/`, publishable view
+- [ ] Non-GAAP research prompt, separate from the GAAP one; bridge drivers only, GAAP frozen at the base (mean-ensemble) values; mean ensemble per case as soon as its votes finish
+- [ ] Eval script on the frozen `full24-eb4a438` mean-ensemble GAAP base (rebuild check per case), outputs in `results/forecast-nongaap/`, publishable view
 - [ ] Tune on 4 seeded cases (one quarter each: BKNG, EXPE, TRIP, UBER Q2–Q3) → validate on 4 more → full 11
 - [ ] **Gate:** ballpark hits ≥ same-basis consensus; median % error ≤ the default bridge; no new big misses where the default bridge was in the band
 - [ ] Then the GAAP post-mortem fix, then regenerate the non-GAAP base once

@@ -209,6 +209,7 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 | 2026-12-10 | Framing (proposed, pending the final same-basis EPS count): "on par with street consensus despite its later information; most large misses are shared with consensus". EPS vs. consensus is judged only on same-basis quarters (street EPS is mostly adjusted) |
 | 2026-12-10 | Retrieval judge audit and judgment-judge calibration done by Claude as labeler (user); judgment judge κ 0.70 overall, lenient on alternative/change/call |
 | 2026-12-10 | Non-GAAP EPS (user): a forecast toggle on a separate path (overlay template, own prompts, own outputs); only companies that report non-GAAP EPS (BKNG, EXPE, TRIP, UBER Q2–Q3); built on the frozen reconciled GAAP base from `full24-eb4a438`; 3 votes + bridge reconciler, 12 calls per vote; tune 4 → validate 4 → full 11. Design in [`nongaap.md`](nongaap.md) |
+| 2026-12-10 | Reconciler dropped (user): on full24 it lost to the mean ensemble on EPS (9 closer vs. 13 worse; median error 24.6% vs. 17.9%) and added the UBER Q2 revenue miss through wrong "strong" ratings. Code stays as an ablation; the mean ensemble is the combiner from here on, for GAAP and non-GAAP |
 
 ## Done
 

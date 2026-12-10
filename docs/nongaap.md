@@ -7,7 +7,7 @@ An optional forecast target, added on a separate path so the revenue and GAAP EP
 - **A forecast toggle, not a mode.** Ask and Research are unchanged. Forecasting runs in Research with a forecast question; the toggle adds a target:
   - default: revenue + GAAP EPS;
   - toggle on: also non-GAAP EPS, with the bridge from GAAP.
-- **Built on the reconciled GAAP model.** Non-GAAP EPS = GAAP net income + adjustments − tax effect of the adjustments, over diluted shares. This is how analysts build it from a company's reconciliation table. Revenue and operations aren't re-researched; the bridge is.
+- **Built on the GAAP model (mean ensemble).** Non-GAAP EPS = GAAP net income + adjustments − tax effect of the adjustments, over diluted shares. This is how analysts build it from a company's reconciliation table. Revenue and operations aren't re-researched; the bridge is.
 
 ## Separation from the GAAP path
 
@@ -15,8 +15,8 @@ An optional forecast target, added on a separate path so the revenue and GAAP EP
 |---|---|---|
 | Model | Today's model, unchanged; no non-GAAP lines | Overlay template (e.g. `nongaap.yaml`) layered on `statements.yaml`: `adj_eps` and bridge drivers |
 | What the agent sees | Identical to today | Also `adj_eps` and the bridge |
-| Prompt | Current GAAP research prompt | Its own non-GAAP prompt and its own reconcile prompt |
-| Drivers the agent may change | GAAP drivers | Bridge drivers only; GAAP drivers frozen at the reconciled values |
+| Prompt | Current GAAP research prompt | Its own non-GAAP prompt |
+| Drivers the agent may change | GAAP drivers | Bridge drivers only; GAAP drivers frozen at the base values |
 | Outputs | `results/forecast/` | `results/forecast-nongaap/`; `agentic.py` and current results untouched |
 
 Check: with the toggle off, regenerated defaults and the agent's tool outputs are byte-identical to before.
@@ -43,12 +43,12 @@ Check: with the toggle off, regenerated defaults and the agent's tool outputs ar
 
 ## Run design
 
-- **Votes and reconciler:** 3 votes on the bridge, then a bridge reconciler with its own prompt (same evidence discipline as GAAP).
+- **Votes and combiner:** 3 votes on the bridge, combined by the mean ensemble (each driver averaged; a vote that didn't change it counts as the default). The reconciler was dropped on 2026-12-10. Each case is combined as soon as its own 3 votes finish.
 - **Budget:** 12 tool calls per vote.
-- **Context:** the non-GAAP votes see the GAAP reconciler's decisions (which changes were kept and why), not the GAAP traces.
-- **GAAP base, reused:** the reconciled changes saved in `results/forecast/full24-eb4a438/forecasts.csv` (`ensemble_changes`).
+- **Context:** the non-GAAP votes see the GAAP changes in the base (driver, default → value), not the GAAP traces.
+- **GAAP base, reused:** the mean-ensemble changes saved in `results/forecast/full24-eb4a438/forecasts.csv` (`mean_changes`).
   - Rebuild = defaults at the as-of + kept changes (deterministic, no LLM).
-  - Each case first checks that the rebuilt revenue and GAAP EPS match the saved values exactly; on a mismatch, GAAP reruns fresh.
+  - Each case first checks that the rebuilt revenue and GAAP EPS match the saved `mean_ensemble` values exactly; on a mismatch, GAAP reruns fresh.
   - The base stays frozen through the non-GAAP iterations. It is regenerated once after any GAAP-path change.
 - **Order:** non-GAAP first, then the GAAP post-mortem fix (unanimous cost-cut loophole), then regenerate the non-GAAP base once.
 
@@ -61,7 +61,7 @@ Check: with the toggle off, regenerated defaults and the agent's tool outputs ar
 ## Scoring and pass criteria
 
 - **Actual:** the company-reported non-GAAP diluted EPS (`kpi:adj_eps`).
-- **Baseline:** the reconciled GAAP model + the default bridge (no LLM).
+- **Baseline:** the mean-ensemble GAAP model + the default bridge (no LLM).
 - **Consensus:** compared only where Alpha Vantage's reported EPS is within 5% of the company's non-GAAP actual. Published only as aggregates and graded marks ([`results.md`](results.md) §8.1 data policy).
 - **Pass:**
   - ballpark hits (within 10% or 0.05) ≥ same-basis consensus;
