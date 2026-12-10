@@ -369,6 +369,31 @@ Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out 
 
 Paired teacher − SFT: +0.013 (95% CI −0.023–0.050); 21 tasks better, 26 worse. SFT-4B is already within noise of the teacher on `core-test`.
 
+## Refined 4B on `core-test` (step 8)
+
+SFT-4B fine-tuned on the teacher fixes plus replay (step 7: 356 steps, mean loss 0.048); 200 tasks, 4 runs each, GPU retrieval.
+
+| Mode | Tasks | SFT-4B | Refined 4B | Teacher | Median s (SFT → refined) |
+|---|---|---|---|---|---|
+| ask | 91 | 0.901 | **0.940** | 0.962 | 57 → 38 |
+| investigate | 30 | 0.692 | **0.733** | 0.633 | 248 → 176 |
+| multi_turn | 26 | 0.913 | **0.942** | 0.952 | 173 → 121 |
+| research | 53 | 0.920 | **0.925** | 0.877 | 145 → 89 |
+| **All** | 200 | 0.876 | **0.905** (0.869–0.939) | 0.889 | 77 (refined) |
+
+Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 tasks better, 13 worse.
+
+| Run outcome (of 800) | SFT-4B | Refined 4B | Teacher |
+|---|---|---|---|
+| Budget stops | 43 | 38 | 29 |
+| Over-refusals | 11 | 5 | 4 |
+| Under-refusals | 1 | 3 | 5 |
+| Adversarial runs failed (of 164) | 6 | 9 | 10 |
+| Format errors | 0 | 1 | 3 |
+
+- Gains in every mode; the refined 4B passes the teacher's `core-test` score (teacher timeouts still to rerun).
+- Fewer over-refusals, slightly more under-refusals and adversarial fails: watch after RPO.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
