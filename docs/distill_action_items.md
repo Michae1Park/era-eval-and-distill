@@ -8,11 +8,22 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 - The baseline teacher ran on 2 GPUs with tensor parallel; this one runs on 1 GPU. Same weights and settings.
 - Runs cut off by a stop are saved as timeouts and the resume treats them as done: before scoring, drop the `"status": "timeout"` lines whose `seconds` exceed the mode's limit and resume again.
 
-## Next
+## Next (unattended, started 2026-12-10 21:30)
 
-1. **Refinement data (step 7): built** → `training/data/refine-core-k8.jsonl` (`training/build_refine.py data/dpo-core-k8-filtered.jsonl --replay data/sft-core.jsonl`). 988 fix steps (159 tasks) + 436 replay conversations. `sft.py` now takes `prompt`/`completion` rows (loss on the completion only).
-2. Train once the GPU is free (after the teacher eval): `taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/refine-core-k8.jsonl --base training/runs/core-sft/merged --out training/runs/core-refine --max-len 32768` (settings to confirm); eval on `core-test` k=4; serve the 4B at `--gpu-memory-utilization 0.40`.
-3. Sample the refined model k=8 on `core` (absolute `ERA_TELEMETRY_DB`), build passing/failing pairs, DPO (steps 9–10).
+`training/pipeline_refine_dpo.sh`, log `results/logs/pipeline-refine-dpo.log`. Waits for the teacher eval, then runs plan steps 7–10 on its own; finished steps are skipped on a rerun (trained models are kept, evals resume).
+
+| Step | What | Output |
+|---|---|---|
+| 7 | SFT from the SFT model on `refine-core-k8.jsonl`: LoRA r16, lr 1e-4, 2 epochs, max length 32k | `training/runs/core-refine` |
+| 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
+| 9a | Sample the refined model k=8 on `core` with telemetry | `results/core-4b-refine-k8-2314fd7` |
+| 9b | Pairs at the first step where a passing and a failing run of the same task differ (`build_rs_dpo.py`, ≤ 8 per task), then `filter_dpo.py` | `training/data/dpo-refine-k8-filtered.jsonl` |
+| 9c | DPO from the refined model: β 0.1, lr 5e-6, 3 epochs, no SFT term | `training/runs/core-refine-dpo` |
+| 10 | `core-test` k=4; stats vs refined and vs SFT | `results/core-test-4b-refine-dpo-2314fd7` |
+
+- Rough timing: teacher eval to ~02:00, step 7 ~1.5 h, each eval ~4–5 h, sampling ~5.5 h: done in about 20 h.
+- If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
+- After it finishes: write the results into `distill_note.md` (refined vs SFT, DPO vs refined, teacher ceiling).
 
 ## Key files
 

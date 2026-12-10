@@ -105,7 +105,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(args.out / "adapter")
     model.save_pretrained_merged(str(args.out / "merged"), processor, save_method="merged_16bit")
-    base = Path(snapshot_download(args.base, allow_patterns=list(SERVING_FILES)))
+    base = Path(args.base) if Path(args.base).is_dir() else Path(snapshot_download(args.base, allow_patterns=list(SERVING_FILES)))
     for name in SERVING_FILES:
         if (base / name).exists() and not (args.out / "merged" / name).exists():
             shutil.copy(base / name, args.out / "merged" / name)
