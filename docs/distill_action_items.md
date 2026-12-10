@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Step 7 refinement training, since 2026-12-11 04:41:** `training/pipeline_refine_dpo.sh` (log `results/logs/pipeline-refine-dpo.log`), 356 steps at ~27 s, done ~07:25; steps 8–10 follow automatically.
+**Step 8 eval of the refined 4B, since 2026-12-11 06:07:** GPU retrieval check passed (16 threads, peak 8.5 GiB, 17.8 GiB free), so retrieval runs on the GPU. About 500 runs/h, done ~07:50; steps 9–10 follow. Step 7 finished 06:07 (356 steps, mean loss 0.048).
 
 **Teacher on `core-test` (step 1b): done 04:41.** pass@1 0.889 vs SFT 0.876 (+0.013, CI −0.023–0.050); 13 timeouts.
 
@@ -94,6 +94,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Step 7 done (loss 0.048); step 8 running with GPU retrieval |
 | 2026-12-11 | Teacher `core-test` done: 0.889 (SFT 0.876); step 7 started |
 | 2026-12-11 | Teacher `core-test` timeouts at 16 workers on 1 GPU; queued a rerun at 4 workers after steps 7–10 |
 | 2026-12-10 | Second bug pass: GPU retrieval check with CPU fallback, GPU-error guard on traces, server start timeout, non-fatal reports, no-pairs guard (72 tests passing) |
