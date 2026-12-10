@@ -21,9 +21,13 @@ def generated_spans(text: str) -> list[tuple[int, int]]:
 
 
 def encode(tokenizer, row: dict) -> dict:
-    text = tokenizer.apply_chat_template(row["messages"], tools=row["tools"] or None, tokenize=False,
-                                         enable_thinking=False)
-    spans = generated_spans(text)
+    if "completion" in row:
+        text = row["prompt"] + row["completion"]
+        spans = [(len(row["prompt"]), len(text))]
+    else:
+        text = tokenizer.apply_chat_template(row["messages"], tools=row["tools"] or None, tokenize=False,
+                                             enable_thinking=False)
+        spans = generated_spans(text)
     encoded = tokenizer(text, return_offsets_mapping=True, add_special_tokens=False)
     labels = [token if end > start and any(a <= start and end <= b for a, b in spans) else -100
               for token, (start, end) in zip(encoded["input_ids"], encoded["offset_mapping"])]

@@ -391,6 +391,35 @@ Every step of SFT-4B's 2,400 `core` runs that caused a tool error, or a wrong fi
 - 124 "fixes" were the student's call with arguments removed, which gets past the repeated-call check without doing anything useful (63 in one task, after an injected 502 error). Removed ([`training/filter_dpo.py`](../training/filter_dpo.py)): **1,440 fixes** remain.
 - Fixes are concentrated: the 10 busiest tasks hold 23%.
 
+## Refinement data (SFT on teacher fixes)
+
+The teacher's fix steps become SFT examples: the student's conversation up to the bad step is the prompt, the teacher's step the target. Script: [`training/build_refine.py`](../training/build_refine.py).
+
+| Step | Fix steps |
+|---|---|
+| Teacher fixes (argument-dropping removed) | 1,439 |
+| The student answered and the teacher made another tool call instead: dropped | 1,119 |
+| At most 16 per task | **988** (159 tasks) |
+
+| Fix steps by type | Steps |
+|---|---|
+| Tool call after a repeated call | 288 |
+| Tool call after a not-found error | 330 |
+| Corrected answer | 272 |
+| Calculator call after a calculator error | 91 |
+| Other | 7 |
+
+| Mode | Fix steps |
+|---|---|
+| Investigate | 315 |
+| Research | 308 |
+| Ask | 189 |
+| Multi-turn | 176 |
+
+- The 320 dropped fixes are the ones that replaced an answer with another call: the likely cause of DPO's over-searching.
+- 31% of fix steps are answers (306 of 988).
+- Mixed with the 436 SFT conversations as replay, so the model keeps whole-run behaviour. Loss is on the teacher's step only (fixes) and on assistant turns (replay).
+
 ## DPO on the teacher fixes (stopped)
 
 DPO from SFT-4B with the SFT model as reference, chosen = teacher fix, rejected = student step; β 0.1, lr 5e-6, LoRA r16, 1 epoch (180 steps), plus an SFT loss on the chosen step (weight 1). Training: reward margin 0.46 → 2.51, pair accuracy 0.99, rejected log-prob ratio −1.8.

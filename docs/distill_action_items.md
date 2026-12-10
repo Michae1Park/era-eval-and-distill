@@ -10,8 +10,8 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## Next
 
-1. **Refinement data (step 7):** from `training/data/dpo-core-k8-filtered.jsonl` take the prompt + chosen step as SFT examples (loss on the step only); add answer steps for balance (see the plan). Needs a step-level SFT loader in `sft.py` or a converter to conversations.
-2. Train from `training/runs/core-sft/merged`; eval on `core-test` k=4; serve the 4B at `--gpu-memory-utilization 0.40`.
+1. **Refinement data (step 7): built** → `training/data/refine-core-k8.jsonl` (`training/build_refine.py data/dpo-core-k8-filtered.jsonl --replay data/sft-core.jsonl`). 988 fix steps (159 tasks) + 436 replay conversations. `sft.py` now takes `prompt`/`completion` rows (loss on the completion only).
+2. Train once the GPU is free (after the teacher eval): `taskset -c 16-31 training/.venv/bin/python training/sft.py training/data/refine-core-k8.jsonl --base training/runs/core-sft/merged --out training/runs/core-refine --max-len 32768` (settings to confirm); eval on `core-test` k=4; serve the 4B at `--gpu-memory-utilization 0.40`.
 3. Sample the refined model k=8 on `core` (absolute `ERA_TELEMETRY_DB`), build passing/failing pairs, DPO (steps 9–10).
 
 ## Key files
@@ -22,6 +22,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 | SFT data (436 conversations) | `training/data/sft-core.jsonl` (`select_sft.py`) |
 | SFT model | `training/runs/core-sft/merged` |
 | SFT-4B k=8 sample on `core` (with telemetry) | `results/core-4b-sft-k8-2314fd7` |
+| Refinement data (step 7) | `training/data/refine-core-k8.jsonl` (`build_refine.py`) |
 | Teacher fixes | `training/data/dpo-core-k8.jsonl` (1,564), `dpo-core-k8-filtered.jsonl` (1,440; `filter_dpo.py` removes argument-dropping fixes); built by `build_dpo.py` |
 | Archive (old experiments, RPO/DPO and rejection-sampling DPO runs, old scripts) | `results/archive/`, `training/archive/` |
 
