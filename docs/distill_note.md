@@ -355,6 +355,20 @@ Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustere
 - Research is not under-searching: one-call runs all pass.
 - Failures are mostly recovery after a tool error.
 
+## Teacher on `core-test` (ceiling, before timeout rerun)
+
+Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out under GPU contention (the dev baseline at 4 workers had none); they count as fails here and are rerun at 4 workers after step 10.
+
+| Mode | Tasks | Teacher | SFT-4B | Median s (teacher) |
+|---|---|---|---|---|
+| ask | 91 | **0.962** | 0.901 | 186 |
+| investigate | 30 | 0.633 | **0.692** | 1197 |
+| multi_turn | 26 | **0.952** | 0.913 | 591 |
+| research | 53 | 0.877 | **0.920** | 460 |
+| **All** | 200 | **0.889** (0.850–0.922) | 0.876 (0.833–0.915) | 358 |
+
+Paired teacher − SFT: +0.013 (95% CI −0.023–0.050); 21 tasks better, 26 worse. SFT-4B is already within noise of the teacher on `core-test`.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.

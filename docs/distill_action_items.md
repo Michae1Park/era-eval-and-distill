@@ -4,9 +4,9 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Teacher on `core-test` (plan step 1b), since 2026-12-10 21:13:** `training/pipeline_teacher_core_test.sh`, log `results/logs/pipeline-teacher-core-test.log`. Waits for the AWQ download (`results/logs/download-awq.log`), serves `cyankiwi/Qwen3.6-27B-AWQ-INT4` on 8001 (1 GPU, 0.92), runs `core-test` k=4 as `core-test-teacher-2314fd7`, scores, stats vs SFT. Resume after a crash by rerunning the script (the eval resumes; finished runs are kept).
-- The baseline teacher ran on 2 GPUs with tensor parallel; this one runs on 1 GPU. Same weights and settings.
-- Runs cut off by a stop are saved as timeouts and the resume treats them as done: before scoring, drop the `"status": "timeout"` lines whose `seconds` exceed the mode's limit and resume again.
+**Step 7 refinement training, since 2026-12-11 04:41:** `training/pipeline_refine_dpo.sh` (log `results/logs/pipeline-refine-dpo.log`), 356 steps at ~27 s, done ~07:25; steps 8–10 follow automatically.
+
+**Teacher on `core-test` (step 1b): done 04:41.** pass@1 0.889 vs SFT 0.876 (+0.013, CI −0.023–0.050); 13 timeouts.
 
 **Teacher timeouts (2026-12-11 00:15):** 6 timeouts by 398/800 (5 research, 1 investigate; some runs went to 2,354 s and 3,720 s because a timeout only fires when the model call returns). The teacher baseline had 0 in 1,596 runs at 4 workers on 2 GPUs; here 16 workers share 1 GPU, so the ceiling would be biased low. Queued `training/pipeline_teacher_rerun_timeouts.sh` (log `results/logs/pipeline-teacher-rerun-timeouts.log`): waits for both other pipelines, drops the teacher's timeout runs (backup `traces.jsonl.with-timeouts`), reruns them at 4 workers, rescores. If the refinement pipeline dies and is relaunched, stop this one first so the two don't share the GPU.
 
@@ -94,6 +94,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Teacher `core-test` done: 0.889 (SFT 0.876); step 7 started |
 | 2026-12-11 | Teacher `core-test` timeouts at 16 workers on 1 GPU; queued a rerun at 4 workers after steps 7–10 |
 | 2026-12-10 | Second bug pass: GPU retrieval check with CPU fallback, GPU-error guard on traces, server start timeout, non-fatal reports, no-pairs guard (72 tests passing) |
 | 2026-12-10 | Unit tests for the steps 7–10 code (65 passing); fixed `sft.py` to tokenize prompt and completion separately; pair builder now skips pairs whose prompt is not a prefix of the rendered step |

@@ -9,13 +9,13 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | # | Step | Task set | Status |
 |---|---|---|---|
 | 1 | Teacher baseline | Full dev (530) | Done |
-| 1b | Teacher on `core-test`: the ceiling | `core-test` | Running |
+| 1b | Teacher on `core-test`: the ceiling | `core-test` | Done: 0.889 (13 timeouts rerun later) |
 | 2 | 4B baseline | Dev (465 of 530), `core-test` | Done |
 | 3 | Pick `core` from the dev runs (balanced by mode and category, levels easy / gap / ceiling); pick `core-test` from the test split with the same mix | — | Done |
 | 4 | SFT: teacher's passing runs on `core`, cleaned | `core` | Done |
 | 5 | Eval SFT-4B | `core-test`; `core` via the k=8 sample | Done |
 | 6 | Teacher fixes: sample SFT-4B k=8 on `core`, the teacher rewrites each bad step | `core` | Done (1,440 fixes) |
-| 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Next |
+| 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Running |
 | 8 | Eval refined 4B | `core-test` | |
 | 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | |
 | 10 | Eval RPO | `core-test` | |
