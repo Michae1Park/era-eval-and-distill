@@ -85,6 +85,7 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 
 - [ ] **O4 full24 sweep (`full24-eb4a438`, holdout `holdout-2025q4-eb4a438`):** final analysis against the pass criteria when it ends; §8.5 of `results.md` filled in from `eval/forecast/public.py` output only
 - [ ] **O4 post-mortem targets** (agent-only large misses, 2026-12-10, mean ensemble): LYFT Q1 revenue (one-off reserve left in the take-rate base), TRIP Q1 revenue (decline under-modelled), DASH Q2 EPS (unanimous cost cut on a good default). Also TRIP Q2 EPS (Q1 net interest carried as recurring). Common failure: a pattern applied as if recurring; unanimous votes are not evidence. Reconciler fix: close the unanimous-weak loophole for cost/margin and below-the-line drivers
+- [ ] **GAAP full24 known issue (found 2026-12-10):** the answer review could drop `proposed_changes` from a revised answer (fixed in agent `7a98575`); in `full24-eb4a438` it hit 1 of 72 runs (CART Q3 vote 0 lost 2 changes), so CART Q3's mean ensemble is off by that vote. Rerun with the GAAP post-mortem fix
 - [ ] **O4b non-GAAP EPS** ([`nongaap.md`](nongaap.md)): next after the sweep wrap-up; before the GAAP post-mortem fix
 - [ ] **Full-dev k=1** (`full-dev-eb4a438`): paused at 52/530 on 2026-12-10 (user) to speed up the non-GAAP iteration; restart only on the user's go. Resume by rerunning the same `run.py` command (finished tasks are skipped); the run is stamped agent `5bcadc6`, so resuming on a later agent commit needs a new label or the user's call
 
