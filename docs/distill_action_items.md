@@ -25,6 +25,8 @@ Then: 4B base on `core-test`, k=4.
 
 **Status 2026-12-10 09:00:** step 1 done (2,400/2,400 ok, finished 03:01); scored, safety gate FAIL (7 of 496 rule-checked runs); step 3 `build_dpo.py` running since 03:05, no progress counter, output not written yet. The log has ~1,100 `attempt to write a readonly database` errors from the agent's telemetry during replay (harmless: the builder's tool replay tries to log to the main checkout's `data/telemetry.db`, which is open read-only; `telemetry._write` swallows the error and tool results are unaffected). At 14:30, 3,017 teacher requests done (~45/h lately, total unknown).
 
+**Second DPO arm, rejection sampling (decided 2026-12-10):** `training/build_rs_dpo.py` pairs a passing and a failing k=8 run of the same task at the first step where they differ (same step-level format as the teacher pairs; ≤8 per task). 53 tasks have both outcomes → **281 pairs from 47 tasks** (`training/data/dpo-rs-core-k8.jsonl`); 173 diverge at the first step. Queued behind the teacher-fix pipeline: `training/pipeline_dpo_rs_core.sh` (log `results/logs/pipeline-dpo-rs-core.log`) trains `runs/core-sft-dpo-rs` with the same settings, serves it on 8006, evals `core-test-4b-sft-dpo-rs-core-2314fd7`, stats vs SFT and vs teacher-fix DPO. Final comparison: base vs SFT vs SFT+DPO (teacher fixes) vs SFT+DPO (rejection sampling).
+
 No dev split: DPO settings are fixed in advance and `core-test` is used once.
 
 Dry run on the first ~700 sampled runs (no teacher): 875 bad steps (bad_answer 306, repeated_call 272, not_found 226, failed_answer 39, calculation_error 26). Fixed before the real run:
@@ -90,3 +92,4 @@ Then: `compare_runs.py core-test.tsv <SFT> <DPO>` into `distill_note.md`.
 | 2026-12-09 | Per-company base vs SFT on `core-test` (`compare_runs.py`); RFT selection script; DPO pipeline dry-run and 3 fixes |
 | 2026-12-09 | Triage of SFT on `core-test`: metric-name recovery, rate-limit retry loops, one injection, one forecast safety fail; research not under-searching |
 | 2026-12-10 | Decided: skip RFT; final comparison base vs SFT vs SFT+DPO |
+| 2026-12-10 | Built rejection-sampling DPO pairs (281) and queued their DPO run behind the teacher-fix one |
