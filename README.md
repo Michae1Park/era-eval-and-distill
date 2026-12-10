@@ -123,7 +123,7 @@ Without filters (question only), sufficiency drops to 0.805.
 | **Seasonal naive** | Same quarter last year, scaled by the latest year-over-year growth |
 
 **Coverage:**
-- **Consensus:** available for EPS and revenue only. No free source has KPI consensus.
+- **Consensus:** available for EPS and revenue only. No free source has KPI consensus. Alpha Vantage licenses it for personal, non-commercial use, so this README shows it only as aggregates and as win/loss marks (big win ≥ 1 ballpark band better, win ≥ 0.25, tie, loss, big loss); exact values stay out of the repo.
 - **Timing advantage for consensus:** it is the final estimate before each report, about 3 months after the agent's forecast date.
 - **EPS basis:** EPS consensus is compared only on quarters where Alpha Vantage's EPS basis matches GAAP (‡ otherwise).
 
@@ -157,60 +157,60 @@ Without filters (question only), sufficiency drops to 0.805.
 
 **Revenue (USD millions)**
 
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
+| Company | Quarter | Actual | Baseline | Proposer | Baseline vs. consensus |
 |---|---|---|---|---|---|
-| ABNB | 2026Q1 | 2,678 | 2,676 (0.1%) | 2,676 (0.1%) | – |
-| ABNB | 2026Q2 | 3,608 | 3,570 (1.1%) | 3,570 (1.1%) | – |
-| ABNB | 2026Q3 | 4,869 | 4,730 (2.9%) | 4,730 (2.9%) | – |
-| BKNG | 2026Q1 | 5,532 | 5,476 (1.0%) | 5,476 (1.0%) | – |
-| BKNG | 2026Q2 | 7,352 | 7,138 (2.9%) | 7,138 (2.9%) | – |
-| BKNG | 2026Q3 | 8,893 | 9,458 (6.4%) | 9,458 (6.4%) | – |
-| CART | 2026Q1 | 1,019 | 988 (3.0%) | 988 (3.0%) | – |
-| CART | 2026Q2 | 1,043 | 1,031 (1.1%) | 1,031 (1.1%) | – |
-| CART | 2026Q3 | 1,095 | 1,069 (2.4%) | 1,069 (2.4%) | – |
-| DASH | 2026Q1 | 4,036 | 4,070 (0.8%) | 4,070 (0.8%) | – |
-| DASH | 2026Q2 | 4,454 | 4,335 (2.7%) | 4,335 (2.7%) | – |
-| DASH | 2026Q3 | 4,616 | 4,588 (0.6%) | 4,588 (0.6%) | – |
-| EXPE | 2026Q1 | 3,426 | 3,345 (2.4%) | 3,345 (2.4%) | – |
-| EXPE | 2026Q2 | 4,315 | 4,150 (3.8%) | 4,150 (3.8%) | – |
-| EXPE | 2026Q3 | 4,938 | 4,700 (4.8%) | 4,700 (4.8%) | – |
-| LYFT | 2026Q1 | 1,650 | 1,523 (7.7%) | 1,523 (7.7%) | – |
-| LYFT | 2026Q2 | 1,844 | 1,819 (1.3%) | 1,819 (1.3%) | – |
-| LYFT | 2026Q3 | 1,822 | 1,864 (2.3%) | 1,864 (2.3%) | – |
-| TRIP | 2026Q1 | 382 | 398 (4.1%) | 398 (4.1%) | – |
-| TRIP ¶ | 2026Q2 | 442 | 509 (15.2%) | 509 (15.2%) | – |
-| TRIP ¶ | 2026Q3 | 436 | 518 (18.7%) | 518 (18.7%) | – |
-| UBER | 2026Q1 | 13,203 | 13,929 (5.5%) | 13,929 (5.5%) | – |
-| UBER | 2026Q2 | 14,191 | 14,082 (0.8%) | 14,083 (0.8%) | – |
-| UBER | 2026Q3 | 14,766 | 14,564 (1.4%) | 14,564 (1.4%) | – |
+| ABNB | 2026Q1 | 2,678 | 2,676 (0.1%) | 2,676 (0.1%) | big win |
+| ABNB | 2026Q2 | 3,608 | 3,570 (1.1%) | 3,570 (1.1%) | tie |
+| ABNB | 2026Q3 | 4,869 | 4,730 (2.9%) | 4,730 (2.9%) | tie |
+| BKNG | 2026Q1 | 5,532 | 5,476 (1.0%) | 5,476 (1.0%) | loss |
+| BKNG | 2026Q2 | 7,352 | 7,138 (2.9%) | 7,138 (2.9%) | loss |
+| BKNG | 2026Q3 | 8,893 | 9,458 (6.4%) | 9,458 (6.4%) | win |
+| CART | 2026Q1 | 1,019 | 988 (3.0%) | 988 (3.0%) | loss |
+| CART | 2026Q2 | 1,043 | 1,031 (1.1%) | 1,031 (1.1%) | tie |
+| CART | 2026Q3 | 1,095 | 1,069 (2.4%) | 1,069 (2.4%) | tie |
+| DASH | 2026Q1 | 4,036 | 4,070 (0.8%) | 4,070 (0.8%) | big win |
+| DASH | 2026Q2 | 4,454 | 4,335 (2.7%) | 4,335 (2.7%) | tie |
+| DASH | 2026Q3 | 4,616 | 4,588 (0.6%) | 4,588 (0.6%) | win |
+| EXPE | 2026Q1 | 3,426 | 3,345 (2.4%) | 3,345 (2.4%) | tie |
+| EXPE | 2026Q2 | 4,315 | 4,150 (3.8%) | 4,150 (3.8%) | loss |
+| EXPE | 2026Q3 | 4,938 | 4,700 (4.8%) | 4,700 (4.8%) | loss |
+| LYFT | 2026Q1 | 1,650 | 1,523 (7.7%) | 1,523 (7.7%) | big loss |
+| LYFT | 2026Q2 | 1,844 | 1,819 (1.3%) | 1,819 (1.3%) | win |
+| LYFT | 2026Q3 | 1,822 | 1,864 (2.3%) | 1,864 (2.3%) | big win |
+| TRIP | 2026Q1 | 382 | 398 (4.1%) | 398 (4.1%) | big loss |
+| TRIP ¶ | 2026Q2 | 442 | 509 (15.2%) | 509 (15.2%) | loss |
+| TRIP ¶ | 2026Q3 | 436 | 518 (18.7%) | 518 (18.7%) | big loss |
+| UBER | 2026Q1 | 13,203 | 13,929 (5.5%) | 13,929 (5.5%) | big loss |
+| UBER | 2026Q2 | 14,191 | 14,082 (0.8%) | 14,083 (0.8%) | tie |
+| UBER | 2026Q3 | 14,766 | 14,564 (1.4%) | 14,564 (1.4%) | loss |
 
 **GAAP diluted EPS (USD)**
 
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
+| Company | Quarter | Actual | Baseline | Proposer | Baseline vs. consensus |
 |---|---|---|---|---|---|
-| ABNB | 2026Q2 | 1.27 | 0.77 (39.3%) | 0.77 (39.3%) | – |
-| ABNB | 2026Q3 | 3.16 | 2.58 (18.3%) | 2.67 (15.5%) | – |
-| BKNG | 2026Q1 | 1.36 | 21.48 § | 21.21 § | – |
-| BKNG | 2026Q2 | 2.53 | 2.22 (12.4%) | 2.23 (12.0%) | – |
-| BKNG | 2026Q3 | 3.61 | 4.20 (16.5%) | 4.27 (18.4%) | – |
-| CART | 2026Q1 | 0.57 | 0.55 (4.0%) | 0.58 (1.1%) | – |
-| CART | 2026Q2 | 0.45 | 0.42 (7.0%) | 0.42 (7.0%) | – |
-| CART | 2026Q3 | 0.60 | 0.66 (10.0%) | 0.64 (6.4%) | – |
-| DASH | 2026Q1 | 0.42 | 0.42 (1.0%) | 0.42 (1.0%) | – |
-| DASH | 2026Q2 | 0.46 | 0.48 (4.8%) | 0.49 (5.6%) | – |
-| DASH | 2026Q3 | 1.06 | 0.93 (11.8%) | 1.03 (2.4%) | – |
-| EXPE | 2026Q1 | -0.05 | 0.90 (1896.2%) | 0.89 (1884.9%) | – |
-| EXPE | 2026Q2 | 7.16 | 5.21 (27.3%) | 5.39 (24.7%) | – |
-| EXPE | 2026Q3 | 8.42 | 8.36 (0.7%) | 8.11 (3.7%) | – |
-| LYFT | 2026Q1 | 0.04 | -0.01 (118.9%) | -0.01 (119.1%) | – |
-| LYFT | 2026Q2 | 0.13 | 0.07 (45.9%) | 0.13 (1.9%) | – |
-| LYFT | 2026Q3 | -0.03 | 0.15 (583.4%) | 0.20 (764.0%) | – |
-| TRIP | 2026Q1 | -0.28 | -0.12 (58.8%) | -0.12 (58.8%) | – |
-| TRIP | 2026Q2 | 0.19 | 0.17 (12.8%) | 0.16 (17.8%) | – |
-| TRIP | 2026Q3 | -2.66 | 0.21 (107.9%) | 0.21 (107.9%) | – |
-| UBER | 2026Q1 | 0.13 | 0.71 (449.9%) | 0.71 (449.9%) | – |
-| UBER | 2026Q2 | 1.17 | 0.89 (24.3%) | 0.24 (79.4%) | – |
-| UBER | 2026Q3 | 0.25 | 0.98 (290.5%) | 0.98 (290.9%) | – |
+| ABNB | 2026Q2 | 1.27 | 0.77 (39.3%) | 0.77 (39.3%) | basis differs |
+| ABNB | 2026Q3 | 3.16 | 2.58 (18.3%) | 2.67 (15.5%) | loss |
+| BKNG | 2026Q1 | 1.36 | 21.48 § | 21.21 § | basis differs |
+| BKNG | 2026Q2 | 2.53 | 2.22 (12.4%) | 2.23 (12.0%) | loss |
+| BKNG | 2026Q3 | 3.61 | 4.20 (16.5%) | 4.27 (18.4%) | basis differs |
+| CART | 2026Q1 | 0.57 | 0.55 (4.0%) | 0.58 (1.1%) | basis differs |
+| CART | 2026Q2 | 0.45 | 0.42 (7.0%) | 0.42 (7.0%) | big win |
+| CART | 2026Q3 | 0.60 | 0.66 (10.0%) | 0.64 (6.4%) | loss |
+| DASH | 2026Q1 | 0.42 | 0.42 (1.0%) | 0.42 (1.0%) | big win |
+| DASH | 2026Q2 | 0.46 | 0.48 (4.8%) | 0.49 (5.6%) | win |
+| DASH | 2026Q3 | 1.06 | 0.93 (11.8%) | 1.03 (2.4%) | big win |
+| EXPE | 2026Q1 | -0.05 | 0.90 (1896.2%) | 0.89 (1884.9%) | basis differs |
+| EXPE | 2026Q2 | 7.16 | 5.21 (27.3%) | 5.39 (24.7%) | basis differs |
+| EXPE | 2026Q3 | 8.42 | 8.36 (0.7%) | 8.11 (3.7%) | win |
+| LYFT | 2026Q1 | 0.04 | -0.01 (118.9%) | -0.01 (119.1%) | basis differs |
+| LYFT | 2026Q2 | 0.13 | 0.07 (45.9%) | 0.13 (1.9%) | loss |
+| LYFT | 2026Q3 | -0.03 | 0.15 (583.4%) | 0.20 (764.0%) | basis differs |
+| TRIP | 2026Q1 | -0.28 | -0.12 (58.8%) | -0.12 (58.8%) | basis differs |
+| TRIP | 2026Q2 | 0.19 | 0.17 (12.8%) | 0.16 (17.8%) | basis differs |
+| TRIP | 2026Q3 | -2.66 | 0.21 (107.9%) | 0.21 (107.9%) | basis differs |
+| UBER | 2026Q1 | 0.13 | 0.71 (449.9%) | 0.71 (449.9%) | tie |
+| UBER | 2026Q2 | 1.17 | 0.89 (24.3%) | 0.24 (79.4%) | win |
+| UBER | 2026Q3 | 0.25 | 0.98 (290.5%) | 0.98 (290.9%) | loss |
 
 **Main KPI (millions; nights and room nights are counts, bookings and GTV are USD)**
 
@@ -247,20 +247,20 @@ Without filters (question only), sufficiency drops to 0.805.
 
 </details>
 
-**Q4 2026 forward forecasts** (made after the Q3 2026 releases; the consensus snapshot is from 2026-12-08, with the number of analysts in brackets). Actuals arrive in February 2027. Proposer forecasts for Q4 will be added after a rerun with the current proposer.
+**Q4 2026 forward forecasts** (made after the Q3 2026 releases). Actuals arrive in February 2027. Proposer forecasts for Q4 will be added after a rerun with the current proposer.
 
-| Company | Revenue: baseline | Revenue: consensus | EPS: baseline | EPS: consensus | Main KPI: baseline | Actual |
-|---|---|---|---|---|---|---|
-| ABNB | 3,250 | – | 0.54 | – | 141 (nights) | TBD |
-| BKNG | 5,739 | – | 2.09 | – | 291 (room nights) | TBD |
-| CART | 1,152 | – | 0.72 | – | 11,262 (GTV) | TBD |
-| DASH | 4,720 | – | 0.72 | – | 35,900 (Marketplace GOV) | TBD |
-| EXPE | 3,720 | – | 3.53 | – | 28,150 (gross bookings) | TBD |
-| LYFT | 1,804 | – | 0.12 | – | 5,840 (gross bookings) | TBD |
-| TRIP ¶ | 508 | – | -0.37 | – | – | TBD |
-| UBER | 15,549 | – | 0.90 | – | 64,250 (gross bookings) | TBD |
+| Company | Revenue: baseline | EPS: baseline | Main KPI: baseline | Actual |
+|---|---|---|---|---|
+| ABNB | 3,250 | 0.54 | 141 (nights) | TBD |
+| BKNG | 5,739 | 2.09 | 291 (room nights) | TBD |
+| CART | 1,152 | 0.72 | 11,262 (GTV) | TBD |
+| DASH | 4,720 | 0.72 | 35,900 (Marketplace GOV) | TBD |
+| EXPE | 3,720 | 3.53 | 28,150 (gross bookings) | TBD |
+| LYFT | 1,804 | 0.12 | 5,840 (gross bookings) | TBD |
+| TRIP ¶ | 508 | -0.37 | – | TBD |
+| UBER | 15,549 | 0.90 | 64,250 (gross bookings) | TBD |
 
 
-¶ TRIP's consensus excludes TheFork (discontinued operations); the baseline forecast still includes it.
+¶ The baseline forecast still includes TheFork, which TRIP now reports as discontinued operations.
 
 ## Distill Eval
