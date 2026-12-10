@@ -31,7 +31,7 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 - **Loss:** DPO preference loss + SFT loss on the chosen step (weight 1), β 0.1, lr 5e-6, up to 3 epochs, early stop once the preference loss is low and flat.
 
 - **Pairs (branch value, decided 2026-12-10):** in the refined model's k=8 runs of a task, find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
-- **More runs on mixed tasks (decided 2026-12-10):** on SFT-4B's k=8 sample branch value gives only ~23 pairs (21 tasks), since most branch points split 1 vs 1 or 7 vs 1. Tasks with both passing and failing runs get 24 more runs (k=32); all-pass and all-fail tasks have no informative branches and are not topped up.
+- **More runs on mixed tasks (decided 2026-12-10):** on SFT-4B's k=8 sample branch value gives only ~23 pairs (21 tasks), since most branch points split 1 vs 1 or 7 vs 1. The refined model is sampled k=4 on all of `core`; tasks with both passing and failing runs get 28 more (k=32). All-pass and all-fail tasks have no informative branches and are not topped up.
 - **Checks before training:** pairs that reward "more calls", argument dropping, or near-identical chosen and rejected.
 - **Watch in training:** chosen log-probs falling while the margin grows.
 
@@ -45,6 +45,10 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | Monte Carlo step value | Branch rollouts from each step of a failing run; the step where success drops most is the culprit | High (full agent runs per branch) | Accurate but days of compute here |
 | Whole-run pairs, tool output masked | Passing vs failing run with tool-result tokens excluded from the loss | Custom DPO loss | Credit still spread over the run |
 | Teacher fixes as pairs | Teacher's step vs the student's bad step | Teacher time | Tried: tripled budget stops and added safety fails |
+
+## Retrieval device
+
+From step 8 on, retrieval (Qwen3-Embedding-0.6B embedder, bge-reranker-v2-m3 reranker) runs on the GPU instead of the CPU, to remove the CPU bottleneck. Same models and settings; only numerics differ. Earlier evals (base, SFT, teacher on `core-test`) used CPU retrieval.
 
 ## Metrics for every eval
 

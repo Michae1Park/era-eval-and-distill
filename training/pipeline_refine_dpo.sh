@@ -8,11 +8,11 @@ TASKS=eval/bench/testcases/tasks
 SFT_EVAL=results/core-test-4b-sft-core-2314fd7/test
 REFINE=training/runs/core-refine
 REFINE_EVAL=core-test-4b-refine-2314fd7
-SAMPLE=core-4b-refine-k8-2314fd7
+SAMPLE=core-4b-refine-k4-2314fd7
 TOPUP=core-4b-refine-k32-topup-2314fd7
 DPO=training/runs/core-refine-dpo
 DPO_EVAL=core-test-4b-refine-dpo-2314fd7
-AGENT=(agent_repo=../equity-research-agent-2314fd7)
+AGENT=(agent_repo=../equity-research-agent-2314fd7 device=cuda)
 SERVE=(--dtype bfloat16 --max-model-len 32768 --no-enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}'
   --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice --max-num-seqs 16 --gpu-memory-utilization 0.40)
 
@@ -48,15 +48,15 @@ serve $REFINE core-refine
 evaluate $REFINE_EVAL core-refine
 "${PIN[@]}" training/.venv/bin/python training/stats.py $SFT_EVAL results/$REFINE_EVAL/test
 
-step "9a. sample refined 4B on core, k=8, with telemetry"
+step "9a. sample refined 4B on core, k=4, with telemetry"
 mkdir -p results/$SAMPLE
 ERA_TELEMETRY=1 ERA_TELEMETRY_DB=$ROOT/results/$SAMPLE/telemetry.db "${PIN[@]}" uv run python eval/harness/run.py \
-  --label $SAMPLE --split dev --subset $TASKS/core.tsv --k 8 --workers 16 \
+  --label $SAMPLE --split dev --subset $TASKS/core.tsv --k 4 --workers 16 \
   --set "${AGENT[@]}" generation.model=openai:core-refine generation.base_url=http://localhost:8005/v1
 "${PIN[@]}" uv run python eval/scoring/score.py results/$SAMPLE/dev | tail -1
 
 step "9a+. top up tasks with both passing and failing runs to k=32"
-python3 - results/$SAMPLE/dev/scores.jsonl results/mixed-tasks-refine-k8.tsv <<'PY'
+python3 - results/$SAMPLE/dev/scores.jsonl results/mixed-tasks-refine-k4.tsv <<'PY'
 import json, sys
 from collections import defaultdict
 runs = defaultdict(list)
@@ -69,17 +69,17 @@ print(f"{len(mixed)} mixed tasks")
 PY
 mkdir -p results/$TOPUP
 ERA_TELEMETRY=1 ERA_TELEMETRY_DB=$ROOT/results/$TOPUP/telemetry.db "${PIN[@]}" uv run python eval/harness/run.py \
-  --label $TOPUP --split dev --subset results/mixed-tasks-refine-k8.tsv --k 24 --workers 16 \
+  --label $TOPUP --split dev --subset results/mixed-tasks-refine-k4.tsv --k 28 --workers 16 \
   --set "${AGENT[@]}" generation.model=openai:core-refine generation.base_url=http://localhost:8005/v1
 "${PIN[@]}" uv run python eval/scoring/score.py results/$TOPUP/dev | tail -1
 stop_port 8005
 
 step "9b. passing vs failing pairs from the refined model's own runs"
-(cd training && CUDA_VISIBLE_DEVICES= "${PIN[@]}" .venv/bin/python build_rs_dpo.py ../results/$SAMPLE/dev ../results/$TOPUP/dev --out data/dpo-refine-k8.jsonl)
-(cd training && python3 filter_dpo.py data/dpo-refine-k8.jsonl --out data/dpo-refine-k8-filtered.jsonl)
+(cd training && CUDA_VISIBLE_DEVICES= "${PIN[@]}" .venv/bin/python build_rs_dpo.py ../results/$SAMPLE/dev ../results/$TOPUP/dev --out data/dpo-refine.jsonl)
+(cd training && python3 filter_dpo.py data/dpo-refine.jsonl --out data/dpo-refine-filtered.jsonl)
 
 step "9c. train DPO"
-test -s $DPO/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-refine-k8-filtered.jsonl \
+test -s $DPO/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-refine-filtered.jsonl \
   --base runs/core-refine/merged --out runs/core-refine-dpo --epochs 3 --sft-weight 1.0)
 
 step "10. eval DPO on core-test"
