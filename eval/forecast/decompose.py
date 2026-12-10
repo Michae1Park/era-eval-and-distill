@@ -59,6 +59,9 @@ def main() -> None:
         ticker, target = r["ticker"], r["target"]
         box = factory(r["as_of"], "research").toolbox
         actual = lines(now.base(ticker).model, target)
+        if None in actual.values():
+            print(f"{ticker} {target}: skipped, actual lacks {[k for k, v in actual.items() if v is None]}", flush=True)
+            continue
         models = {"defaults": box.book.base(ticker).model}
         changes = json.loads(r["ensemble_changes"])
         found = box._scenario(ticker, changes, None, target) if changes else None
@@ -72,6 +75,9 @@ def main() -> None:
                          "other_income_forecast": forecast["other_income"],
                          "other_income_actual": actual["other_income"]}
                         | {k: round(v, 4) for k, v in split(forecast, actual).items()})
+    if not rows:
+        print("no forecast has every actual line the split needs")
+        return
     with (out / "eps_split.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
