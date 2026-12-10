@@ -23,14 +23,14 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 ## Step 7: refinement on teacher fixes
 
 - **Data:** the chosen side of the teacher-fix pairs only, no rejected side. Each example is the student's conversation up to the bad step plus the teacher's step; loss on that step only.
-- **Balance:** most fixes are "make another tool call". Add answer steps (the teacher's fixes that answer, and SFT-4B's own correct answer steps from passing runs) so the model keeps learning when to stop.
+- **Balance (as built):** fixes where the student answered and the teacher made another call instead are dropped (320), since they taught over-searching; at most 16 fixes per task; the 436 SFT conversations are mixed in as replay. 988 fix steps, 31% of them answers ([`distill_note.md`](distill_note.md#refinement-data-sft-on-teacher-fixes)).
 - **Iterate** if one round helps and the refined model still has many bad steps on `core`.
 
 ## Step 9: RPO
 
 - **Loss:** DPO preference loss + SFT loss on the chosen step (weight 1), β 0.1, lr 5e-6, up to 3 epochs, early stop once the preference loss is low and flat.
 
-- **Pairs (branch value, decided 2026-12-10):** in the refined model's k=8 runs of a task, find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
+- **Pairs (branch value, decided 2026-12-10):** in the refined model's runs of a task (k=4, topped up to k=32 on mixed tasks), find points where runs share the same actions so far and then take different actions. Rate each branch by the pass rate of the runs that took it. Pair the best branch's step (chosen, pass rate ≥ 0.75) against the worst's (rejected, ≤ 0.25), with at least 3 runs on the two branches together. Actions are compared by tool calls and arguments, not wording. Single-step pairs, so no loss on tool output.
 - **More runs on mixed tasks (decided 2026-12-10):** on SFT-4B's k=8 sample branch value gives only ~23 pairs (21 tasks), since most branch points split 1 vs 1 or 7 vs 1. The refined model is sampled k=4 on all of `core`; tasks with both passing and failing runs get 28 more (k=32). All-pass and all-fail tasks have no informative branches and are not topped up.
 - **Checks before training:** pairs that reward "more calls", argument dropping, or near-identical chosen and rejected.
 - **Watch in training:** chosen log-probs falling while the margin grows.
