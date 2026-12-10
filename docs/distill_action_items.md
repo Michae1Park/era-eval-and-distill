@@ -8,6 +8,16 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 - The baseline teacher ran on 2 GPUs with tensor parallel; this one runs on 1 GPU. Same weights and settings.
 - Runs cut off by a stop are saved as timeouts and the resume treats them as done: before scoring, drop the `"status": "timeout"` lines whose `seconds` exceed the mode's limit and resume again.
 
+## Resume after a freeze or reboot
+
+1. Check what was running: `tail results/logs/pipeline-teacher-core-test.log results/logs/pipeline-refine-dpo.log`.
+2. Free the GPU if anything is half-alive: `nvidia-smi`, then stop leftover `vllm serve` processes by PID.
+3. If an eval was cut off: in its `traces.jsonl`, drop `"status": "timeout"` lines whose `seconds` exceed the mode limit (ask 900, research 1200, multi-turn 1800, investigate 2700) or that ended at the crash.
+4. Relaunch, from the repo root (each skips what is finished; evals resume):
+   - teacher eval not finished: `setsid nohup training/pipeline_teacher_core_test.sh >> results/logs/pipeline-teacher-core-test.log 2>&1 < /dev/null & disown`
+   - then, or if it finished: `setsid nohup training/pipeline_refine_dpo.sh >> results/logs/pipeline-refine-dpo.log 2>&1 < /dev/null & disown`
+5. A training step killed mid-run restarts from scratch (no checkpoints): delete its partial `training/runs/<name>` folder first.
+
 ## Next (unattended, started 2026-12-10 21:30)
 
 `training/pipeline_refine_dpo.sh`, log `results/logs/pipeline-refine-dpo.log`. Waits for the teacher eval, then runs plan steps 7–10 on its own; finished steps are skipped on a rerun (trained models are kept, evals resume).
