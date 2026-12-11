@@ -24,7 +24,7 @@ stop_port() {
 }
 
 step "wait for the teacher eval and the refinement / RPO pipeline"
-while pgrep -f "pipeline_teacher_core_test.sh|pipeline_refine_dpo.sh" >/dev/null; do sleep 60; done
+while pgrep -f "pipeline_teacher_core_test.sh|pipeline_refine_dpo.sh|pipeline_efficiency_rpo.sh" >/dev/null; do sleep 60; done
 
 step "drop teacher timeouts (16 workers on 1 GPU; the baseline ran 4 workers on 2 GPUs with none)"
 cp $TRACES $TRACES.with-timeouts

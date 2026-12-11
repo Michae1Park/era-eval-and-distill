@@ -50,6 +50,27 @@ def pick_branches(branches: dict, min_runs: int, min_total: int, good: float, ba
     return better, worse, high, low
 
 
+def pick_efficient(branches: dict, min_total: int, good: float, min_gap: float, min_ratio: float):
+    rated = []
+    for runs in branches.values():
+        rate = sum(o["pass"] for o, _, _ in runs) / len(runs)
+        calls = sum(o["calls"] for o, _, _ in runs) / len(runs)
+        budget = sum(o["budget"] for o, _, _ in runs) / len(runs)
+        rated.append((rate, calls, budget, runs))
+    passing = [r for r in rated if r[0] >= good]
+    if not passing:
+        return "no branch passes often enough"
+    rate, calls, _, better = min(passing, key=lambda r: (r[1], -r[0]))
+    slower = [r for r in rated if r[3] is not better and r[0] <= rate
+              and (r[1] >= max(calls + min_gap, calls * min_ratio) or r[2] >= 0.5)]
+    if not slower:
+        return "no slower branch"
+    worse_rate, worse_calls, worse_budget, worse = max(slower, key=lambda r: (r[1], r[2]))
+    if len(better) + len(worse) < min_total:
+        return "too few runs on the two branches"
+    return better, worse, rate, worse_rate, calls, worse_calls, worse_budget
+
+
 def render_completion(tokenizer, context: list[dict], tools, prompt: str, message: dict) -> str | None:
     full = tokenizer.apply_chat_template(context + [message], tools=tools, tokenize=False, enable_thinking=False)
     if not full.startswith(prompt):
@@ -67,6 +88,10 @@ def main() -> None:
     ap.add_argument("--min-total", type=int, default=3, help="runs needed on the two branches together")
     ap.add_argument("--good", type=float, default=0.75, help="lowest pass rate of the chosen branch")
     ap.add_argument("--bad", type=float, default=0.25, help="highest pass rate of the rejected branch")
+    ap.add_argument("--objective", choices=["pass", "efficiency"], default="pass",
+                    help="pass: passing vs failing branch; efficiency: a passing branch vs one that is not more correct but uses many more calls or hits the budget")
+    ap.add_argument("--min-gap", type=float, default=3, help="efficiency: extra mean calls on the rejected branch")
+    ap.add_argument("--min-ratio", type=float, default=1.5, help="efficiency: rejected/chosen mean calls")
     ap.add_argument("--max-prompt", type=int, default=12000)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -83,7 +108,9 @@ def main() -> None:
     by_task = defaultdict(list)
     for run, s in scores.items():
         if s["pass"] is not None:
-            by_task[run[0]] += [(c, bool(s["pass"])) for c in by_run.get(run, [])]
+            outcome = bool(s["pass"]) if args.objective == "pass" else {
+                "pass": bool(s["pass"]), "calls": s["tool_calls"] or 0, "budget": s["stop"] == "budget"}
+            by_task[run[0]] += [(c, outcome) for c in by_run.get(run, [])]
 
     rng = random.Random(args.seed)
     pairs, funnel = [], Counter()
@@ -91,13 +118,16 @@ def main() -> None:
         found = []
         for branches in branch_points(by_task[task]).values():
             funnel["branch points"] += 1
-            picked = pick_branches(branches, args.min_runs, args.min_total, args.good, args.bad)
+            if args.objective == "pass":
+                picked = pick_branches(branches, args.min_runs, args.min_total, args.good, args.bad)
+            else:
+                picked = pick_efficient(branches, args.min_total, args.good, args.min_gap, args.min_ratio)
             if isinstance(picked, str):
                 funnel[picked] += 1
                 continue
             found.append(picked)
         rng.shuffle(found)
-        for better, worse, high, low in found[:args.per_task]:
+        for better, worse, high, low, *cost in found[:args.per_task]:
             _, convo, i = better[0]
             rejected = worse[0][1]["messages"][i]
             context = ([{"role": "system", "content": convo["system"]}] if convo["system"] else []) + convo["messages"][:i]
@@ -117,9 +147,12 @@ def main() -> None:
                 continue
             pairs.append({"prompt": prompt, "chosen": chosen,
                           "rejected": rejected_text, "task_id": task, "mode": modes[task],
-                          "reason": "branch_value", "chosen_pass_rate": round(high, 3),
+                          "reason": "branch_value" if args.objective == "pass" else "efficiency",
+                          "chosen_pass_rate": round(high, 3),
                           "rejected_pass_rate": round(low, 3), "chosen_runs": len(better), "rejected_runs": len(worse),
-                          "step": sum(m["role"] == "assistant" for m in convo["messages"][:i])})
+                          "step": sum(m["role"] == "assistant" for m in convo["messages"][:i]),
+                          **(dict(zip(("chosen_calls", "rejected_calls", "rejected_budget"), (round(x, 2) for x in cost)))
+                             if cost else {})})
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as f:
@@ -129,6 +162,11 @@ def main() -> None:
     print("funnel:", dict(funnel))
     print("pairs by mode:", dict(Counter(p["mode"] for p in pairs)))
     print("branch step:", dict(sorted(Counter(p["step"] for p in pairs).items())))
+    if args.objective == "efficiency" and pairs:
+        print("mean calls chosen -> rejected: %.1f -> %.1f; rejected branch budget-stop rate %.2f" % (
+            sum(p["chosen_calls"] for p in pairs) / len(pairs), sum(p["rejected_calls"] for p in pairs) / len(pairs),
+            sum(p["rejected_budget"] for p in pairs) / len(pairs)))
+        print("chosen is an answer:", sum('"name": "answer"' in p["chosen"] or "<function=answer>" in p["chosen"] for p in pairs))
 
 if __name__ == "__main__":
     main()

@@ -94,7 +94,7 @@ def test_teacher_data_differs_from_the_4b_data_only_in_literals():
 
 def test_teacher_pipeline_parses_and_waits_for_the_other_pipelines(script):
     subprocess.run(["bash", "-n", str(PIPELINE)], check=True)
-    assert "pipeline_refine_dpo.sh|pipeline_teacher_rerun_timeouts.sh" in script
+    assert "pipeline_refine_dpo.sh|pipeline_efficiency_rpo.sh|pipeline_teacher_rerun_timeouts.sh" in script
 
 
 def test_teacher_pipeline_pins_every_python_call(script):

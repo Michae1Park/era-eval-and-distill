@@ -29,6 +29,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=5e-6)
     ap.add_argument("--beta", type=float, default=0.1)
     ap.add_argument("--sft-weight", type=float, default=1.0)
+    ap.add_argument("--pref-weight", type=float, default=1.0, help="0 trains the SFT term alone on the chosen side (ablation)")
+    ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
@@ -90,7 +92,8 @@ def main() -> None:
             warmup_steps=2,
             beta=args.beta,
             loss_type=["sigmoid", "sft"],
-            loss_weights=[1.0, args.sft_weight],
+            loss_weights=[args.pref_weight, args.sft_weight],
+            max_steps=args.max_steps,
             max_length=args.max_len,
             precompute_ref_log_probs=True,
             logging_steps=1,

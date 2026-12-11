@@ -38,7 +38,7 @@ evaluate() {
 }
 
 step "wait for steps 7-10 and the teacher timeout rerun"
-while pgrep -f "pipeline_refine_dpo.sh|pipeline_teacher_rerun_timeouts.sh" >/dev/null; do sleep 60; done
+while pgrep -f "pipeline_refine_dpo.sh|pipeline_efficiency_rpo.sh|pipeline_teacher_rerun_timeouts.sh" >/dev/null; do sleep 60; done
 
 step "11a. memory probe: QLoRA 27B on the 8 longest rows"
 (cd training && "${PIN[@]}" python3 - $DATA $PROBE <<'PY'
