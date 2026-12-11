@@ -117,6 +117,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Agent version marked in `equity-research-agent`: branch `distill`, tag `distill-v1` at `2314fd7` (local, not pushed); all models ran with prompt set `27b` |
 | 2026-12-11 | Decision: if step 11 trains at 16k, drop the 14 rows that do not fit (all replay, 5.4% of targets); no 4B rerun, finished steps are frozen. Real per-call contexts: `core-test` max 22.6k, never over 24k; serving stays at 32k |
 | 2026-12-11 | Queued steps 11–12: refined teacher (QLoRA 27B on the same data, AWQ with the teacher's recipe, same eval protocol); 87 tests passing |
 | 2026-12-11 | Step 8: refined 4B 0.905 vs SFT 0.876; step 9a sampling |

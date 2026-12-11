@@ -9,6 +9,14 @@
 | Teacher | Qwen3.6-27B, AWQ INT4 quantization (`cyankiwi/Qwen3.6-27B-AWQ-INT4`) | 2 GPUs, tensor parallel |
 | Student | Qwen3.5-4B base (`Qwen/Qwen3.5-4B`) | 1 GPU |
 
+**Agent** (same for every run)
+
+| | |
+|---|---|
+| Version | `equity-research-agent` commit `2314fd7` (branch `distill`, tag `distill-v1`); every trace is stamped with it |
+| Harness | The agent's own `agent_factory`: loop, tools, SQL database, retrieval (Qwen3-Embedding-0.6B + bge-reranker-v2-m3), plan mode, multi-turn sessions. The harness adds task loading, timeouts, retries, prompt injection on adversarial tasks, and traces |
+| Prompt set | Default `27b` for every model, 4B included (`agent.prompt_set` never set). A 4B deployed with `prompts/4b` would see a prompt it was not trained on |
+
 **Generation and agent settings** (same for both models)
 
 | Setting | Value |
