@@ -10,8 +10,6 @@ REFINE=training/runs/core-refine
 REFINE_EVAL=core-test-4b-refine-2314fd7
 SAMPLE=core-4b-refine-k4-2314fd7
 TOPUP=core-4b-refine-k32-topup-2314fd7
-RPO=training/runs/core-refine-rpo-eff
-RPO_EVAL=core-test-4b-refine-rpo-eff-2314fd7
 AGENT_REPO=../equity-research-agent-2314fd7
 AGENT=(agent_repo=$AGENT_REPO device=cuda)
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -70,15 +68,22 @@ step "9b. efficiency pairs from the refined model's own runs (passing branch vs 
   --objective efficiency --calls-only --min-total 2 --min-gap 2 --min-ratio 1.3 --out data/dpo-refine-eff.jsonl)
 (cd training && "${PIN[@]}" python3 filter_dpo.py data/dpo-refine-eff.jsonl --out data/dpo-refine-eff-filtered.jsonl)
 
-step "9c. train RPO on efficiency pairs"
-test -s $RPO/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-refine-eff-filtered.jsonl \
-  --base runs/core-refine/merged --out runs/core-refine-rpo-eff --epochs 3 --sft-weight 1.0)
+step "9c. train RPO on efficiency pairs: A (lr 5e-5, 3 epochs) and B (lr 5e-6, 12 epochs)"
+train_rpo() {
+  test -s training/runs/$1/merged/config.json || (cd training && "${PIN[@]}" .venv/bin/python dpo.py data/dpo-refine-eff-filtered.jsonl \
+    --base runs/core-refine/merged --out runs/$1 --lr $2 --epochs $3 --sft-weight 1.0)
+}
+train_rpo core-refine-rpo-eff-a 5e-5 3
+train_rpo core-refine-rpo-eff-b 5e-6 12
 
-step "10. eval RPO on core-test"
-serve $RPO core-refine-rpo-eff
-pick_retrieval_device
-evaluate $RPO_EVAL core-refine-rpo-eff
-"${PIN[@]}" training/.venv/bin/python training/stats.py results/$REFINE_EVAL/test results/$RPO_EVAL/test || step "stats failed (non-fatal)"
-"${PIN[@]}" training/.venv/bin/python training/stats.py $SFT_EVAL results/$RPO_EVAL/test || step "stats failed (non-fatal)"
-stop_port 8005
+retrieval_picked=
+for variant in a b; do
+  step "10$variant. eval RPO $variant on core-test"
+  serve training/runs/core-refine-rpo-eff-$variant core-refine-rpo-eff-$variant
+  [[ -n $retrieval_picked ]] || { pick_retrieval_device; retrieval_picked=1; }
+  evaluate core-test-4b-refine-rpo-eff-$variant-2314fd7 core-refine-rpo-eff-$variant
+  "${PIN[@]}" training/.venv/bin/python training/stats.py results/$REFINE_EVAL/test results/core-test-4b-refine-rpo-eff-$variant-2314fd7/test \
+    || step "stats failed (non-fatal)"
+  stop_port 8005
+done
 step "done"

@@ -49,9 +49,10 @@ def test_pipeline_parses_pins_python_and_writes_new_outputs():
         if re.search(r"\bpython3? ", line) and "PIN" not in line:
             assert "--set" in line or "evaluate" in line, line
     assert "--objective efficiency" in script and "--sft-weight 1.0" in script and "--pref-weight" not in script
-    assert not (ROOT / "results/core-test-4b-refine-rpo-eff-2314fd7").exists()
-    assert not (TRAINING / "runs/core-refine-rpo-eff").exists()
-    assert script.index("pick_retrieval_device\n") < script.index("evaluate $RPO_EVAL")
+    for variant in "ab":
+        assert not (ROOT / f"results/core-test-4b-refine-rpo-eff-{variant}-2314fd7").exists()
+        assert not (TRAINING / f"runs/core-refine-rpo-eff-{variant}").exists()
+    assert script.index("pick_retrieval_device;") < script.index("evaluate core-test-4b-refine-rpo-eff-$variant")
     assert 'check_traces "results/$1/test/traces.jsonl"' in script
 
 
@@ -75,3 +76,10 @@ def test_answer_steps_are_recognized():
 
 def test_pipeline_trains_on_calls_only():
     assert "--calls-only" in PIPELINE.read_text()
+
+
+def test_both_variants_train_before_any_eval_and_use_the_agreed_settings():
+    script = PIPELINE.read_text()
+    assert "train_rpo core-refine-rpo-eff-a 5e-5 3" in script
+    assert "train_rpo core-refine-rpo-eff-b 5e-6 12" in script
+    assert script.index("train_rpo core-refine-rpo-eff-b") < script.index("for variant in a b")
