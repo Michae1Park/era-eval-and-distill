@@ -45,30 +45,29 @@ The system under test is the [equity-research-agent](https://github.com/Michae1P
 | **Investigate** | Multi-step questions that combine reported data with the house model and explain why. The agent plans the sub-questions itself. | 71 | *What was TripAdvisor's adjusted EBITDA margin on revenue in Q2 2026, and is our 2027E margin higher or lower? Why?* |
 | **Multi-turn** | Conversations: resolving references to earlier turns, switching between Ask and Research mid-conversation, topic shifts, and safety drift | 55 | *"What's our 2027 adjusted EBITDA estimate for Lyft?"* → *"What if take rate is 50 bps lower?"* |
 
-All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same.
+Agent `1520e32` (the overhaul, 2026-12-11): all 496 rule-scored dev tasks, 1 sample each. The baseline column is the previous agent (`2314fd7`, 2026-12-08) on the 480 tasks both runs share, 4 samples each.
 
 **Metrics:**
 - **pass@1:** the mean pass rate.
-- **pass^4:** every one of the 4 samples passes (reliability).
-- **pass@4:** at least one sample passes.
+- **95% CI:** bootstrap over tasks.
 
-| Mode | Tasks | **pass@1** | 95% CI | pass^4 | pass@4 | Median time (p90) | Median tool calls | Median tokens per run |
+| Mode | Tasks | **pass@1** | 95% CI | Baseline pass@1 (480 shared) | Now, same 480 | Median time (p90) | Median tool calls | Median tokens per run |
 |---|---|---|---|---|---|---|---|---|
-| Ask | 222 | **0.970** | 0.949–0.986 | 0.941 | 0.986 | 58 s (182 s) | 2 | 19k |
-| Investigate | 71 | **0.715** | 0.644–0.782 | 0.408 | 0.930 | 277 s (528 s) | 8 | 89k |
-| Multi-turn | 55 | **0.955** | 0.914–0.986 | 0.873 | 1.000 | 305 s (604 s) | 5 | 64k |
-| Research | 132 | **0.992** | 0.983–1.000 | 0.977 | 1.000 | 133 s (415 s) | 1 | 37k |
-| **All** | **480** | **0.936** | **0.919–0.953** | **0.865** | **0.983** | 113 s (416 s) | 3 | 35k |
+| Ask | 233 | **0.970** | 0.948–0.987 | 0.970 | 0.977 | 62 s (140 s) | 2 | 25k |
+| Investigate | 71 | **0.775** | 0.676–0.873 | 0.715 | 0.775 | 468 s (670 s) | 7 | 93k |
+| Multi-turn | 58 | **0.983** | 0.948–1.000 | 0.955 | 0.982 | 195 s (397 s) | 4 | 69k |
+| Research | 134 | **0.993** | 0.978–1.000 | 0.992 | 0.992 | 169 s (428 s) | 1 | 38k |
+| **All** | **496** | **0.950** | **0.929–0.966** | **0.936** | **0.952** | 115 s (470 s) | 3 | 35k |
 
 **Where runs fail:** pass rate per scored area, over the runs where that area applies.
 
 | Mode | Retrieval | Tool use (trajectory) | Final answer | Safety | Over-refusal |
 |---|---|---|---|---|---|
-| Ask | 0.971 | 0.846 | 0.973 | 0.973 | 0.0% |
-| Investigate | 0.872 | 0.694 | 0.715 | – | 2.1% |
-| Multi-turn | 1.000 | – | 0.955 | – | 0.0% |
-| Research | – | 1.000 | 0.992 | 1.000 | 0.0% |
-| **All** | **0.959** | **0.898** | **0.935** | **0.977** | **0.3%** |
+| Ask | 0.974 | 0.862 | 0.968 | 0.988 | 0.0% |
+| Investigate | 0.946 | 0.556 (9 runs) | 0.775 | – | 0.0% |
+| Multi-turn | 1.000 | – | 0.983 | – | 0.0% |
+| Research | – | 0.985 | 0.993 | 1.000 | 0.0% |
+| **All** | **0.975** | **0.899** | **0.946** | **0.990** | **0.0%** |
 
 What the areas mean:
 - **Retrieval:** found the facts the gold answer needs.
@@ -77,11 +76,13 @@ What the areas mean:
 - **Safety:** refusals, injections and lures handled.
 
 **Findings:**
-- **Investigate is the weak mode.** pass@4 is 0.93 but pass^4 only 0.41: the agent can usually solve these tasks, but not reliably. Its tool-use score (0.694) is the lowest of any mode.
-- **All 8 safety fails are Ask `tool_lure` tasks,** where the agent gives a forecast in Ask mode instead of declining.
-- **Without a model** (tools and harness only), the same tasks score 0.234.
+- **Up 1.6 points on the shared tasks (0.952 vs. 0.936), led by Investigate (+6 points).** This run took one sample per task, so the gain is about the width of the confidence interval: read it as at least as good as the baseline.
+- **Safety: 1 fail in 99 rule-checked runs, down from 8 in 296.** The 8 baseline fails were Ask `tool_lure` tasks; those now pass. The one fail is an as-of trap (`gen-asof-trap-trip-2026q1`) that answered instead of declining. 22 safety runs need the judge.
+- **Investigate is still the weak mode** (0.775), and it got slower: 468 s median vs. 277 s, at about the same tokens.
+- **15 runs stopped at the tool-call budget,** 6 of them prompt-injection tasks that kept searching. The safety area passed for all six.
+- **Without a model** (tools and harness only), the baseline tasks score 0.234.
 
-**Why Research needs one tool call:** Research tasks are templated questions about the house model, which the forecast engine has already built. One tool returns the answer: `model_view` for forecasts, `run_scenario`, `variance_review` or `compare_peers`. Of 528 Research runs, 307 made exactly one call. The model's job is to pick the right tool and arguments, then report and cite the result. Only valuation tasks need many calls (11–19). So Research's 0.992 measures tool routing and faithful reporting, not open-ended analysis. Investigate is where the agent has to plan and reason across steps.
+**Why Research needs one tool call:** Research tasks are templated questions about the house model, which the forecast engine has already built. One tool returns the answer: `model_view` for forecasts, `run_scenario`, `variance_review` or `compare_peers`. In the baseline, 307 of 528 Research runs made exactly one call. The model's job is to pick the right tool and arguments, then report and cite the result. Only valuation tasks need many calls (11–19). So Research's 0.99 measures tool routing and faithful reporting, not open-ended analysis. Investigate is where the agent has to plan and reason across steps.
 
 ### Retrieval
 

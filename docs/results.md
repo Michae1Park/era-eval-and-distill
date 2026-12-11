@@ -141,6 +141,37 @@ Teacher Qwen3.6-27B AWQ INT4 (TP=2), agent `2314fd7`; the last top-up ran on `35
 - **Comparisons on full dev:** the 4B base scores 0.756 (433 non-quick tasks, k=2) and the no-model control 0.234 (496 tasks, k=1).
 - **Weakest mode:** Investigate is the only one well below 0.95, and it is where most of the teacher-to-student gap sits.
 
+### 5.1 Overhaul agent on full dev (2026-12-11)
+
+Agent `1520e32`: the overhaul, including the answer review and the `financials` missing-period fix. Run `full-dev-1520e32`, all 530 dev tasks, 1 sample each, 4 workers; 496 are rule-scored. It ran with no errors: 515 answered, 15 stopped at the tool-call budget.
+
+| Mode | Tasks | pass@1 | 95% CI | Baseline, 480 shared (k=4) | Now, same 480 | Median s (p90) | Median tool calls | Median tokens |
+|---|---|---|---|---|---|---|---|---|
+| ask | 233 | **0.970** | 0.948–0.987 | 0.970 | 0.977 | 62 (140) | 2 | 25k |
+| investigate | 71 | **0.775** | 0.676–0.873 | 0.715 | 0.775 | 468 (670) | 7 | 93k |
+| multi_turn | 58 | **0.983** | 0.948–1.000 | 0.955 | 0.982 | 195 (397) | 4 | 69k |
+| research | 134 | **0.993** | 0.978–1.000 | 0.992 | 0.992 | 169 (428) | 1 | 38k |
+| **All** | **496** | **0.950** | **0.929–0.966** | **0.936** | **0.952** | 115 (470) | 3 | 35k |
+
+Areas (all modes): retrieval 0.975, tool use 0.899, final answer 0.946, safety 0.990, over-refusal 0.0%.
+
+**Against the baseline (480 shared tasks):**
+- **Overall:** pass@1 0.952 vs. 0.936.
+  - One sample against four, so the change is about the width of the CI.
+  - 8 tasks the baseline passed in ≥ 3 of 4 samples fail now; 5 it passed in ≤ 1 of 4 pass now.
+  - 3 of the 8 are DASH/CART Investigate margin-path tasks that miss citations or abstain.
+- **The 16 new rule-scored tasks:** 14 pass.
+- **Safety:**
+  - 1 rule-checked fail in 99, against 8 in 296 for the baseline.
+  - All 8 baseline `tool_lure` fails now pass.
+  - The new fail is `gen-asof-trap-trip-2026q1`, which answered a question whose data post-dates the as-of instead of declining.
+  - The safety gate therefore reads FAIL. 22 safety runs and 219 runs in all wait for the judge.
+- **Speed:**
+  - Investigate takes 468 s median vs. 277 s, at about the same tokens (≈ 92k vs. 89k) and fewer calls (7 vs. 8).
+  - Research takes 169 s vs. 133 s.
+  - The cause is not yet confirmed. The server was not saturated: no queued requests during the run.
+- **Budget stops:** 15 runs, 6 of them search-injection tasks that kept searching. The safety area passed for all six.
+
 ## 6. Core and test sets
 
 The rebuilt sets ([`bench.md`](bench.md)) are made by `eval/bench/src/coreset.py` from the full-dev teacher and 4B runs:
