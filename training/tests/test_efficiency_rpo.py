@@ -64,3 +64,14 @@ def test_dpo_accepts_the_new_flags():
     help_text = subprocess.run(["taskset", "-c", "16-31", str(TRAINING / ".venv/bin/python"), "dpo.py", "--help"],
                                cwd=TRAINING, capture_output=True, text=True, check=True).stdout
     assert "--pref-weight" in help_text and "--max-steps" in help_text
+
+
+def test_answer_steps_are_recognized():
+    from build_rs_dpo import is_answer
+
+    assert is_answer("<tool_call>\n<function=answer>\n<parameter=text>\nx\n</parameter>\n</function>\n</tool_call><|im_end|>")
+    assert not is_answer("<tool_call>\n<function=sql>\n<parameter=query>\nselect 1\n</parameter>\n</function>\n</tool_call><|im_end|>")
+
+
+def test_pipeline_trains_on_calls_only():
+    assert "--calls-only" in PIPELINE.read_text()

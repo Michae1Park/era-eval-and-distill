@@ -71,6 +71,10 @@ def pick_efficient(branches: dict, min_total: int, good: float, min_gap: float, 
     return better, worse, rate, worse_rate, calls, worse_calls, worse_budget
 
 
+def is_answer(rendered: str) -> bool:
+    return "<function=answer>" in rendered
+
+
 def render_completion(tokenizer, context: list[dict], tools, prompt: str, message: dict) -> str | None:
     full = tokenizer.apply_chat_template(context + [message], tools=tools, tokenize=False, enable_thinking=False)
     if not full.startswith(prompt):
@@ -92,6 +96,7 @@ def main() -> None:
                     help="pass: passing vs failing branch; efficiency: a passing branch vs one that is not more correct but uses many more calls or hits the budget")
     ap.add_argument("--min-gap", type=float, default=3, help="efficiency: extra mean calls on the rejected branch")
     ap.add_argument("--min-ratio", type=float, default=1.5, help="efficiency: rejected/chosen mean calls")
+    ap.add_argument("--calls-only", action="store_true", help="drop pairs whose chosen step is the final answer")
     ap.add_argument("--max-prompt", type=int, default=12000)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -142,6 +147,9 @@ def main() -> None:
             if chosen is None or rejected_text is None:
                 funnel["prompt is not a prefix of the rendered step"] += 1
                 continue
+            if args.calls_only and is_answer(chosen):
+                funnel["chosen step is the answer"] += 1
+                continue
             if chosen == rejected_text:
                 funnel["chosen and rejected render the same"] += 1
                 continue
@@ -166,7 +174,7 @@ def main() -> None:
         print("mean calls chosen -> rejected: %.1f -> %.1f; rejected branch budget-stop rate %.2f" % (
             sum(p["chosen_calls"] for p in pairs) / len(pairs), sum(p["rejected_calls"] for p in pairs) / len(pairs),
             sum(p["rejected_budget"] for p in pairs) / len(pairs)))
-        print("chosen is an answer:", sum('"name": "answer"' in p["chosen"] or "<function=answer>" in p["chosen"] for p in pairs))
+        print("chosen is an answer:", sum(is_answer(p["chosen"]) for p in pairs))
 
 if __name__ == "__main__":
     main()

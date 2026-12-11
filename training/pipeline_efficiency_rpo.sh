@@ -65,9 +65,9 @@ evaluate() {
   "${PIN[@]}" uv run python eval/core_report.py $TASKS/core-test.tsv "results/$1/test" || step "core_report failed (non-fatal)"
 }
 
-step "9b. efficiency pairs from the refined model's own runs (passing branch vs a slower, not more correct one)"
+step "9b. efficiency pairs from the refined model's own runs (passing branch vs a slower, not more correct one; calls only)"
 (cd training && CUDA_VISIBLE_DEVICES= "${PIN[@]}" .venv/bin/python build_rs_dpo.py ../results/$SAMPLE/dev ../results/$TOPUP/dev \
-  --objective efficiency --min-total 2 --min-gap 2 --min-ratio 1.3 --out data/dpo-refine-eff.jsonl)
+  --objective efficiency --calls-only --min-total 2 --min-gap 2 --min-ratio 1.3 --out data/dpo-refine-eff.jsonl)
 (cd training && "${PIN[@]}" python3 filter_dpo.py data/dpo-refine-eff.jsonl --out data/dpo-refine-eff-filtered.jsonl)
 
 step "9c. train RPO on efficiency pairs"
