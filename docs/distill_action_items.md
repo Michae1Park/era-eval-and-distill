@@ -51,7 +51,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
-| 11a | Memory probe: 1 QLoRA step on the 8 longest rows at max length 24k, else 16k; stops if neither fits | `training/runs/teacher-refine-probe-*` |
+| 11a | Memory probe: 1 QLoRA step on the 8 longest rows at max length 24k (all rows), else 16k (drops 14 replay rows, accepted); stops if neither fits | `training/runs/teacher-refine-probe-*` |
 | 11b | QLoRA `Qwen/Qwen3.6-27B` on `refine-core-k8-qwen36.jsonl`: r16, lr 1e-4, 2 epochs (~10–13 h) | `training/runs/teacher-refine/adapter` |
 | 11c | Merge into the bf16 base on CPU, shard by shard (~54 GB on disk) | `training/runs/teacher-refine/merged` |
 | 11d | AWQ int4, teacher's recipe and chat template | `training/runs/teacher-refine/awq` |
@@ -117,6 +117,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Decision: if step 11 trains at 16k, drop the 14 rows that do not fit (all replay, 5.4% of targets); no 4B rerun, finished steps are frozen. Real per-call contexts: `core-test` max 22.6k, never over 24k; serving stays at 32k |
 | 2026-12-11 | Queued steps 11–12: refined teacher (QLoRA 27B on the same data, AWQ with the teacher's recipe, same eval protocol); 87 tests passing |
 | 2026-12-11 | Step 8: refined 4B 0.905 vs SFT 0.876; step 9a sampling |
 | 2026-12-11 | Step 7 done (loss 0.048); step 8 running with GPU retrieval |
