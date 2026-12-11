@@ -440,6 +440,7 @@ Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 
 | Correctness pairs (dropped) | 45 | 18 | 5e-6 | 0.04 | 0.87 |
 | Efficiency, 3 epochs (stopped) | 112 | 42 | 5e-6 | 0.07 | 0.89 |
 | **Efficiency A** | 112 | 42 | 5e-5 | **1.66** (quarters 0.04 → 0.69 → 1.40 → 1.84) | 0.98 |
+| **Efficiency B** | 112 | 168 | 5e-6 | **0.88** (quarters 0.07 → 0.45 → 0.80 → 0.93) | 0.98 |
 | Teacher-fix DPO (for scale) | 1,439 | 180 | 5e-6 | 2.47 | 0.98 |
 
 ## SFT-4B on `core` (8 runs per task)
