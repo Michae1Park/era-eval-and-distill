@@ -17,8 +17,8 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 6 | Teacher fixes: sample SFT-4B k=8 on `core`, the teacher rewrites each bad step | `core` | Done (1,440 fixes) |
 | 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Done |
 | 8 | Eval refined 4B | `core-test` | Done: 0.905 (SFT 0.876) |
-| 9 | RPO (DPO + SFT term) on the refined model's own runs: **efficiency pairs** (passing branch vs a slower, not more correct one). First tried with correctness pairs: 45 pairs, margin 0.05, did not train; stopped | `core` | Running |
-| 10 | Eval RPO A and B vs refined (no ablation) | `core-test` | A done: 0.894 (refined 0.905); B running |
+| 9 | RPO (DPO + SFT term) on the refined model's own runs: **efficiency pairs** (passing branch vs a slower, not more correct one). First tried with correctness pairs: 45 pairs, margin 0.05, did not train; stopped | `core` | Done: A lr 5e-5 ×3 (margin 1.66), B lr 5e-6 ×12 (margin 0.88) |
+| 10 | Eval RPO A and B vs refined (no ablation) | `core-test` | Done: B 0.900, 8% fewer calls (A 0.894, no gain); adversarial fails up 9 → 14 |
 | 11 | Teacher refinement: QLoRA the 27B teacher on the same refinement data and recipe as step 7, then AWQ int4 with the teacher's recipe | `core` | Queued |
 | 12 | Eval the refined teacher (same protocol as 1b: 16 workers, timeouts rerun at 4) | `core-test` | Queued |
 

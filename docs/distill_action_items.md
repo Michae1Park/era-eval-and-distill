@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Efficiency RPO (redone step 9 + 10), since 2026-12-11 12:57:** `training/pipeline_efficiency_rpo.sh`, log `results/logs/pipeline-efficiency-rpo.log`: efficiency pairs, calls only (117 from the existing refined runs), RPO variants A (lr 5e-5, 3 epochs) and B (lr 5e-6, 12 epochs), then a `core-test` eval of each as `core-test-4b-refine-rpo-eff-{a,b}-2314fd7`, stats vs refined. ~4 h. The teacher timeout rerun and steps 11–12 wait for it.
+**Teacher timeout rerun, since 2026-12-11 18:08:** 13 runs at 4 workers (`results/logs/pipeline-teacher-rerun-timeouts.log`); then steps 11–12 start on their own. Efficiency RPO done 18:08: B 0.900 vs refined 0.905 with 8% fewer calls; A 0.894 no gain; adversarial fails 9 → 14 (B) / 16 (A).
 
 **Step 8 done 07:31:** refined 4B 0.905 on `core-test` vs SFT 0.876 (+0.029, CI −0.001–0.060) and teacher 0.889.
 
@@ -118,6 +118,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | RPO B on `core-test`: 0.900 vs refined 0.905 (−0.005, CI −0.026–0.019); calls 4.50 → 4.13 (ask −11%, investigate −21%), tokens −6%, budget stops 38 → 34; adversarial fails 9 → 14. Teacher timeout rerun started |
 | 2026-12-11 | RPO A on `core-test`: 0.894 vs refined 0.905 (−0.011, CI −0.040–0.019); no efficiency gain overall (calls 4.50 → 4.42, budget stops 38 → 40); investigate +0.075. Eval B running |
 | 2026-12-11 | Efficiency RPO B trained: margin 0.88, accuracy 0.98, loss 0.654, no early stop. Eval A running (GPU retrieval check passed), then eval B |
 | 2026-12-11 | Efficiency RPO A trained: margin 1.66, pair accuracy 0.98, loss 0.594, no early stop; B training |

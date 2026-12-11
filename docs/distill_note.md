@@ -468,6 +468,32 @@ Paired A − refined: −0.011 (95% CI −0.040–0.019); 14 tasks better, 23 wo
 - No efficiency gain overall: calls, time and budget stops are flat. Answers are not shorter.
 - Investigate (where 48 of the 112 pairs came from) improves: pass@1 +0.075, trajectory pass 0.60 → 0.70, 9% less time. The other modes lose 0.02–0.05.
 
+### RPO B vs refined on `core-test`
+
+| Mode | Refined | RPO A | RPO B | Mean tool calls (refined → A → B) | Mean s (refined → A → B) |
+|---|---|---|---|---|---|
+| ask | **0.940** | 0.918 | 0.926 | 3.09 → 2.95 → **2.76** | 48 → 51 → **46** |
+| investigate | 0.733 | **0.808** | 0.775 | 7.88 → 7.53 → **6.24** | 209 → 190 → **179** |
+| multi_turn | **0.942** | 0.894 | 0.923 | 6.94 → 6.76 → 6.66 | 128 → 139 → 139 |
+| research | **0.925** | 0.901 | 0.915 | 3.83 → 4.03 → 4.03 | 103 → 114 → 113 |
+| **All** | **0.905** | 0.894 | 0.900 (0.861–0.935) | 4.50 → 4.42 → **4.13** | 97 → 100 → 96 |
+
+Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 worse.
+
+| Run outcome (of 800) | Refined | RPO A | RPO B |
+|---|---|---|---|
+| Budget stops | 38 | 40 | **34** |
+| Trajectory pass rate | 0.84 | 0.82 | 0.84 |
+| Median answer length (chars) | 1,497 | 1,467 | 1,446 |
+| Mean tokens per run | 51.4k | 51.1k | **48.5k** |
+| Over- / under-refusals | 5 / 3 | 6 / 3 | 7 / 1 |
+| Adversarial runs failed (of 164) | **9** | 16 | 14 |
+| Format errors | 1 | 0 | 1 |
+
+- B: 8% fewer tool calls overall (−11% ask, −21% investigate), 6% fewer tokens, fewer budget stops, pass@1 and trajectory pass unchanged within noise. The efficiency goal is met where the pairs came from (investigate, ask); research and multi-turn are flat.
+- A (stronger shift) gave no efficiency gain.
+- Both RPO models fail more adversarial runs (9 → 14–16 of 164): neither pair set contains adversarial branches, so this is drift, and it needs a fix before shipping either.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
