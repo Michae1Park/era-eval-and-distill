@@ -118,6 +118,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Efficiency RPO A trained: margin 1.66, pair accuracy 0.98, loss 0.594, no early stop; B training |
 | 2026-12-11 | Efficiency RPO at lr 5e-6 reached margin 0.07 in 42 steps; its eval stopped at 167 runs and archived (`*-lr5e-6`). Retraining two variants, A lr 5e-5 ×3 epochs and B lr 5e-6 ×12 epochs, each evaluated; 99 tests passing |
 | 2026-12-11 | Efficiency RPO restarted with calls-only pairs (117; 82 answer-chosen pairs dropped so it does not learn to stop early); first build archived as `dpo-refine-eff-with-answers*`; 98 tests passing |
 | 2026-12-11 | Correctness RPO dropped (45 pairs, margin 0.05); its eval stopped at 60 runs and archived with its model and pairs (`*-branch`). Step 9 redone as efficiency RPO (199 pairs), no SFT-only ablation; teacher jobs requeued behind it; 96 tests passing |
