@@ -40,9 +40,9 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 
 - **Why redone:** correctness pairs (branch value: pass ≥ 0.75 vs ≤ 0.25) gave only 45 pairs from 35 mixed tasks; RPO reached a margin of 0.05 in 18 steps, so its eval was stopped after 60 runs (archived).
 - **Target:** the refined model still takes long paths (budget stops 4.8% on `core-test` vs teacher 3.6%). When both paths pass, SFT cannot prefer the shorter one; a preference can.
-- **Pairs (`build_rs_dpo.py --objective efficiency`):** at each branch point, chosen = the cheapest branch with pass rate ≥ 0.75; rejected = a branch that is not more correct and uses ≥ 2 more and ≥ 1.3× the mean calls, or hits the budget in ≥ half its runs; ≥ 2 runs on the two branches; ≤ 8 per task. From the existing 2,180 refined runs: 199 pairs from 83 tasks, chosen 7.9 vs rejected 12.1 mean calls, rejected budget-stop rate 0.20; 82 chosen steps are answers (stop searching).
+- **Pairs (`build_rs_dpo.py --objective efficiency --calls-only`):** at each branch point, chosen = the cheapest branch with pass rate ≥ 0.75; rejected = a branch that is not more correct and uses ≥ 2 more and ≥ 1.3× the mean calls, or hits the budget in ≥ half its runs; ≥ 2 runs on the two branches; ≤ 8 per task. **Pairs whose chosen step is the final answer are dropped** (decided 2026-12-11): the goal is fewer, better-aimed calls, not earlier answers, and the pass check does not catch incomplete answers. From the existing 2,180 refined runs: 117 pairs from 63 tasks (82 answer-chosen pairs dropped), chosen 9.9 vs rejected 13.9 mean calls, rejected budget-stop rate 0.32.
 - **Training:** same RPO settings (SFT weight 1, β 0.1, lr 5e-6, up to 3 epochs, early stop).
-- **Success:** fewer calls, less time, fewer budget stops than refined on `core-test`, with pass@1 holding. No SFT-only ablation (decided 2026-12-11).
+- **Success:** fewer calls, less time, fewer budget stops than refined on `core-test`, with pass@1 holding; answer length and trajectory pass rate also checked against refined, since pass@1 alone misses incomplete answers. No SFT-only ablation (decided 2026-12-11).
 
 ## Step 9: RPO
 

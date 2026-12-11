@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Efficiency RPO (redone step 9 + 10), since 2026-12-11 12:57:** `training/pipeline_efficiency_rpo.sh`, log `results/logs/pipeline-efficiency-rpo.log`: efficiency pairs (199 from the existing refined runs), RPO, then `core-test` eval as `core-test-4b-refine-rpo-eff-2314fd7`, stats vs refined and SFT. ~2 h. The teacher timeout rerun and steps 11–12 wait for it.
+**Efficiency RPO (redone step 9 + 10), since 2026-12-11 12:57:** `training/pipeline_efficiency_rpo.sh`, log `results/logs/pipeline-efficiency-rpo.log`: efficiency pairs, calls only (117 from the existing refined runs), RPO, then `core-test` eval as `core-test-4b-refine-rpo-eff-2314fd7`, stats vs refined and SFT. ~2 h. The teacher timeout rerun and steps 11–12 wait for it.
 
 **Step 8 done 07:31:** refined 4B 0.905 on `core-test` vs SFT 0.876 (+0.029, CI −0.001–0.060) and teacher 0.889.
 
@@ -118,6 +118,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Efficiency RPO restarted with calls-only pairs (117; 82 answer-chosen pairs dropped so it does not learn to stop early); first build archived as `dpo-refine-eff-with-answers*`; 98 tests passing |
 | 2026-12-11 | Correctness RPO dropped (45 pairs, margin 0.05); its eval stopped at 60 runs and archived with its model and pairs (`*-branch`). Step 9 redone as efficiency RPO (199 pairs), no SFT-only ablation; teacher jobs requeued behind it; 96 tests passing |
 | 2026-12-11 | Step 9: 35 mixed tasks, 45 branch-value pairs, RPO 18 steps with margin 0.05 (barely trained); step 10 running |
 | 2026-12-11 | Agent version marked in `equity-research-agent`: branch `distill`, tag `distill-v1` at `2314fd7` (local, not pushed); all models ran with prompt set `27b` |
