@@ -39,6 +39,8 @@ Distillation (steps 1–12 below) is **paused** until the overhaul passes its ga
 
 ### O2. Tools (agent repo)
 
+**Deferred (user, 2026-12-11):** the overhaul as built (bundled `model_view` review + thinking) is valid. Reasoning in thinking does the merging the primitives were meant to enable. The primitive tools below are future work on a new branch `tool-revamp`, after the current changes are wrapped up, as an experiment on top of this version.
+
 - [ ] `model_assumptions`: every driver with value, source (default, guidance anchor, proposal), formula and 8-quarter history
 - [ ] `explain_line`: decompose a forecast line into its drivers
 - [ ] `events`: the events review callable on demand

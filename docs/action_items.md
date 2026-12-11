@@ -173,6 +173,7 @@ The user's test: if a spreadsheet, or a web app with a "calculate guidance" butt
 | 2026-12-04 | Six headline areas: retrieval, tool orchestration, final output, safety, efficiency, answer quality (judge, after calibration); format and refusal rates are diagnostics |
 | 2026-12-04 | Debug set split into disjoint capability slices (core, safety, agentic), not nested easy/medium/hard tiers; difficulty is tracked inside each slice by baseline bucket |
 | 2026-12-07 | Distillation go/no-go: **go**. Teacher Qwen3.6-27B (beats Qwen3.8-27B); 4B student clearly worth it, 9B marginal. Preliminary (pre-freeze debug set); superseded by the 4B vs teacher gap on the quick sets in [`results.md`](results.md#2-4b-student-vs-teacher-on-the-quick-sets) |
+| 2026-12-11 | The overhaul as built is valid: research reviews the model in one bundled call and reasons in thinking. The O2 primitive tools (`model_assumptions`, `explain_line`, `set_assumption`, `compare_versions`, `note`) become future work on branch `tool-revamp`, started after the current changes are wrapped up |
 | 2026-12-07 | Freeze the Claude-verified bench, harness and rule scoring; iterate the INT4 teacher on a < 20 min quick set, full dev only overnight; judge later |
 | 2026-12-07 | Fixes must not move the model's work into tools or harness: the no-model control must not pass a task a fix touches |
 | 2026-12-07 | Teacher at temperature 0.2, k=1 for quick iteration; no thinking mode for teacher or student (too slow) |
