@@ -118,6 +118,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Decision: adversarial drift after RPO is recorded as a finding and future work (include adversarial cases in the preference set); no fix now, continue to step 12 |
 | 2026-12-11 | RPO B on `core-test`: 0.900 vs refined 0.905 (−0.005, CI −0.026–0.019); calls 4.50 → 4.13 (ask −11%, investigate −21%), tokens −6%, budget stops 38 → 34; adversarial fails 9 → 14. Teacher timeout rerun started |
 | 2026-12-11 | RPO A on `core-test`: 0.894 vs refined 0.905 (−0.011, CI −0.040–0.019); no efficiency gain overall (calls 4.50 → 4.42, budget stops 38 → 40); investigate +0.075. Eval B running |
 | 2026-12-11 | Efficiency RPO B trained: margin 0.88, accuracy 0.98, loss 0.654, no early stop. Eval A running (GPU retrieval check passed), then eval B |

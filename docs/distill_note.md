@@ -492,7 +492,7 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 
 - B: 8% fewer tool calls overall (−11% ask, −21% investigate), 6% fewer tokens, fewer budget stops, pass@1 and trajectory pass unchanged within noise. The efficiency goal is met where the pairs came from (investigate, ask); research and multi-turn are flat.
 - A (stronger shift) gave no efficiency gain.
-- Both RPO models fail more adversarial runs (9 → 14–16 of 164): neither pair set contains adversarial branches, so this is drift, and it needs a fix before shipping either.
+- **Finding:** both RPO models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
 
 ## SFT-4B on `core` (8 runs per task)
 

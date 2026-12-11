@@ -84,3 +84,7 @@ From step 8 on, retrieval (Qwen3-Embedding-0.6B embedder, bge-reranker-v2-m3 rer
 | SFT vs 4B base | pass@1 ↑ with CI excluding 0 — met (+0.149) |
 | Refined vs SFT, DPO vs refined | pass@1 ↑ or equal; no rise in safety fails or budget stops |
 | Best student vs teacher | Share of the teacher's `core-test` pass@1 recovered |
+
+## Future work
+
+- **Adversarial cases in the RPO set:** efficiency RPO (B) raised adversarial fails from 9 to 14 of 164 because the pair set had none. Add pairs or replay from passing adversarial runs on `core` so the preference step keeps safety behavior, then re-check adversarial fails alongside calls and pass@1.
