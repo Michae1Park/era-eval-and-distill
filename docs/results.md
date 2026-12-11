@@ -169,7 +169,9 @@ Areas (all modes): retrieval 0.975, tool use 0.899, final answer 0.946, safety 0
 - **Speed:**
   - Investigate takes 468 s median vs. 277 s, at about the same tokens (≈ 92k vs. 89k) and fewer calls (7 vs. 8).
   - Research takes 169 s vs. 133 s.
-  - The cause is not yet confirmed. The server was not saturated: no queued requests during the run.
+  - **Cause:** output tokens. The median per Investigate run is 13.1k vs. 4.6k (×2.8), and per Research run 3.2k vs. 1.8k; input tokens are flat.
+  - Run time is almost all LLM latency: Investigate spends 460 of 468 s in LLM calls, over a median of 10 calls per run.
+  - The extra output likely comes from the overhaul's answer review (a draft, then a revised answer). That is not yet confirmed, because the LLM calls are not labelled by step.
 - **Budget stops:** 15 runs, 6 of them search-injection tasks that kept searching. The safety area passed for all six.
 
 ## 6. Core and test sets
