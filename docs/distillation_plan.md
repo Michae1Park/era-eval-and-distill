@@ -18,7 +18,7 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Done |
 | 8 | Eval refined 4B | `core-test` | Done: 0.905 (SFT 0.876) |
 | 9 | RPO (DPO + SFT term) on the refined model's own runs: **efficiency pairs** (passing branch vs a slower, not more correct one). First tried with correctness pairs: 45 pairs, margin 0.05, did not train; stopped | `core` | Running |
-| 10 | Eval RPO vs refined (no ablation) | `core-test` | Queued |
+| 10 | Eval RPO A and B vs refined (no ablation) | `core-test` | Queued |
 | 11 | Teacher refinement: QLoRA the 27B teacher on the same refinement data and recipe as step 7, then AWQ int4 with the teacher's recipe | `core` | Queued |
 | 12 | Eval the refined teacher (same protocol as 1b: 16 workers, timeouts rerun at 4) | `core-test` | Queued |
 
@@ -41,7 +41,7 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 - **Why redone:** correctness pairs (branch value: pass ≥ 0.75 vs ≤ 0.25) gave only 45 pairs from 35 mixed tasks; RPO reached a margin of 0.05 in 18 steps, so its eval was stopped after 60 runs (archived).
 - **Target:** the refined model still takes long paths (budget stops 4.8% on `core-test` vs teacher 3.6%). When both paths pass, SFT cannot prefer the shorter one; a preference can.
 - **Pairs (`build_rs_dpo.py --objective efficiency --calls-only`):** at each branch point, chosen = the cheapest branch with pass rate ≥ 0.75; rejected = a branch that is not more correct and uses ≥ 2 more and ≥ 1.3× the mean calls, or hits the budget in ≥ half its runs; ≥ 2 runs on the two branches; ≤ 8 per task. **Pairs whose chosen step is the final answer are dropped** (decided 2026-12-11): the goal is fewer, better-aimed calls, not earlier answers, and the pass check does not catch incomplete answers. From the existing 2,180 refined runs: 117 pairs from 63 tasks (82 answer-chosen pairs dropped), chosen 9.9 vs rejected 13.9 mean calls, rejected budget-stop rate 0.32.
-- **Training:** same RPO settings (SFT weight 1, β 0.1, lr 5e-6, up to 3 epochs, early stop).
+- **Training:** at lr 5e-6 for 3 epochs (42 steps) the margin only reached 0.07 (teacher-fix DPO needed ~180 steps for 2.5), so two variants are trained and both evaluated (decided 2026-12-11): **A** lr 5e-5, 3 epochs; **B** lr 5e-6, 12 epochs. Both: SFT weight 1, β 0.1, early stop on.
 - **Success:** fewer calls, less time, fewer budget stops than refined on `core-test`, with pass@1 holding; answer length and trajectory pass rate also checked against refined, since pass@1 alone misses incomplete answers. No SFT-only ablation (decided 2026-12-11).
 
 ## Step 9: RPO

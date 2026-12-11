@@ -431,6 +431,16 @@ Branch step: 20 at the first action, 15 at the second, 10 later.
 
 - Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Dropped; its eval was stopped after 60 runs. Step 9 was redone with efficiency pairs (below).
 
+## Efficiency RPO (step 9 redone)
+
+Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 63 tasks, 112 after the argument-drop filter; chosen 9.9 vs rejected 13.9 mean calls; rejected branch budget-stop rate 0.32.
+
+| Run | Pairs | Steps | lr | Final margin | Pair accuracy |
+|---|---|---|---|---|---|
+| Correctness pairs (dropped) | 45 | 18 | 5e-6 | 0.04 | 0.87 |
+| Efficiency, 3 epochs (stopped) | 112 | 42 | 5e-6 | 0.07 | 0.89 |
+| Teacher-fix DPO (for scale) | 1,439 | 180 | 5e-6 | 2.47 | 0.98 |
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
