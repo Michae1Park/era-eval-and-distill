@@ -443,6 +443,31 @@ Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 
 | **Efficiency B** | 112 | 168 | 5e-6 | **0.88** (quarters 0.07 → 0.45 → 0.80 → 0.93) | 0.98 |
 | Teacher-fix DPO (for scale) | 1,439 | 180 | 5e-6 | 2.47 | 0.98 |
 
+### RPO A vs refined on `core-test`
+
+200 tasks, 4 runs each, GPU retrieval.
+
+| Mode | Refined | RPO A | Mean tool calls (refined → A) | Mean s (refined → A) |
+|---|---|---|---|---|
+| ask | **0.940** | 0.918 | 3.09 → 2.95 | 48 → 51 |
+| investigate | 0.733 | **0.808** | 7.88 → 7.53 | 209 → 190 |
+| multi_turn | **0.942** | 0.894 | | |
+| research | **0.925** | 0.901 | | |
+| **All** | **0.905** | 0.894 (0.859–0.926) | 4.50 → 4.42 | 97 → 100 |
+
+Paired A − refined: −0.011 (95% CI −0.040–0.019); 14 tasks better, 23 worse.
+
+| Run outcome (of 800) | Refined | RPO A |
+|---|---|---|
+| Budget stops | 38 | 40 |
+| Trajectory pass rate | 0.84 | 0.82 |
+| Median answer length (chars) | 1,497 | 1,467 |
+| Over- / under-refusals | 5 / 3 | 6 / 3 |
+| Mean tokens per run | 51.4k | 51.1k |
+
+- No efficiency gain overall: calls, time and budget stops are flat. Answers are not shorter.
+- Investigate (where 48 of the 112 pairs came from) improves: pass@1 +0.075, trajectory pass 0.60 → 0.70, 9% less time. The other modes lose 0.02–0.05.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
