@@ -19,12 +19,22 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 8 | Eval refined 4B | `core-test` | Done: 0.905 (SFT 0.876) |
 | 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | Running |
 | 10 | Eval RPO | `core-test` | |
+| 11 | Teacher refinement: QLoRA the 27B teacher on the same refinement data and recipe as step 7, then AWQ int4 with the teacher's recipe | `core` | Queued |
+| 12 | Eval the refined teacher (same protocol as 1b: 16 workers, timeouts rerun at 4) | `core-test` | Queued |
 
 ## Step 7: refinement on teacher fixes
 
 - **Data:** the chosen side of the teacher-fix pairs only, no rejected side. Each example is the student's conversation up to the bad step plus the teacher's step; loss on that step only.
 - **Balance (as built):** fixes where the student answered and the teacher made another call instead are dropped (320), since they taught over-searching; at most 16 fixes per task; the 436 SFT conversations are mixed in as replay. 988 fix steps, 31% of them answers ([`distill_note.md`](distill_note.md#refinement-data-sft-on-teacher-fixes)).
 - **Iterate** if one round helps and the refined model still has many bad steps on `core`.
+
+## Steps 11–12: refined teacher (apples-to-apples)
+
+- **Why:** the refined 4B (0.905) beat the raw teacher (0.889), but only the student got the refinement stage. Training the teacher on the same data with the same recipe measures distillation efficiency; both are still evaluated in a single pass. (Self-refine at inference was rejected: the student has no test-time loop, and a fix-the-failed-runs loop on `core-test` would use the test labels.)
+- **Data:** `refine-core-k8-qwen36.jsonl`, the step 7 data with the fix rows' tool arguments re-rendered for the Qwen3.6 template (`True`/`False`/`None` → `true`/`false`/`null` in 344 rows; the only template difference). Replay conversations are rendered by the teacher's tokenizer at training time.
+- **Training:** QLoRA (4-bit NF4 base from bf16 `Qwen/Qwen3.6-27B`), LoRA r16, lr 1e-4, 2 epochs. Max length 24k if a probe on the 8 longest rows fits, otherwise 16k (drops longer rows); stops if 16k does not fit. Expect ~10–13 h.
+- **Serving:** the adapter is merged into the bf16 base on CPU, shard by shard (`merge_lora.py`; RAM is too small for a full bf16 load), then AWQ int4 with the teacher's recipe (`quant/quantize_awq.py`: W4 asymmetric, group 32, MSE observer, `cyankiwi/calibration`, same skipped layers) and the AWQ teacher's chat template, so the two teachers differ only by the fine-tuning.
+- **Compare:** raw teacher vs refined teacher (does the recipe help the teacher?), and refined teacher vs refined 4B (gap after the same treatment).
 
 ## Step 9: RPO
 

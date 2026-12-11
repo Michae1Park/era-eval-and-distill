@@ -20,6 +20,8 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 4. Relaunch, from the repo root (each skips what is finished; evals resume):
    - teacher eval not finished: `setsid nohup training/pipeline_teacher_core_test.sh >> results/logs/pipeline-teacher-core-test.log 2>&1 < /dev/null & disown`
    - then, or if it finished: `setsid nohup training/pipeline_refine_dpo.sh >> results/logs/pipeline-refine-dpo.log 2>&1 < /dev/null & disown`
+   - teacher timeout rerun (waits for the above): `setsid nohup training/pipeline_teacher_rerun_timeouts.sh >> results/logs/pipeline-teacher-rerun-timeouts.log 2>&1 < /dev/null & disown`. If it already dropped the timeouts but did not finish, do not rerun its drop step on the new traces: check `traces.jsonl.with-timeouts` exists and just resume the eval.
+   - steps 11–12 (wait for both): `setsid nohup training/pipeline_teacher_refine.sh >> results/logs/pipeline-teacher-refine.log 2>&1 < /dev/null & disown`. Skips a finished adapter, merge and AWQ. Delete a partial `training/runs/teacher-refine/merged` or `awq` folder first.
 5. A training step killed mid-run restarts from scratch (no checkpoints): delete its partial `training/runs/<name>` folder first.
 
 ## Next (unattended, started 2026-12-10 21:30)
@@ -43,6 +45,22 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 - If a step was interrupted mid-eval, drop the cut-off runs (`"status": "timeout"` with seconds over the limit) before rescoring.
 - After it finishes: write the results into `distill_note.md` (refined vs SFT, DPO vs refined, teacher ceiling).
 
+## Queued after step 10: steps 11–12 (refined teacher)
+
+`training/pipeline_teacher_refine.sh`, log `results/logs/pipeline-teacher-refine.log`, launched 2026-12-11 09:42. Waits for `pipeline_refine_dpo.sh` and `pipeline_teacher_rerun_timeouts.sh`.
+
+| Step | What | Output |
+|---|---|---|
+| 11a | Memory probe: 1 QLoRA step on the 8 longest rows at max length 24k, else 16k; stops if neither fits | `training/runs/teacher-refine-probe-*` |
+| 11b | QLoRA `Qwen/Qwen3.6-27B` on `refine-core-k8-qwen36.jsonl`: r16, lr 1e-4, 2 epochs (~10–13 h) | `training/runs/teacher-refine/adapter` |
+| 11c | Merge into the bf16 base on CPU, shard by shard (~54 GB on disk) | `training/runs/teacher-refine/merged` |
+| 11d | AWQ int4, teacher's recipe and chat template | `training/runs/teacher-refine/awq` |
+| 12 | Serve on 8001 (0.92); `core-test` k=4 at 16 workers, drop timeouts, rerun at 4; stats vs teacher and vs refined 4B | `results/core-test-teacher-refine-2314fd7` |
+
+- Prepared and checked: bf16 base downloaded (52 GB); llm-compressor env in `training/quant/.venv`; AWQ recipe matched to the teacher's config and smoke-tested on the 4B (served by vLLM, correct answer); merge matches Unsloth's on the refined 4B (max diff 0.002, bf16 rounding); all 1,424 teacher rows encode with the Qwen3.6 tokenizer.
+- Disk: 161 GB free before the download; base 52 + merged 54 + AWQ ~17 leaves ~38 GB.
+- Expected done: ~20 h after step 10 and the timeout rerun.
+
 ## Tests
 
 Run before launching or changing a pipeline (CPU only, ~1 min):
@@ -63,6 +81,8 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | SFT-4B k=8 sample on `core` (with telemetry) | `results/core-4b-sft-k8-2314fd7` |
 | Refinement data (step 7) | `training/data/refine-core-k8.jsonl` (`build_refine.py`) |
 | Teacher fixes | `training/data/dpo-core-k8.jsonl` (1,564), `dpo-core-k8-filtered.jsonl` (1,440; `filter_dpo.py` removes argument-dropping fixes); built by `build_dpo.py` |
+| Teacher refinement data (step 11) | `training/data/refine-core-k8-qwen36.jsonl` (`retemplate_qwen36.py`) |
+| Teacher refinement code | `training/pipeline_teacher_refine.sh`, `merge_lora.py`, `quant/quantize_awq.py`, `sft.py --load-in-4bit --no-merge` |
 | Archive (old experiments, RPO/DPO and rejection-sampling DPO runs, old scripts) | `results/archive/`, `training/archive/` |
 
 ## Machine state
@@ -80,6 +100,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 - Launch long jobs with `setsid nohup ... < /dev/null & disown`; stop them by PID (`pkill -f` matches the calling shell).
 - A retrieval out-of-memory error is not caught by the agent's tools: it becomes a failed run and lowers the score instead of crashing. With the teacher on the GPU, 16 concurrent reranks ran out of memory in ~5 GB.
+- Unpinned Python can segfault (cores 0–15): every Python call in a pipeline goes through `taskset -c 16-31`, including inline `python3 -` checks.
 - `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` is needed: ROS on `PYTHONPATH` registers pytest plugins that fail to import.
 - Never commit changes under `eval/` or tracked `training/data/` while an eval runs: `run.py` refuses dirty frozen files and a resume rejects a changed eval stamp.
 - vLLM reserves KV cache up to `--gpu-memory-utilization`: the 4B needs ~9 GB, so 0.40 leaves room to train alongside an eval.
@@ -96,6 +117,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Queued steps 11–12: refined teacher (QLoRA 27B on the same data, AWQ with the teacher's recipe, same eval protocol); 87 tests passing |
 | 2026-12-11 | Step 8: refined 4B 0.905 vs SFT 0.876; step 9a sampling |
 | 2026-12-11 | Step 7 done (loss 0.048); step 8 running with GPU retrieval |
 | 2026-12-11 | Teacher `core-test` done: 0.889 (SFT 0.876); step 7 started |
