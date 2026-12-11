@@ -7,7 +7,8 @@ from statistics import median
 from agentic import BANDS, band, far_off
 
 RESULTS = Path(__file__).resolve().parents[2] / "results" / "forecast"
-MARKS = ((1.0, "big win"), (0.25, "win"), (-0.25, "tie"), (-1.0, "loss"), (float("-inf"), "big loss"))
+MARKS = ((1.0, "big win"), (0.5, "win"), (0.1, "small win"), (-0.1, "tie"), (-0.5, "small loss"), (-1.0, "loss"),
+         (float("-inf"), "big loss"))
 ORDER = [name for _, name in MARKS]
 MIN_AGGREGATE = 5
 
@@ -73,8 +74,8 @@ def main() -> None:
             for r in csv.DictReader((out / "forecasts.csv").open())]
     lines = [f"# {args.label} (publishable)", "",
              "Consensus is shown only as aggregates and as a mark per forecast. The margin is consensus's absolute error "
-             "minus the agent's, in ballpark bands (revenue 2%; EPS 10% or 0.05): big win ≥ 1 band, win ≥ 0.25, tie within ±0.25, "
-             "loss ≥ −1, big loss below. ✓ = within the band. EPS is compared only where the street figure is on a "
+             "minus the agent's, in ballpark bands (revenue 2%; EPS 10% or 0.05): big win ≥ 1 band, win ≥ 0.5, small win ≥ 0.1, "
+             "tie within ±0.1, small loss ≥ −0.5, loss ≥ −1, big loss below. ✓ = within the band. EPS is compared only where the street figure is on a "
              "GAAP basis. The consensus median is omitted below "
              f"{MIN_AGGREGATE} comparable forecasts.", ""]
     for metric in BANDS:

@@ -86,8 +86,8 @@ Run `full1-1520e32` (`eval/forecast/nongaap.py --subset eval/forecast/corpus/non
 
 | Forecast | Agent error | Default bridge | vs. consensus | Meets target |
 |---|---|---|---|---|
-| BKNG Q1 | −8.4% ✓ | −6.9% ✓ | loss | ✓ |
-| BKNG Q2 | −6.8% ✓ | −6.8% ✓ | loss | ✓ |
+| BKNG Q1 | −8.4% ✓ | −6.9% ✓ | small loss | ✓ |
+| BKNG Q2 | −6.8% ✓ | −6.8% ✓ | small loss | ✓ |
 | BKNG Q3 | −3.7% ✓ | −3.7% ✓ | tie | ✓ |
 | EXPE Q1 | −30.0% | −35.1% | tie | ✓ (on par with consensus) |
 | EXPE Q2 | −6.2% ✓ | −5.1% ✓ | basis differs | ✓ |

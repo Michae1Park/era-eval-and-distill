@@ -326,7 +326,7 @@ The judge errs toward strictness on sufficiency, so sufficiency@8 = 0.898 is if 
 | **Teacher** (ablation, `llm`) | Qwen3.6-27B proposes values for the drivers guidance doesn't anchor, within bounds and with cited evidence. Code builds the model. |
 | **Improved teacher** (agent `a211d08`) | The teacher proposer after the fixes in §8.3: 3 votes, the events review as input, and below-the-line drivers. |
 
-**Consensus data policy:** consensus comes from Alpha Vantage, whose terms license the data for personal, non-commercial use. This open-source write-up therefore shows consensus only as aggregates (counts, medians over ≥ 5 forecasts) and as a graded mark per forecast: big win, win, tie, loss or big loss, by the margin in ballpark bands. Exact consensus values and per-forecast consensus errors stay in the gitignored `results/`. `eval/forecast/public.py` builds the publishable tables.
+**Consensus data policy:** consensus comes from Alpha Vantage, whose terms license the data for personal, non-commercial use. This open-source write-up therefore shows consensus only as aggregates (counts, medians over ≥ 5 forecasts) and as a graded mark per forecast, by the margin in ballpark bands: big win (≥ 1 band), win (≥ 0.5), small win (≥ 0.1), tie (within ±0.1), small loss, loss, big loss (the same in reverse; seven grades since 2026-12-11, five before). Exact consensus values and per-forecast consensus errors stay in the gitignored `results/`. `eval/forecast/public.py` builds the publishable tables.
 
 ### 8.2 Results
 
@@ -452,12 +452,12 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 |---|---|---|---|
 | **Revenue** within 2% (24) | 9 | 9 | 10 |
 | Revenue median % error (24) | 2.5% | 2.5% | 2.1% |
-| Revenue marks vs. consensus | big win 2, win 5, tie 8, loss 4, big loss 5 | | |
+| Revenue marks vs. consensus | big win 2, small win 7, tie 2, small loss 6, loss 2, big loss 5 | | |
 | **GAAP EPS** median % error (all 23) | **17.9%** | 24.3% | |
 | EPS within the band (all 23) | 5 | 8 | |
 | EPS median % error (12 same-basis) | **12.4%** | 12.1% | 17.8% |
 | EPS within the band (12 same-basis) | 4 | 5 | 6 |
-| EPS marks vs. consensus (12 same-basis) | big win 3, win 2, tie 2, loss 3, big loss 2 | | |
+| EPS marks vs. consensus (12 same-basis) | big win 3, win 1, small win 1, small loss 3, loss 2, big loss 2 | | |
 
 **Against the pass criteria:**
 
@@ -471,7 +471,7 @@ Revenue and the KPIs are in USD millions, except nights and room nights, which a
 | Holdout | see below | ✓ |
 
 **Reading:** on par with street consensus, not ahead of it.
-- On same-basis EPS the agent's median error is below consensus's (12.4% vs. 17.8%), and its wins and losses balance (5 and 5).
+- On same-basis EPS the agent's median error is below consensus's (12.4% vs. 17.8%), though it wins 5 and loses 7. 3 of the wins are big, against 2 of the losses.
 - On revenue it trails consensus by about half a point of median error and one ballpark hit.
 - Consensus has a quarter more information (it is set just before the release; the agent forecasts at the prior release).
 - Most large misses are shared with consensus. Eight forecasts are far off (more than 3 bands) for the defaults and consensus alike. Six are EPS: below-the-line swings at UBER Q1 and Q3, TRIP Q1 and Q3 and LYFT Q3, and EXPE Q1, whose actual is near zero. Two are revenue: BKNG Q3, and TRIP Q2, a basis break.
@@ -499,9 +499,9 @@ The common pattern is a recent pattern treated as recurring.
 
 | Forecast | Revenue: agent | defaults | vs. consensus | EPS: agent | defaults | vs. consensus |
 |---|---|---|---|---|---|---|
-| ABNB Q4 | **−1.7% ✓** | −3.2% | win | +19.6% | −23.3% | tie |
-| BKNG Q4 | −4.1% | −4.4% | loss | **−5.0% ✓** | −5.5% ✓ | basis differs |
-| UBER Q4 (far off) | −0.3% ✓ | −0.8% ✓ | tie | +463% | +434% | tie |
+| ABNB Q4 | **−1.7% ✓** | −3.2% | small win | +19.6% | −23.3% | small loss |
+| BKNG Q4 | −4.1% | −4.4% | small loss | **−5.0% ✓** | −5.5% ✓ | basis differs |
+| UBER Q4 (far off) | −0.3% ✓ | −0.8% ✓ | tie | +463% | +434% | small loss |
 
 - **Revenue:** 2/3 within 2%, vs. 1/3 for the defaults and for consensus.
 - **EPS:** no forecast is clearly worse than both the defaults and consensus.
