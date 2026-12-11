@@ -28,7 +28,7 @@ while pgrep -f "pipeline_teacher_core_test.sh|pipeline_refine_dpo.sh" >/dev/null
 
 step "drop teacher timeouts (16 workers on 1 GPU; the baseline ran 4 workers on 2 GPUs with none)"
 cp $TRACES $TRACES.with-timeouts
-python3 - $TRACES <<'PY'
+"${PIN[@]}" python3 - $TRACES <<'PY'
 import json, sys
 rows = [json.loads(line) for line in open(sys.argv[1])]
 kept = [r for r in rows if r.get("status") != "timeout"]

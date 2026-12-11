@@ -65,6 +65,9 @@ def main() -> None:
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--load-in-4bit", action="store_true")
+    ap.add_argument("--max-steps", type=int, default=-1)
+    ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args()
 
     import torch
@@ -73,7 +76,7 @@ def main() -> None:
     from unsloth import FastLanguageModel
 
     model, processor = FastLanguageModel.from_pretrained(args.base, max_seq_length=args.max_len,
-                                                         load_in_4bit=False, dtype=torch.bfloat16)
+                                                         load_in_4bit=args.load_in_4bit, dtype=torch.bfloat16)
     tokenizer = getattr(processor, "tokenizer", processor)
     rows = [encode(tokenizer, r) for r in map(json.loads, args.data.open())]
     kept = [r for r in rows if len(r["input_ids"]) <= args.max_len and any(x != -100 for x in r["labels"])]
@@ -96,6 +99,7 @@ def main() -> None:
             per_device_train_batch_size=1,
             gradient_accumulation_steps=args.accum,
             num_train_epochs=args.epochs,
+            max_steps=args.max_steps,
             learning_rate=args.lr,
             lr_scheduler_type="cosine",
             warmup_steps=2,
@@ -111,11 +115,12 @@ def main() -> None:
     result = trainer.train()
     args.out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(args.out / "adapter")
-    model.save_pretrained_merged(str(args.out / "merged"), processor, save_method="merged_16bit")
-    base = serving_source(args.base)
-    for name in SERVING_FILES:
-        if (base / name).exists() and not (args.out / "merged" / name).exists():
-            shutil.copy(base / name, args.out / "merged" / name)
+    if not args.no_merge:
+        model.save_pretrained_merged(str(args.out / "merged"), processor, save_method="merged_16bit")
+        base = serving_source(args.base)
+        for name in SERVING_FILES:
+            if (base / name).exists() and not (args.out / "merged" / name).exists():
+                shutil.copy(base / name, args.out / "merged" / name)
     log = {"args": {k: str(v) for k, v in vars(args).items()}, "data": stats,
            "train_loss": result.training_loss, "history": trainer.state.log_history}
     (args.out / "train_log.json").write_text(json.dumps(log, indent=1))
