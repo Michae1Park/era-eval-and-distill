@@ -402,6 +402,35 @@ Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 t
 - Gains in every mode; the refined 4B passes the teacher's `core-test` score (teacher timeouts still to rerun).
 - Fewer over-refusals, slightly more under-refusals and adversarial fails: watch after RPO.
 
+## RPO pairs and training (step 9)
+
+Refined 4B sampled k=4 on `core` (1,200 runs); the 35 tasks with both passing and failing runs topped up to k=32 (980 more runs). Branch-value pairs: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task.
+
+| Funnel | Count |
+|---|---|
+| Branch points | 946 |
+| Branches too close in pass rate | 407 |
+| Too few runs on the two branches | 494 |
+| **Pairs** (27 tasks; argument-drop filter removed 0) | **45** |
+
+| Mode | Pairs |
+|---|---|
+| investigate | 27 |
+| ask | 10 |
+| multi_turn | 6 |
+| research | 2 |
+
+Branch step: 20 at the first action, 15 at the second, 10 later.
+
+| RPO training | Value |
+|---|---|
+| Steps (3 epochs, accum 8) | 18 |
+| Mean loss (preference + SFT) | 0.736 |
+| Reward margin, first → last steps | 0.002 → 0.05 |
+| Early stop | Not reached (loss far above 0.3) |
+
+- Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Expect the RPO model to score about the same as the refined model.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.

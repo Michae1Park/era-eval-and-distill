@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Step 9a sampling of the refined 4B on `core`, since 2026-12-11 07:31:** k=4 (1,200 runs) with telemetry and GPU retrieval, done ~09:15; then the k=32 top-up on mixed tasks, pairs, RPO, step 10.
+**Step 10 eval of the RPO model, since 2026-12-11 12:44:** `core-test` k=4, GPU retrieval, done ~14:15. Step 9 gave only 45 pairs (27 tasks), 18 RPO steps, margin 0.05: RPO barely moved the model.
 
 **Step 8 done 07:31:** refined 4B 0.905 on `core-test` vs SFT 0.876 (+0.029, CI −0.001–0.060) and teacher 0.889.
 
@@ -117,6 +117,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Step 9: 35 mixed tasks, 45 branch-value pairs, RPO 18 steps with margin 0.05 (barely trained); step 10 running |
 | 2026-12-11 | Agent version marked in `equity-research-agent`: branch `distill`, tag `distill-v1` at `2314fd7` (local, not pushed); all models ran with prompt set `27b` |
 | 2026-12-11 | Decision: if step 11 trains at 16k, drop the 14 rows that do not fit (all replay, 5.4% of targets); no 4B rerun, finished steps are frozen. Real per-call contexts: `core-test` max 22.6k, never over 24k; serving stays at 32k |
 | 2026-12-11 | Queued steps 11–12: refined teacher (QLoRA 27B on the same data, AWQ with the teacher's recipe, same eval protocol); 87 tests passing |
