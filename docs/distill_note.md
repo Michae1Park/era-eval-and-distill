@@ -429,7 +429,7 @@ Branch step: 20 at the first action, 15 at the second, 10 later.
 | Reward margin, first → last steps | 0.002 → 0.05 |
 | Early stop | Not reached (loss far above 0.3) |
 
-- Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Expect the RPO model to score about the same as the refined model.
+- Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Dropped; its eval was stopped after 60 runs. Step 9 was redone with efficiency pairs (below).
 
 ## SFT-4B on `core` (8 runs per task)
 

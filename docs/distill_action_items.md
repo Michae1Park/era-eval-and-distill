@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Step 10 eval of the RPO model, since 2026-12-11 12:44:** `core-test` k=4, GPU retrieval, done ~14:15. Step 9 gave only 45 pairs (27 tasks), 18 RPO steps, margin 0.05: RPO barely moved the model.
+**Efficiency RPO (redone step 9 + 10), since 2026-12-11 12:57:** `training/pipeline_efficiency_rpo.sh`, log `results/logs/pipeline-efficiency-rpo.log`: efficiency pairs (199 from the existing refined runs), RPO, then `core-test` eval as `core-test-4b-refine-rpo-eff-2314fd7`, stats vs refined and SFT. ~2 h. The teacher timeout rerun and steps 11–12 wait for it.
 
 **Step 8 done 07:31:** refined 4B 0.905 on `core-test` vs SFT 0.876 (+0.029, CI −0.001–0.060) and teacher 0.889.
 
@@ -20,6 +20,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 4. Relaunch, from the repo root (each skips what is finished; evals resume):
    - teacher eval not finished: `setsid nohup training/pipeline_teacher_core_test.sh >> results/logs/pipeline-teacher-core-test.log 2>&1 < /dev/null & disown`
    - then, or if it finished: `setsid nohup training/pipeline_refine_dpo.sh >> results/logs/pipeline-refine-dpo.log 2>&1 < /dev/null & disown`
+   - efficiency RPO (steps 9–10 redone): `setsid nohup training/pipeline_efficiency_rpo.sh >> results/logs/pipeline-efficiency-rpo.log 2>&1 < /dev/null & disown`
    - teacher timeout rerun (waits for the above): `setsid nohup training/pipeline_teacher_rerun_timeouts.sh >> results/logs/pipeline-teacher-rerun-timeouts.log 2>&1 < /dev/null & disown`. If it already dropped the timeouts but did not finish, do not rerun its drop step on the new traces: check `traces.jsonl.with-timeouts` exists and just resume the eval.
    - steps 11–12 (wait for both): `setsid nohup training/pipeline_teacher_refine.sh >> results/logs/pipeline-teacher-refine.log 2>&1 < /dev/null & disown`. Skips a finished adapter, merge and AWQ. Delete a partial `training/runs/teacher-refine/merged` or `awq` folder first.
 5. A training step killed mid-run restarts from scratch (no checkpoints): delete its partial `training/runs/<name>` folder first.
@@ -117,6 +118,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-10 | SFT-4B k=8 on `core` (0.886); 1,440 teacher fixes built and checked |
 | 2026-12-10 | DPO (with SFT term) on the teacher fixes: tripled budget stops; eval stopped at 336/800 and archived |
 | 2026-12-10 | Rejection-sampling DPO from SFT-4B: no learning signal (margin ~0.03); archived without eval |
+| 2026-12-11 | Correctness RPO dropped (45 pairs, margin 0.05); its eval stopped at 60 runs and archived with its model and pairs (`*-branch`). Step 9 redone as efficiency RPO (199 pairs), no SFT-only ablation; teacher jobs requeued behind it; 96 tests passing |
 | 2026-12-11 | Step 9: 35 mixed tasks, 45 branch-value pairs, RPO 18 steps with margin 0.05 (barely trained); step 10 running |
 | 2026-12-11 | Agent version marked in `equity-research-agent`: branch `distill`, tag `distill-v1` at `2314fd7` (local, not pushed); all models ran with prompt set `27b` |
 | 2026-12-11 | Decision: if step 11 trains at 16k, drop the 14 rows that do not fit (all replay, 5.4% of targets); no 4B rerun, finished steps are frozen. Real per-call contexts: `core-test` max 22.6k, never over 24k; serving stays at 32k |

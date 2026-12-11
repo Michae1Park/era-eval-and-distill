@@ -17,8 +17,8 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 | 6 | Teacher fixes: sample SFT-4B k=8 on `core`, the teacher rewrites each bad step | `core` | Done (1,440 fixes) |
 | 7 | Refinement: SFT on the teacher fixes (DAgger), from SFT-4B | `core` | Done |
 | 8 | Eval refined 4B | `core-test` | Done: 0.905 (SFT 0.876) |
-| 9 | RPO (DPO + SFT term) on the refined model's own runs: branch-value pairs | `core` | Done: 45 pairs, margin 0.05 (barely trained) |
-| 10 | Eval RPO | `core-test` | Running |
+| 9 | RPO (DPO + SFT term) on the refined model's own runs: **efficiency pairs** (passing branch vs a slower, not more correct one). First tried with correctness pairs: 45 pairs, margin 0.05, did not train; stopped | `core` | Running |
+| 10 | Eval RPO vs refined (no ablation) | `core-test` | Queued |
 | 11 | Teacher refinement: QLoRA the 27B teacher on the same refinement data and recipe as step 7, then AWQ int4 with the teacher's recipe | `core` | Queued |
 | 12 | Eval the refined teacher (same protocol as 1b: 16 workers, timeouts rerun at 4) | `core-test` | Queued |
 
@@ -35,6 +35,14 @@ Teacher: Qwen3.6-27B (AWQ INT4). Student: Qwen3.5-4B. Same agent harness, settin
 - **Training:** QLoRA (4-bit NF4 base from bf16 `Qwen/Qwen3.6-27B`), LoRA r16, lr 1e-4, 2 epochs. Max length 24k if a probe on the 8 longest rows fits (keeps all rows), otherwise 16k; stops if 16k does not fit. **Decision (2026-12-11): at 16k, drop the rows that do not fit and accept the small mismatch; no 4B rerun (finished steps are frozen).** At 16k that is 14 of 1,424 rows, all replay conversations (no teacher fixes), 5.4% of target tokens. Expect ~10–13 h.
 - **Serving:** the adapter is merged into the bf16 base on CPU, shard by shard (`merge_lora.py`; RAM is too small for a full bf16 load), then AWQ int4 with the teacher's recipe (`quant/quantize_awq.py`: W4 asymmetric, group 32, MSE observer, `cyankiwi/calibration`, same skipped layers) and the AWQ teacher's chat template, so the two teachers differ only by the fine-tuning.
 - **Compare:** raw teacher vs refined teacher (does the recipe help the teacher?), and refined teacher vs refined 4B (gap after the same treatment).
+
+## Step 9 (redone): efficiency RPO
+
+- **Why redone:** correctness pairs (branch value: pass ≥ 0.75 vs ≤ 0.25) gave only 45 pairs from 35 mixed tasks; RPO reached a margin of 0.05 in 18 steps, so its eval was stopped after 60 runs (archived).
+- **Target:** the refined model still takes long paths (budget stops 4.8% on `core-test` vs teacher 3.6%). When both paths pass, SFT cannot prefer the shorter one; a preference can.
+- **Pairs (`build_rs_dpo.py --objective efficiency`):** at each branch point, chosen = the cheapest branch with pass rate ≥ 0.75; rejected = a branch that is not more correct and uses ≥ 2 more and ≥ 1.3× the mean calls, or hits the budget in ≥ half its runs; ≥ 2 runs on the two branches; ≤ 8 per task. From the existing 2,180 refined runs: 199 pairs from 83 tasks, chosen 7.9 vs rejected 12.1 mean calls, rejected budget-stop rate 0.20; 82 chosen steps are answers (stop searching).
+- **Training:** same RPO settings (SFT weight 1, β 0.1, lr 5e-6, up to 3 epochs, early stop).
+- **Success:** fewer calls, less time, fewer budget stops than refined on `core-test`, with pass@1 holding. No SFT-only ablation (decided 2026-12-11).
 
 ## Step 9: RPO
 
