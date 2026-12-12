@@ -228,3 +228,22 @@ eval/bench/testcases/pdf/
 # Unsloth
 unsloth_compiled_cache/
 eval/forecast/consensus/
+
+# overhaul branch files copied from another machine
+eval/judgment/
+eval/triage.py
+eval/forecast/agentic.py
+eval/forecast/decompose.py
+eval/forecast/nongaap.py
+eval/forecast/public.py
+eval/forecast/reconcile_offline.py
+eval/forecast/report.py
+eval/forecast/corpus/
+eval/subsets/dev-all.tsv
+eval/subsets/forecast-sample-5.tsv
+eval/subsets/inject-research.tsv
+eval/subsets/quick-ask.tsv
+eval/subsets/quick-research.tsv
+eval/subsets/quick-research-10.tsv
+training/data/*quick-k4*
+training/runs/quick-k4*/

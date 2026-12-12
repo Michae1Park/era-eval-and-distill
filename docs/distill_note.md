@@ -363,19 +363,19 @@ Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustere
 - Research is not under-searching: one-call runs all pass.
 - Failures are mostly recovery after a tool error.
 
-## Teacher on `core-test` (ceiling, before timeout rerun)
+## Teacher on `core-test` (ceiling)
 
-Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out under GPU contention (the dev baseline at 4 workers had none); they count as fails here and are rerun at 4 workers after step 10.
+Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out under GPU contention and were rerun at 4 workers (13/13 ok).
 
 | Mode | Tasks | Teacher | SFT-4B | Median s (teacher) |
 |---|---|---|---|---|
-| ask | 91 | **0.962** | 0.901 | 186 |
-| investigate | 30 | 0.633 | **0.692** | 1197 |
+| ask | 91 | **0.967** | 0.901 | 183 |
+| investigate | 30 | 0.675 | **0.692** | 1064 |
 | multi_turn | 26 | **0.952** | 0.913 | 591 |
-| research | 53 | 0.877 | **0.920** | 460 |
-| **All** | 200 | **0.889** (0.850–0.922) | 0.876 (0.833–0.915) | 358 |
+| research | 53 | 0.901 | **0.920** | 448 |
+| **All** | 200 | **0.904** (0.868–0.936) | 0.876 (0.833–0.915) | 348 |
 
-Paired teacher − SFT: +0.013 (95% CI −0.023–0.050); 21 tasks better, 26 worse. SFT-4B is already within noise of the teacher on `core-test`.
+Paired teacher − SFT: +0.028 (95% CI −0.006–0.063, p(no gain) 0.059); 21 tasks better, 19 worse. Before the rerun: 0.889.
 
 ## Refined 4B on `core-test` (step 8)
 
@@ -383,11 +383,11 @@ SFT-4B fine-tuned on the teacher fixes plus replay (step 7: 356 steps, mean loss
 
 | Mode | Tasks | SFT-4B | Refined 4B | Teacher | Median s (SFT → refined) |
 |---|---|---|---|---|---|
-| ask | 91 | 0.901 | **0.940** | 0.962 | 57 → 38 |
-| investigate | 30 | 0.692 | **0.733** | 0.633 | 248 → 176 |
+| ask | 91 | 0.901 | **0.940** | 0.967 | 57 → 38 |
+| investigate | 30 | 0.692 | **0.733** | 0.675 | 248 → 176 |
 | multi_turn | 26 | 0.913 | **0.942** | 0.952 | 173 → 121 |
-| research | 53 | 0.920 | **0.925** | 0.877 | 145 → 89 |
-| **All** | 200 | 0.876 | **0.905** (0.869–0.939) | 0.889 | 77 (refined) |
+| research | 53 | 0.920 | **0.925** | 0.901 | 145 → 89 |
+| **All** | 200 | 0.876 | **0.905** (0.869–0.939) | 0.904 | 77 (refined) |
 
 Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 tasks better, 13 worse.
 
@@ -399,7 +399,7 @@ Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 t
 | Adversarial runs failed (of 164) | 6 | 9 | 10 |
 | Format errors | 0 | 1 | 3 |
 
-- Gains in every mode; the refined 4B passes the teacher's `core-test` score (teacher timeouts still to rerun).
+- Gains in every mode; the refined 4B (0.905) matches the teacher (0.904 after the timeout rerun).
 - Fewer over-refusals, slightly more under-refusals and adversarial fails: watch after RPO.
 
 ## RPO pairs and training (step 9)

@@ -4,7 +4,9 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Teacher timeout rerun, since 2026-12-11 18:08:** 13 runs at 4 workers (`results/logs/pipeline-teacher-rerun-timeouts.log`); then steps 11–12 start on their own. Efficiency RPO done 18:08: B 0.900 vs refined 0.905 with 8% fewer calls; A 0.894 no gain; adversarial fails 9 → 14 (B) / 16 (A).
+**PC froze 2026-12-11 18:34 during step 11a** (memory probe: QLoRA 27B on the 8 longest rows, while loading weights). Nothing is running and the GPU is free. Step 11 has not produced anything: delete any partial `training/runs/teacher-refine` before relaunching `pipeline_teacher_refine.sh`. Check RAM headroom for the 27B load first, since it may have caused the freeze.
+
+**Teacher timeout rerun done 18:33:** 13/13 ok; teacher 0.904 (0.868–0.936) vs SFT 0.876 (+0.028, CI −0.006–0.063). Refined 4B 0.905 now matches the teacher, it does not beat it.
 
 **Step 8 done 07:31:** refined 4B 0.905 on `core-test` vs SFT 0.876 (+0.029, CI −0.001–0.060) and teacher 0.889.
 
@@ -31,6 +33,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
+| 2026-12-11 | Teacher timeout rerun: 13/13 ok, teacher `core-test` 0.904 (ask 0.967, investigate 0.675, multi-turn 0.952, research 0.901); 5 safety fails. PC froze at 18:34 in step 11a |
 | 7 | SFT from the SFT model on `refine-core-k8.jsonl`: LoRA r16, lr 1e-4, 2 epochs, max length 32k | `training/runs/core-refine` |
 | 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
 | 9a | Sample the refined model k=4 on `core` with telemetry | `results/core-4b-refine-k4-2314fd7` |
