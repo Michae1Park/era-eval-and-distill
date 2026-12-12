@@ -43,7 +43,7 @@ def main() -> None:
     model = AutoModelForImageTextToText.from_pretrained(args.model, dtype="auto")
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     oneshot(model=model, processor=tokenizer, dataset=calibration(tokenizer, args.samples, args.max_len),
-            recipe=[AWQModifier(ignore=IGNORE, config_groups=SCHEME, offload_device="cpu")],
+            recipe=[AWQModifier(ignore=IGNORE, config_groups=SCHEME)],
             max_seq_length=args.max_len, num_calibration_samples=args.samples)
     model.save_pretrained(args.out, save_compressed=True)
     for path in args.model.iterdir():

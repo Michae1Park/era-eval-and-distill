@@ -66,7 +66,7 @@ test -s $RUN/merged/model.safetensors.index.json || CUDA_VISIBLE_DEVICES= "${PIN
   training/merge_lora.py --base "$(snapshot $BASE)" --adapter $RUN/adapter --out $RUN/merged
 
 step "11d. AWQ int4 with the teacher's recipe"
-test -s $RUN/awq/config.json || CUDA_VISIBLE_DEVICES=0 "${PIN[@]}" training/quant/.venv/bin/python training/quant/quantize_awq.py \
+test -s $RUN/awq/config.json || CUDA_VISIBLE_DEVICES=0 "${PIN[@]}" training/quant/.venv/bin/python training/quant/quantize_awq.py --samples 128 \
   $RUN/merged --out $RUN/awq
 cp "$(snapshot $TEACHER_AWQ)/chat_template.jinja" $RUN/awq/chat_template.jinja
 
