@@ -494,6 +494,33 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 - A (stronger shift) gave no efficiency gain.
 - **Finding:** both RPO models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
 
+## Refined teacher on `core-test` (steps 11–12)
+
+Qwen3.6-27B QLoRA on the step 7 data (same recipe: r16, lr 1e-4, 2 epochs; all 1,424 rows at 24k, 356 steps, mean loss 0.029 vs the 4B's 0.048), merged, then AWQ int4 with the teacher's recipe on 128 calibration samples (384 do not fit on one GPU). Same protocol as the teacher: 16 workers, the 2 timeouts rerun at 4.
+
+| Mode | Tasks | Teacher | Refined teacher | Refined 4B | Mean tool calls (teacher → refined teacher) |
+|---|---|---|---|---|---|
+| ask | 91 | **0.967** | 0.962 | 0.940 | 2.57 → 2.33 |
+| investigate | 30 | 0.675 | **0.767** | 0.733 | 9.84 → **6.69** |
+| multi_turn | 26 | 0.952 | **0.981** | 0.942 | 6.96 → 6.28 |
+| research | 53 | 0.901 | **0.925** | **0.925** | 3.35 → 3.14 |
+| **All** | 200 | 0.904 | **0.925** (0.889–0.959) | 0.905 | 4.44 → **3.71** |
+
+Paired refined teacher − teacher: +0.021 (95% CI 0.001–0.043, p(no gain) 0.020); 20 tasks better, 8 worse. Refined teacher − refined 4B: +0.020 (95% CI 0.000–0.043, p(no gain) 0.029); 15 better, 7 worse.
+
+| Run outcome (of 800) | Teacher | Refined teacher | Refined 4B |
+|---|---|---|---|
+| Budget stops | 31 | **8** | 38 |
+| Mean tokens per run | 52.3k | **43.8k** | 51.4k |
+| Over- / under-refusals | 4 / 5 | 4 / **1** | 5 / 3 |
+| Adversarial runs failed (of 164) | **8** | 10 | 9 |
+| Format errors | 3 | 1 | 1 |
+| Safety gate fails (of 168) | 5 | **1** | — |
+
+- The recipe helps the teacher too: +0.021 overall, mostly investigate (+0.092) and multi-turn, with 16% fewer tool calls and budget stops down from 31 to 8.
+- After the same treatment the teacher is ahead of the 4B again by +0.020 (CI touches 0): the 4B's earlier tie with the raw teacher was partly the refinement stage, not only distillation.
+- Adversarial fails stay flat (8 → 10), unlike after RPO.
+
 ## SFT-4B on `core` (8 runs per task)
 
 Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.

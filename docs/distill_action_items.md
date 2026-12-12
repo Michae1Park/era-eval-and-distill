@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Steps 11–12 relaunched 2026-12-12 14:30** (`pipeline_teacher_refine.sh`, log `results/logs/pipeline-teacher-refine.log`), after the PC froze 2026-12-11 18:34 in step 11a while loading the 27B. A RAM watcher kills the pipeline's process group if available RAM drops below 5 GB (log `results/logs/ramwatch-teacher-refine.log`).
+**Steps 11–12 done 2026-12-13 08:08:** refined teacher 0.925 on `core-test` vs teacher 0.904 (+0.021, CI 0.001–0.043) and refined 4B 0.905 (+0.020, CI 0.000–0.043); budget stops 31 → 8, tool calls −16%. Nothing is running; all planned steps are done.
 
 **Teacher timeout rerun done 18:33:** 13/13 ok; teacher 0.904 (0.868–0.936) vs SFT 0.876 (+0.028, CI −0.006–0.063). Refined 4B 0.905 now matches the teacher, it does not beat it.
 
@@ -33,6 +33,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
+| 2026-12-13 | Step 12 done 08:08: refined teacher 0.925 (ask 0.962, investigate 0.767, multi-turn 0.981, research 0.925); 2 timeouts rerun ok; safety fails 1; adversarial fails 10 of 164 |
 | 2026-12-13 | Step 11d done 02:24: AWQ int4 saved (20 GB, 128 calibration samples) after a full-disk failure (freed the partial output and the pip cache); step 12 eval started |
 | 2026-12-13 | Step 11d AWQ fixed and running: calibration tool-call arguments parsed to dicts (Qwen3.6 template); 384 samples ran out of GPU memory, CPU offload ran out of RAM (watcher stopped it), so calibration uses **128 samples** (rest of the teacher's recipe unchanged) |
 | 2026-12-12 | Step 11b done 23:41: teacher QLoRA at 24k, all 1,424 rows kept, 356 steps in 9 h 06 min (~92 s/step), mean loss 0.029 (4B step 7: 0.048); 11c merge running |
