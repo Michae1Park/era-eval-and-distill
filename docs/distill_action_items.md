@@ -111,6 +111,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 - `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` is needed: ROS on `PYTHONPATH` registers pytest plugins that fail to import.
 - Never commit changes under `eval/` or tracked `training/data/` while an eval runs: `run.py` refuses dirty frozen files and a resume rejects a changed eval stamp.
 - vLLM reserves KV cache up to `--gpu-memory-utilization`: the 4B needs ~9 GB, so 0.40 leaves room to train alongside an eval.
+- AWQ of the 27B on this machine: 128 calibration samples fit the GPU; RAM bottoms out at ~5 GB available with swap full, and the int4 output needs ~20 GB of free disk.
 - `build_dpo.py` runs 4 threads × 3 samples against the teacher: ~13 h for 3,618 bad steps. Raise the threads for the next round.
 - The `attempt to write a readonly database` errors during `build_dpo.py` are harmless (telemetry write to the main checkout).
 
