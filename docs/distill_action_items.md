@@ -33,6 +33,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
+| 2026-12-13 | Step 11d AWQ fixed and running: calibration tool-call arguments parsed to dicts (Qwen3.6 template); 384 samples ran out of GPU memory, CPU offload ran out of RAM (watcher stopped it), so calibration uses **128 samples** (rest of the teacher's recipe unchanged) |
 | 2026-12-12 | Step 11b done 23:41: teacher QLoRA at 24k, all 1,424 rows kept, 356 steps in 9 h 06 min (~92 s/step), mean loss 0.029 (4B step 7: 0.048); 11c merge running |
 | 2026-12-12 | Steps 11–12 relaunched with a RAM watcher; overhaul files copied from another machine are git-ignored on this branch |
 | 2026-12-11 | Teacher timeout rerun: 13/13 ok, teacher `core-test` 0.904 (ask 0.967, investigate 0.675, multi-turn 0.952, research 0.901); 5 safety fails. PC froze at 18:34 in step 11a |
