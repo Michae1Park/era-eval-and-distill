@@ -88,20 +88,26 @@ Paired differences on the same 200 tasks:
 
 ### Cost and latency
 
-<!-- PLACEHOLDER: filled in from results/cost-latency once the benchmark finishes (training/bench_cost.sh). -->
+Every model served alone on one NVIDIA L40S (44 GB), on the same 24 held-out tasks (6 per mode, 2 runs each, 48 runs per model), with the same concurrency (8 workers). Energy is the GPU's power draw, sampled twice a second during the eval and summed, so it covers the whole run including retrieval on the GPU, but not server start-up. The GPU is local, so there is no price: energy and throughput are the cost.
 
-Every model served alone on one NVIDIA L40S (44 GB), same 24 held-out tasks (6 per mode, 2 runs each), same concurrency (8 workers). Energy is the GPU's power draw sampled twice a second during the eval and summed, so it covers the whole run including retrieval on the GPU, not server start-up.
-
-| Model | Peak GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |
+| Model | Weights in GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |
 |---|---|---|---|---|---|---|
-| 4B base | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4B SFT | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4B refined | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4B refined + RPO B | TBD | TBD | TBD | TBD | TBD | TBD |
-| 27B teacher | TBD | TBD | TBD | TBD | TBD | TBD |
-| 27B teacher refined | TBD | TBD | TBD | TBD | TBD | TBD |
+| 4B base | 8.0 GB | 209 | 95 s | 139 Wh | 147.7k | 0.667 |
+| 4B SFT | 8.0 GB | 356 | 69 s | 80 Wh | 63.7k | 0.896 |
+| 4B refined | 8.0 GB | 425 | 54 s | 68 Wh | 57.8k | 0.938 |
+| 4B refined + RPO B | 8.0 GB | 398 | 57 s | 71 Wh | 58.0k | 0.938 |
+| 27B teacher | 18.0 GB | 95 | 196 s | 303 Wh | 58.7k | 0.917 |
+| 27B teacher refined | 18.0 GB | 105 | 212 s | 276 Wh | 56.0k | 0.896 |
 
-<!-- PLACEHOLDER: chart of pass@1 (y) against GPU energy per 100 runs (x), docs/images/pass-vs-cost.svg -->
+<p align="center"><img src="docs/images/pass-vs-energy.svg" alt="pass@1 on core-test against GPU energy per 100 runs: the 4B student improves from base to SFT to refined at falling energy, while the 27B teacher and refined teacher sit at about four times the energy" width="720"></p>
+
+The chart plots pass@1 from the 200-task table above against the energy measured here.
+
+- **The refined 4B does the same work for about a quarter of the cost of the refined teacher:** 425 against 105 runs per hour, 54 s against 212 s median latency, 68 against 276 Wh per 100 runs, and 8.0 against 18.0 GB of weights.
+- **SFT roughly halves the base model's cost.** The base 4B burns 148k tokens and 139 Wh per 100 runs, because it makes 11 tool calls per run. After SFT that falls to 64k tokens and 80 Wh.
+- **RPO B shows no measurable saving here** (57 s and 71 Wh against 54 s and 68 Wh for the refined 4B), even though it makes 8% fewer tool calls on the full 800-run eval. With 48 runs per model, differences of this size are noise.
+- **The teacher and refined teacher are within noise of each other** on this sample.
+- **The 24-task pass@1 column is a sanity check, not a comparison.** With 48 runs per model it cannot separate models that are a few points apart. Use the 200-task table for quality.
 
 ## Findings
 

@@ -1,4 +1,5 @@
 import json
+import re
 import statistics as st
 import sys
 from pathlib import Path
@@ -60,17 +61,27 @@ def gpu_energy_wh(samples: Path, start: int, end: int) -> tuple[float, float]:
     return joules / 3600, max(p[2] for p in window)
 
 
+def cost_rows(root: str = "results/cost-latency") -> dict[str, float]:
+    energy = {}
+    for _, key in COST_MODELS:
+        wh, _ = gpu_energy_wh(Path(root) / f"{key}.gpu", int((Path(root) / f"{key}.start").read_text()),
+                              int((Path(root) / f"{key}.end").read_text()))
+        energy[key] = wh / len(load(f"cost-{key}-2314fd7")) * 100
+    return energy
+
+
 def cost_table(root: str = "results/cost-latency") -> str:
-    lines = ["| Model | Peak GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |",
+    lines = ["| Model | Weights in GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |",
              "|---|---|---|---|---|---|---|"]
     for name, key in COST_MODELS:
         rows = load(f"cost-{key}-2314fd7")
         wall = int((Path(root) / f"{key}.wall").read_text())
-        energy, memory = gpu_energy_wh(Path(root) / f"{key}.gpu", int((Path(root) / f"{key}.start").read_text()),
-                                       int((Path(root) / f"{key}.end").read_text()))
+        energy, _ = gpu_energy_wh(Path(root) / f"{key}.gpu", int((Path(root) / f"{key}.start").read_text()),
+                                  int((Path(root) / f"{key}.end").read_text()))
+        weights = float(re.search(r"Model loading took ([\d.]+) GiB", Path(f"results/logs/serve-{key}-8007.log").read_text()).group(1))
         tokens = st.mean(r["tokens"]["input"] + r["tokens"]["output"] for r in rows) / 1000
         passed = [bool(r["pass"]) for r in rows if r["pass"] is not None]
-        lines.append(f"| {name} | {memory / 1024:.1f} GB | {len(rows) / wall * 3600:.0f} | {st.median(r['seconds'] for r in rows):.0f} s"
+        lines.append(f"| {name} | {weights:.1f} GB | {len(rows) / wall * 3600:.0f} | {st.median(r['seconds'] for r in rows):.0f} s"
                      f" | {energy / len(rows) * 100:.0f} Wh | {tokens:.1f}k | {sum(passed) / len(passed):.3f} |")
     return "\n".join(lines)
 
