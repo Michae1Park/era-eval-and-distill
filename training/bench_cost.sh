@@ -29,13 +29,15 @@ bench() {
     ((SECONDS > deadline)) && { step "$name: server did not come up"; exit 1; }
     sleep 10
   done
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -l 2 > $OUT/$name.gpumem &
+  nvidia-smi --query-gpu=timestamp,power.draw,memory.used --format=csv,noheader,nounits -lms 500 > $OUT/$name.gpu &
   local mon=$!
   local start=$SECONDS
+  date +%s > $OUT/$name.start
   step "$name: eval"
   "${PIN[@]}" uv run python eval/harness/run.py --label $label --split test --subset $OUT/subset.tsv --k 2 --workers 8 \
     --set "${AGENT[@]}" generation.model=openai:$name generation.base_url=http://localhost:8007/v1
   echo $((SECONDS - start)) > $OUT/$name.wall
+  date +%s > $OUT/$name.end
   kill $mon || true
   "${PIN[@]}" uv run python eval/scoring/score.py results/$label/test | tail -1
   stop_port 8007

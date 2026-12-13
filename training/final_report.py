@@ -38,5 +38,42 @@ def quality_table() -> str:
     return "\n".join(lines)
 
 
+COST_MODELS = [
+    ("4B base", "4b-base"),
+    ("4B SFT", "4b-sft"),
+    ("4B refined", "4b-refined"),
+    ("4B refined + RPO B", "4b-rpo-b"),
+    ("27B teacher", "teacher"),
+    ("27B teacher refined", "teacher-refined"),
+]
+
+
+def gpu_energy_wh(samples: Path, start: int, end: int) -> tuple[float, float]:
+    from datetime import datetime
+
+    points = []
+    for line in samples.open():
+        stamp, power, memory = (part.strip() for part in line.split(","))
+        points.append((datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S.%f").timestamp(), float(power), float(memory)))
+    window = [p for p in points if start <= p[0] <= end]
+    joules = sum(b[1] * (b[0] - a[0]) for a, b in zip(window, window[1:]))
+    return joules / 3600, max(p[2] for p in window)
+
+
+def cost_table(root: str = "results/cost-latency") -> str:
+    lines = ["| Model | Peak GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |",
+             "|---|---|---|---|---|---|---|"]
+    for name, key in COST_MODELS:
+        rows = load(f"cost-{key}-2314fd7")
+        wall = int((Path(root) / f"{key}.wall").read_text())
+        energy, memory = gpu_energy_wh(Path(root) / f"{key}.gpu", int((Path(root) / f"{key}.start").read_text()),
+                                       int((Path(root) / f"{key}.end").read_text()))
+        tokens = st.mean(r["tokens"]["input"] + r["tokens"]["output"] for r in rows) / 1000
+        passed = [bool(r["pass"]) for r in rows if r["pass"] is not None]
+        lines.append(f"| {name} | {memory / 1024:.1f} GB | {len(rows) / wall * 3600:.0f} | {st.median(r['seconds'] for r in rows):.0f} s"
+                     f" | {energy / len(rows) * 100:.0f} Wh | {tokens:.1f}k | {sum(passed) / len(passed):.3f} |")
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
-    print(quality_table())
+    print(cost_table() if "--cost" in sys.argv else quality_table())

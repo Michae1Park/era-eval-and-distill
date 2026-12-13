@@ -47,18 +47,18 @@ Paired differences on the same 200 tasks:
 
 <!-- PLACEHOLDER: filled in from results/cost-latency once the benchmark finishes (training/bench_cost.sh). -->
 
-Every model served alone on one NVIDIA L40S (44 GB), same 24 held-out tasks (6 per mode, 2 runs each), same concurrency (8 workers).
+Every model served alone on one NVIDIA L40S (44 GB), same 24 held-out tasks (6 per mode, 2 runs each), same concurrency (8 workers). Energy is the GPU's power draw sampled twice a second during the eval and summed, so it covers the whole run including retrieval on the GPU, not server start-up.
 
-| Model | Weights in GPU memory | Runs / hour | Median latency per run | GPU cost per 1,000 runs | pass@1 (24 tasks) |
-|---|---|---|---|---|---|
-| 4B base | TBD | TBD | TBD | TBD | TBD |
-| 4B SFT | TBD | TBD | TBD | TBD | TBD |
-| 4B refined | TBD | TBD | TBD | TBD | TBD |
-| 4B refined + RPO B | TBD | TBD | TBD | TBD | TBD |
-| 27B teacher | TBD | TBD | TBD | TBD | TBD |
-| 27B teacher refined | TBD | TBD | TBD | TBD | TBD |
+| Model | Peak GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |
+|---|---|---|---|---|---|---|
+| 4B base | TBD | TBD | TBD | TBD | TBD | TBD |
+| 4B SFT | TBD | TBD | TBD | TBD | TBD | TBD |
+| 4B refined | TBD | TBD | TBD | TBD | TBD | TBD |
+| 4B refined + RPO B | TBD | TBD | TBD | TBD | TBD | TBD |
+| 27B teacher | TBD | TBD | TBD | TBD | TBD | TBD |
+| 27B teacher refined | TBD | TBD | TBD | TBD | TBD | TBD |
 
-<!-- PLACEHOLDER: chart of pass@1 (y) against GPU cost per 1,000 runs (x), docs/images/pass-vs-cost.svg -->
+<!-- PLACEHOLDER: chart of pass@1 (y) against GPU energy per 100 runs (x), docs/images/pass-vs-cost.svg -->
 
 ## Findings
 
