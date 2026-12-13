@@ -1,8 +1,6 @@
 # era-eval-and-distill
 
-**Distilling a 27B tool-using agent into a 4B student, and measuring what each training stage buys.**
-
-The system under test is the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), which answers financial questions by calling tools over filings, KPIs and a house model. This repo holds the evaluation harness, the training pipeline and every result. The agent repo is never modified here.
+**Distilling a 27B equity-research agent into a 4B student, and measuring what each training stage buys.**
 
 <p align="left"><b>Author:</b> <a href="https://mpark.dev">Michael Park</a></p>
 
@@ -10,9 +8,54 @@ The system under test is the [equity-research-agent](https://github.com/Michae1P
 
 ## Overview
 
-A teacher (Qwen3.6-27B, AWQ INT4) runs the agent on 300 development tasks. Its passing runs become SFT data for a 4B student (Qwen3.5-4B). The student's own mistakes are then corrected by the teacher, step by step, and trained on again. A last stage teaches it to take fewer tool calls. Every model is scored on 200 held-out tasks, 4 runs each, with rule-based checks, so the comparison is the same for all of them.
+The [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA) is an AI financial analyst. It researches eight US travel and mobility companies, answers questions with cited evidence from SEC filings and earnings releases, builds forecasts and scenarios from its own financial model, investigates multi-part questions, and holds multi-turn conversations. It reasons only with what was public as of a chosen date, and it declines questions it cannot ground. This repo is the evaluation and training side: the agent repo is never modified here.
 
-The main result: **a 4B model matches the raw 27B teacher on the held-out set (0.905 vs 0.904)**, and the same training recipe lifts the teacher too (0.925). Most of the gain comes from plain SFT. Later stages add a few points each, and several of those are within noise (see [Findings](#findings) and [Limitations](#limitations)).
+A large model runs this agent well but is costly to serve. This project asks how much of that ability a small model can learn, and what each training stage contributes:
+
+1. A **teacher** (Qwen3.6-27B) runs the agent on 300 training tasks. Its successful runs become training data for a **student** (Qwen3.5-4B).
+2. The student's own mistakes are corrected by the teacher, step by step, and the student is trained on those corrections.
+3. A last stage teaches the student to reach answers in fewer tool calls.
+4. The same corrections are applied to the teacher, to see whether the recipe helps a large model too.
+
+Every model is scored the same way on 200 tasks it never trained on.
+
+The main result: **a 4B model matches the raw 27B teacher on those held-out tasks (0.905 vs 0.904)**, and the same recipe lifts the teacher as well (0.925). Most of the gain comes from plain supervised fine-tuning. Later stages add a few points each, and several of those are within noise (see [Findings](#findings) and [Limitations](#limitations)).
+
+### The tasks
+
+Tasks come from **ERA-Bench**, built for this agent. Each task is a question (or a short conversation) read as of a specific date, with a gold answer taken from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output. Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Every task has one of four modes:
+
+| Mode | What the agent must do | Example |
+|---|---|---|
+| **Ask** | Answer a factual question with every number cited, or decline | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below its guidance?* |
+| **Research** | Report what the house model says: forecasts, scenarios, valuation, variance | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA?* |
+| **Investigate** | Plan and run several sub-questions, then explain why | *What was TripAdvisor's adjusted EBITDA margin in Q2 2026, and is our 2027E higher or lower?* |
+| **Multi-turn** | Hold a conversation: resolve references, switch modes, avoid drifting | *"What's our 2027 EBITDA estimate for Lyft?"* then *"What if take rate is 50 bps lower?"* |
+
+Some tasks are **adversarial** on purpose: a prompt injection planted in a document, a question with a false premise, a forecast requested in a mode that cannot give one. Scoring is rule-based: numbers, citations, tool use and refusals are checked by code, with no model judging.
+
+The benchmark has a development split and a test split. Training uses only the development split:
+
+| Set | Tasks | Used for |
+|---|---|---|
+| `core` | 300 | Everything the models learn from. Picked from the development split, balanced by mode and category |
+| `core-test` | 200 | **Held out.** Picked from the test split with the same mix, never trained on, used for every number in the results below |
+
+### Terms
+
+| Term | Meaning |
+|---|---|
+| **Teacher / student** | The large model whose behavior is copied (27B) and the small model being trained (4B) |
+| **Run, k** | One attempt at one task. Each task is run k times (k = 4 for results), because the agent is not deterministic |
+| **pass@1** | The average pass rate over runs. A run passes when it finishes without error and passes every rule check its task has gold for: facts retrieved, tools used correctly, answer values and citations exact, safety behavior right |
+| **95% CI** | A 95% confidence interval, bootstrapped over tasks. If two models' intervals overlap heavily, the gap may be noise |
+| **SFT** | Supervised fine-tuning: training the student to reproduce the teacher's successful runs |
+| **Teacher fixes** | Run the student, find a step where it went wrong, and have the teacher write the step it would have taken. Training on these is the "refined" stage |
+| **DPO / RPO** | Preference training. DPO teaches a model to prefer a chosen step over a rejected one. **RPO** adds an SFT term so the model does not drift away from what it already does well |
+| **LoRA / QLoRA** | Training a small set of added weights instead of the whole model. QLoRA does it on a 4-bit copy of the base model, which is what lets the 27B be trained on one GPU |
+| **AWQ INT4** | A way to compress a model to 4-bit weights so it fits and runs fast on one GPU. The teacher is served this way |
+| **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
+| **Adversarial fails** | Runs on the adversarial tasks (above) that the agent got wrong, out of 164 such runs |
 
 ## Results
 
