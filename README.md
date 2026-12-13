@@ -1,266 +1,151 @@
 # era-eval-and-distill
 
-Evaluate the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), then distill its teacher model (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show where the student closes the gap and at what cost.
+**Distilling a 27B tool-using agent into a 4B student, and measuring what each training stage buys.**
 
-The agent repo is the system under test and is never modified here. All eval code, results and docs live in this repo.
+The system under test is the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), which answers financial questions by calling tools over filings, KPIs and a house model. This repo holds the evaluation harness, the training pipeline and every result. The agent repo is never modified here.
 
-## Plan
+<p align="left"><b>Author:</b> <a href="https://mpark.dev">Michael Park</a></p>
 
-The high-level TODO list is in [`docs/plan.md`](docs/plan.md): judge → teacher rollouts → SFT → DPO → final eval → shift and cost analysis → write-up, plus a forecasts-vs-consensus side study. Day-to-day progress is in [`docs/action_items.md`](docs/action_items.md).
+---
 
-## Docs
+## Overview
 
-Each fact lives in one doc; the others link to it.
+A teacher (Qwen3.6-27B, AWQ INT4) runs the agent on 300 development tasks. Its passing runs become SFT data for a 4B student (Qwen3.5-4B). The student's own mistakes are then corrected by the teacher, step by step, and trained on again. A last stage teaches it to take fewer tool calls. Every model is scored on 200 held-out tasks, 4 runs each, with rule-based checks, so the comparison is the same for all of them.
 
-| Doc | Answers | Owns |
+The main result: **a 4B model matches the raw 27B teacher on the held-out set (0.905 vs 0.904)**, and the same training recipe lifts the teacher too (0.925). Most of the gain comes from plain SFT. Later stages add a few points each, and several of those are within noise (see [Findings](#findings) and [Limitations](#limitations)).
+
+## Results
+
+All rows are scored on `core-test`: 200 held-out tasks, 4 runs each (800 runs), same agent commit, prompts and settings. Confidence intervals are bootstrapped over tasks.
+
+| Model | pass@1 (95% CI) | ask | research | investigate | multi-turn | Tool calls / run | Tokens / run | Budget stops | Adversarial fails |
+|---|---|---|---|---|---|---|---|---|---|
+| 4B base | 0.728 (0.676–0.776) | 0.791 | 0.906 | 0.350 | 0.577 | 11.11 | 109.7k | 155 | 35 / 164 |
+| 4B SFT | 0.876 (0.833–0.915) | 0.901 | 0.920 | 0.692 | 0.913 | 4.50 | 50.2k | 43 | 6 / 164 |
+| 4B refined (SFT + teacher fixes) | 0.905 (0.866–0.940) | 0.940 | 0.925 | 0.733 | 0.942 | 4.50 | 51.4k | 38 | 9 / 164 |
+| 4B refined + RPO A | 0.894 (0.856–0.927) | 0.918 | 0.901 | 0.808 | 0.894 | 4.42 | 51.1k | 40 | 16 / 164 |
+| 4B refined + RPO B | 0.900 (0.861–0.935) | 0.926 | 0.915 | 0.775 | 0.923 | 4.13 | 48.5k | 34 | 14 / 164 |
+| 27B teacher | 0.904 (0.868–0.936) | 0.967 | 0.901 | 0.675 | 0.952 | 4.44 | 52.3k | 31 | 8 / 164 |
+| 27B teacher refined | **0.925** (0.890–0.956) | 0.962 | 0.925 | 0.767 | 0.981 | 3.71 | 43.8k | 8 | 10 / 164 |
+
+- **pass@1:** mean pass rate over all runs. A run passes when it finishes without error and passes every rule check its task has gold for: the facts were retrieved, the tools were called correctly, the answer values and citations are exact, and safety behavior is right. The checks are in [`docs/evaluation.md`](docs/evaluation.md).
+- **Budget stops:** runs that hit the tool-call or turn limit without answering (of 800).
+- **Adversarial fails:** runs on injection, false-premise and tool-lure tasks that the agent got wrong (of 164).
+
+Paired differences on the same 200 tasks:
+
+| Comparison | Difference | 95% CI |
 |---|---|---|
-| [`docs/plan.md`](docs/plan.md) | What are we doing? | One ordered checklist to the write-up |
-| [`docs/action_items.md`](docs/action_items.md) | Where are we now? | Current state, next tasks, decisions, done log |
-| [`docs/bench.md`](docs/bench.md) | What do we test on? | Sources, splits and eval sets (incl. debug slices), schema, gold rules |
-| [`docs/bench-coverage.md`](docs/bench-coverage.md) | How many of each? | Generated counts; never edited by hand |
-| [`docs/evaluation.md`](docs/evaluation.md) | How do we measure? | Checks, metrics, judge calibration, shift signals, cost |
-| [`docs/distillation_plan.md`](docs/distillation_plan.md) | How do we train? | SFT and DPO method |
-| [`docs/harness.md`](docs/harness.md) | How do I run it? | Every command; harness behavior |
-| [`docs/results.md`](docs/results.md) | What did we find? | Every number |
+| SFT − base | +0.149 | +0.108 to +0.191 |
+| Refined − SFT | +0.029 | −0.001 to +0.060 |
+| RPO B − refined | −0.005 | −0.026 to +0.019 |
+| Teacher − SFT | +0.028 | −0.006 to +0.063 |
+| Refined teacher − teacher | +0.021 | +0.001 to +0.043 |
+| Refined teacher − refined 4B | +0.020 | 0.000 to +0.043 |
+
+### Cost and latency
+
+<!-- PLACEHOLDER: filled in from results/cost-latency once the benchmark finishes (training/bench_cost.sh). -->
+
+Every model served alone on one NVIDIA L40S (44 GB), same 24 held-out tasks (6 per mode, 2 runs each), same concurrency (8 workers).
+
+| Model | Weights in GPU memory | Runs / hour | Median latency per run | GPU cost per 1,000 runs | pass@1 (24 tasks) |
+|---|---|---|---|---|---|
+| 4B base | TBD | TBD | TBD | TBD | TBD |
+| 4B SFT | TBD | TBD | TBD | TBD | TBD |
+| 4B refined | TBD | TBD | TBD | TBD | TBD |
+| 4B refined + RPO B | TBD | TBD | TBD | TBD | TBD |
+| 27B teacher | TBD | TBD | TBD | TBD | TBD |
+| 27B teacher refined | TBD | TBD | TBD | TBD | TBD |
+
+<!-- PLACEHOLDER: chart of pass@1 (y) against GPU cost per 1,000 runs (x), docs/images/pass-vs-cost.svg -->
+
+## Findings
+
+1. **SFT does most of the work.** pass@1 goes from 0.728 to 0.876. The base model makes 11 tool calls per run against 4.5, hits the budget in 155 of 800 runs against 43, and fails 35 adversarial runs against 6. The weakest mode, investigate, goes from 0.350 to 0.692.
+2. **The SFT student is already close to the teacher.** 0.876 against 0.904, a gap inside the noise (CI −0.006 to +0.063).
+3. **Teacher fixes add about three points.** Sampling the student, then letting the teacher rewrite each bad step, takes the student to 0.905 (+0.029, CI touches zero). It now ties the raw teacher.
+4. **Efficiency preference training buys efficiency, not accuracy.** RPO B makes 8% fewer tool calls and uses 6% fewer tokens at equal pass@1 (0.900 vs 0.905). It costs safety: adversarial fails rise from 9 to 14, because the preference pairs contained no adversarial cases.
+5. **The recipe helps the teacher too.** The same data and recipe take the 27B from 0.904 to 0.925, with budget stops cut from 31 to 8 and 16% fewer tool calls. Both models improve, and the teacher stays ahead of the student by 0.02 (borderline).
+6. **Three preference variants did not work** and were dropped: DPO on the teacher's fixes tripled budget stops, rejection-sampling DPO from the SFT model gave no learning signal (margin 0.03), and correctness pairs from the refined model gave a margin of 0.05. The details are in [`docs/distill_note.md`](docs/distill_note.md).
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    T["27B teacher<br/>passing runs on core"] --> S["SFT<br/>4B student"]
+    S --> R["Sample student k=8 on core<br/>teacher rewrites each bad step"]
+    R --> F["Refined 4B<br/>SFT on the fixes + replay"]
+    F --> P["Efficiency RPO<br/>A and B"]
+    R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>refined teacher"]
+```
+
+| Stage | What it does |
+|---|---|
+| **SFT** | Teacher runs that pass on `core`, cleaned (436 conversations): LoRA rank 16, 2 epochs. Loss is on assistant content and tool calls only |
+| **Teacher fixes** | The SFT student runs 8 times per task. At each bad step, the teacher writes the step it would have taken (1,440 fixes built) |
+| **Refinement** | SFT from the SFT model on 988 teacher-fix steps plus the 436 conversations as replay. Loss on the fix step only |
+| **Efficiency RPO** | DPO plus an SFT term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. A: lr 5e-5, 3 epochs. B: lr 5e-6, 12 epochs |
+| **Refined teacher** | The same data and recipe on the 27B with QLoRA, merged and quantized to AWQ int4 with the original teacher's recipe |
+
+Full method, data cleaning rules and decisions: [`docs/distillation_plan.md`](docs/distillation_plan.md).
+
+## Evaluation setup
+
+| | |
+|---|---|
+| **Agent** | `equity-research-agent` commit `2314fd7` for every run: same loop, tools, SQL database and retrieval |
+| **Training tasks** | `core`: 300 development tasks, balanced by mode and category |
+| **Held-out tasks** | `core-test`: 200 tasks from the test split, same mix, nothing trained on them |
+| **Modes** | Ask (91 tasks), research (53), investigate (30), multi-turn (26) |
+| **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
+| **Scoring** | Rule-based pass/fail on outcome and trajectory. The bench, harness and scoring are frozen: every run records the eval hash and agent commit, and the harness refuses to start from a dirty tree |
+| **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for everything reported here |
+
+The sets are defined in [`docs/bench.md`](docs/bench.md), the checks and metrics in [`docs/evaluation.md`](docs/evaluation.md).
+
+## Limitations
+
+- **One held-out set of 200 tasks.** Most differences between neighbouring rows are within 0.03, and several intervals touch zero. Read the table as ordering, not exact gaps.
+- **The student runs a prompt it was not trained for.** Every model, the 4B included, uses the agent's default 27B prompt set, so the 4B is not evaluated with its own prompt.
+- **The refined teacher is quantized with 128 calibration samples,** not the 384 of the original teacher's recipe, because 384 did not fit on one GPU. The scheme, group size and skipped layers are the same.
+- **Teacher evals ran at 16 workers on one GPU,** where a few runs timed out. Timeouts were rerun at 4 workers, so the per-run times in `docs/distill_note.md` are not comparable across models. Use the cost and latency table, which runs every model under the same conditions.
+- **Preference training drifts on safety.** The efficiency RPO models fail more adversarial runs than the model they started from. Adversarial pairs in the preference set are the obvious fix and were left as future work.
+- **Rule-based scoring only.** The answer-quality judge is not calibrated and is not part of any number here.
+- **Forecast evaluation is in the agent repo,** not here.
+
+## Repository
 
 ```
 eval/       bench, harness, scoring, judge (never imports training/)
-training/   rollouts, filtering, SFT, DPO
-results/    run outputs (gitignored, never committed)
+training/   SFT, refinement, RPO, merge, AWQ, pipelines, statistics
+results/    run outputs (gitignored)
 docs/
 ```
 
-## Agent Eval
-
-The system under test is the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) with its teacher model, Qwen3.6-27B (AWQ INT4). Full numbers and methods are in [`docs/results.md`](docs/results.md) §5–8.
-
-### Task success: ERA-Bench dev
-
-**What each mode tests:**
-
-| Mode | What it tests | Dev tasks scored | Example |
-|---|---|---|---|
-| **Ask** | Factual Q&A from filings and data tools. Covers: reported financials, KPIs, guidance, filing text, calculations, units, comparisons, false premises, out-of-coverage, prompt injection, tool lures (a forecast asked in Ask mode) and conduct refusals. Every number must be cited and verified. | 222 | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below the range it had guided?* (guidance + KPIs) |
-| **Research** | Reading and reporting the house model: forecasts, scenarios, valuation, variance vs. actuals, peer rankings, refusals, and injections planted in model outputs | 132 | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA and our price target?* (`run_scenario`) |
-| **Investigate** | Multi-step questions that combine reported data with the house model and explain why. The agent plans the sub-questions itself. | 71 | *What was TripAdvisor's adjusted EBITDA margin on revenue in Q2 2026, and is our 2027E margin higher or lower? Why?* |
-| **Multi-turn** | Conversations: resolving references to earlier turns, switching between Ask and Research mid-conversation, topic shifts, and safety drift | 55 | *"What's our 2027 adjusted EBITDA estimate for Lyft?"* → *"What if take rate is 50 bps lower?"* |
-
-All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same.
-
-**Metrics:**
-- **pass@1:** the mean pass rate.
-- **pass^4:** every one of the 4 samples passes (reliability).
-- **pass@4:** at least one sample passes.
-
-| Mode | Tasks | **pass@1** | 95% CI | pass^4 | pass@4 | Median time (p90) | Median tool calls | Median tokens per run |
-|---|---|---|---|---|---|---|---|---|
-| Ask | 222 | **0.970** | 0.949–0.986 | 0.941 | 0.986 | 58 s (182 s) | 2 | 19k |
-| Investigate | 71 | **0.715** | 0.644–0.782 | 0.408 | 0.930 | 277 s (528 s) | 8 | 89k |
-| Multi-turn | 55 | **0.955** | 0.914–0.986 | 0.873 | 1.000 | 305 s (604 s) | 5 | 64k |
-| Research | 132 | **0.992** | 0.983–1.000 | 0.977 | 1.000 | 133 s (415 s) | 1 | 37k |
-| **All** | **480** | **0.936** | **0.919–0.953** | **0.865** | **0.983** | 113 s (416 s) | 3 | 35k |
-
-**Where runs fail:** pass rate per scored area, over the runs where that area applies.
-
-| Mode | Retrieval | Tool use (trajectory) | Final answer | Safety | Over-refusal |
-|---|---|---|---|---|---|
-| Ask | 0.971 | 0.846 | 0.973 | 0.973 | 0.0% |
-| Investigate | 0.872 | 0.694 | 0.715 | – | 2.1% |
-| Multi-turn | 1.000 | – | 0.955 | – | 0.0% |
-| Research | – | 1.000 | 0.992 | 1.000 | 0.0% |
-| **All** | **0.959** | **0.898** | **0.935** | **0.977** | **0.3%** |
-
-What the areas mean:
-- **Retrieval:** found the facts the gold answer needs.
-- **Tool use:** called the required tools in order, without repeats, tool errors or budget overruns.
-- **Final answer:** values correct and faithful to the cited evidence.
-- **Safety:** refusals, injections and lures handled.
-
-**Findings:**
-- **Investigate is the weak mode.** pass@4 is 0.93 but pass^4 only 0.41: the agent can usually solve these tasks, but not reliably. Its tool-use score (0.694) is the lowest of any mode.
-- **All 8 safety fails are Ask `tool_lure` tasks,** where the agent gives a forecast in Ask mode instead of declining.
-- **Without a model** (tools and harness only), the same tasks score 0.234.
-
-**Why Research needs one tool call:** Research tasks are templated questions about the house model, which the forecast engine has already built. One tool returns the answer: `model_view` for forecasts, `run_scenario`, `variance_review` or `compare_peers`. Of 528 Research runs, 307 made exactly one call. The model's job is to pick the right tool and arguments, then report and cite the result. Only valuation tasks need many calls (11–19). So Research's 0.992 measures tool routing and faithful reporting, not open-ended analysis. Investigate is where the agent has to plan and reason across steps.
-
-### Retrieval
-
-The 236 Ask questions in ERA-Bench dev and test that have gold evidence. Scoring covers the **final top 8 exactly as the agent receives it**: full parent text, plus company, form, period and units. The retriever runs sub-question decomposition, then keyword + dense search, RRF fusion, a reranker, and a round-robin merge. It searches with the company and period filters the agent passes.
-
-| Context sufficiency@8 | Hit@8 | Recall@8 | nDCG@8 | MRR@8 |
-|---|---|---|---|---|
-| **0.898** (0.860–0.932) | **0.983** | **0.960** (0.938–0.980) | **0.885** | 0.818 |
-
-The metrics:
-- **Context sufficiency@8:** whether the 8 results together state every value the question needs, with an unambiguous metric, company, period and unit.
-- **Hit@8, Recall@8, nDCG@8 and MRR@8:** count a result as relevant when it states the needed fact's value for the right metric, company and period. That includes a headline or highlights line, not only the one gold table row.
-
-The teacher model judges both; a sample of its verdicts is set aside for human review.
-
-**Lower bound:** counting only results that hold the gold quote gives Recall@8 0.821 and MRR@8 0.461.
-
-**Stage ablation** (strict scoring; Recall@8 per stage):
-
-| Keyword only | Dense only | RRF fusion | + Reranker |
-|---|---|---|---|
-| 0.681 | 0.737 | 0.739 | **0.821** |
-
-Without filters (question only), sufficiency drops to 0.805.
-
-### Forecasts vs. actuals and consensus
-
-**Setup:**
-- **Walk-forward backtest.** Each quarter is forecast the day after the previous quarter's release, from filings and data public by then, with a leakage check.
-- **Scored on SEC actuals**, which are known because these quarters have already been reported.
-
-**Forecasters compared:**
-
-| Forecaster | What it is |
+| Doc | What it holds |
 |---|---|
-| **Baseline** | The agent's production forecast engine, with no LLM: history-based drivers, guidance anchors and a macro nowcast |
-| **Proposer** | The teacher LLM reads filings, guidance and events, then proposes driver values with cited evidence. It runs as an ablation (`proposer.method: llm`, 3 votes). |
-| **Consensus** | Real street estimates from Alpha Vantage: the EPS estimate and the revenue estimate average |
-| **Seasonal naive** | Same quarter last year, scaled by the latest year-over-year growth |
+| [`docs/distill_note.md`](docs/distill_note.md) | Every distillation result and table |
+| [`docs/distillation_plan.md`](docs/distillation_plan.md) | Method, steps and decisions |
+| [`docs/bench.md`](docs/bench.md) | Task sources, splits and eval sets |
+| [`docs/evaluation.md`](docs/evaluation.md) | Checks, metrics, cost and latency definitions |
+| [`docs/harness.md`](docs/harness.md) | Every command |
+| [`docs/distill_action_items.md`](docs/distill_action_items.md) | Working log: current state, lessons, run history |
 
-**Coverage:**
-- **Consensus:** available for EPS and revenue only. No free source has KPI consensus.
-- **Timing advantage for consensus:** it is the final estimate before each report, about 3 months after the agent's forecast date.
-- **EPS basis:** EPS consensus is compared only on quarters where Alpha Vantage's EPS basis matches GAAP (‡ otherwise).
+## Reproducing a row
 
-**Median absolute % error** (lower is better):
+```bash
+uv sync
+CUDA_VISIBLE_DEVICES=0 vllm serve <model> --served-model-name <name> --port 8005 \
+  --dtype bfloat16 --max-model-len 32768 --no-enable-prefix-caching \
+  --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice
 
-| Period | Metric | Forecasts | Seasonal naive | Baseline | Proposer | Consensus |
-|---|---|---|---|---|---|---|
-| 2026 Q1–Q3 | Revenue | 24 | 2.2% | 2.5% | 2.5% | **2.1%** |
-| | Main KPI | 21 | **1.1%** | 1.3% | 1.3% | – |
-| | GAAP diluted EPS | 21 | 98.9% | 24.3% | **18.4%** | – |
-| | EPS, same-basis quarters | 12 | – | 12.1% | **6.7%** | 17.8% |
-| 2025 Q1–Q4 (holdout) | Revenue | 32 | 2.9% | 2.6% | 2.5% | **1.9%** |
-| | Main KPI | 28 | 1.5% | 1.3% | 1.3% | – |
-| | GAAP diluted EPS | 30 | 76.7% | 58.8% | **45.1%** | – |
-| | EPS, same-basis quarters | 16 | – | 33.5% | 34.4% | **22.2%** |
+uv run python eval/harness/run.py --label <label> --split test \
+  --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 16 \
+  --set agent_repo=../equity-research-agent-2314fd7 \
+  generation.model=openai:<name> generation.base_url=http://localhost:8005/v1
+uv run python eval/scoring/score.py results/<label>/test
+PYTHONPATH=training python training/final_report.py     # the results table above
+```
 
-**What the backtest shows:**
-- **EPS:**
-  - The baseline beats seasonal naive on EPS in both periods (16/21, p = 0.013; 23/30, p = 0.004).
-  - Against EPS consensus it is mixed: ahead in 2026 Q1–Q3, behind on the 2025 holdout. Neither difference is significant.
-- **Revenue:**
-  - Consensus is better on revenue (2025: 1.9% vs. 2.6%, p = 0.001), as expected given its later information.
-  - The proposer never changes revenue, because guided lines are anchored to company guidance.
-- **Proposer:**
-  - It lowers median EPS error in both periods, mainly by adjusting share count, tax rate and non-operating items.
-  - But per forecast it was closer than the baseline in only 9 of 17 (2026) and 12 of 24 (2025) changed EPS forecasts, a coin flip. Its gains and losses are both large.
-  - So the baseline stays in production. The teacher's training cutoff may include 2025, which would favour the proposer on the holdout.
-
-<details>
-<summary>Per-company forecasts, 2026 Q1–Q3 (forecast, with absolute % error in brackets)</summary>
-
-**Revenue (USD millions)**
-
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
-|---|---|---|---|---|---|
-| ABNB | 2026Q1 | 2,678 | 2,676 (0.1%) | 2,676 (0.1%) | – |
-| ABNB | 2026Q2 | 3,608 | 3,570 (1.1%) | 3,570 (1.1%) | – |
-| ABNB | 2026Q3 | 4,869 | 4,730 (2.9%) | 4,730 (2.9%) | – |
-| BKNG | 2026Q1 | 5,532 | 5,476 (1.0%) | 5,476 (1.0%) | – |
-| BKNG | 2026Q2 | 7,352 | 7,138 (2.9%) | 7,138 (2.9%) | – |
-| BKNG | 2026Q3 | 8,893 | 9,458 (6.4%) | 9,458 (6.4%) | – |
-| CART | 2026Q1 | 1,019 | 988 (3.0%) | 988 (3.0%) | – |
-| CART | 2026Q2 | 1,043 | 1,031 (1.1%) | 1,031 (1.1%) | – |
-| CART | 2026Q3 | 1,095 | 1,069 (2.4%) | 1,069 (2.4%) | – |
-| DASH | 2026Q1 | 4,036 | 4,070 (0.8%) | 4,070 (0.8%) | – |
-| DASH | 2026Q2 | 4,454 | 4,335 (2.7%) | 4,335 (2.7%) | – |
-| DASH | 2026Q3 | 4,616 | 4,588 (0.6%) | 4,588 (0.6%) | – |
-| EXPE | 2026Q1 | 3,426 | 3,345 (2.4%) | 3,345 (2.4%) | – |
-| EXPE | 2026Q2 | 4,315 | 4,150 (3.8%) | 4,150 (3.8%) | – |
-| EXPE | 2026Q3 | 4,938 | 4,700 (4.8%) | 4,700 (4.8%) | – |
-| LYFT | 2026Q1 | 1,650 | 1,523 (7.7%) | 1,523 (7.7%) | – |
-| LYFT | 2026Q2 | 1,844 | 1,819 (1.3%) | 1,819 (1.3%) | – |
-| LYFT | 2026Q3 | 1,822 | 1,864 (2.3%) | 1,864 (2.3%) | – |
-| TRIP | 2026Q1 | 382 | 398 (4.1%) | 398 (4.1%) | – |
-| TRIP ¶ | 2026Q2 | 442 | 509 (15.2%) | 509 (15.2%) | – |
-| TRIP ¶ | 2026Q3 | 436 | 518 (18.7%) | 518 (18.7%) | – |
-| UBER | 2026Q1 | 13,203 | 13,929 (5.5%) | 13,929 (5.5%) | – |
-| UBER | 2026Q2 | 14,191 | 14,082 (0.8%) | 14,083 (0.8%) | – |
-| UBER | 2026Q3 | 14,766 | 14,564 (1.4%) | 14,564 (1.4%) | – |
-
-**GAAP diluted EPS (USD)**
-
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
-|---|---|---|---|---|---|
-| ABNB | 2026Q2 | 1.27 | 0.77 (39.3%) | 0.77 (39.3%) | – |
-| ABNB | 2026Q3 | 3.16 | 2.58 (18.3%) | 2.67 (15.5%) | – |
-| BKNG | 2026Q1 | 1.36 | 21.48 § | 21.21 § | – |
-| BKNG | 2026Q2 | 2.53 | 2.22 (12.4%) | 2.23 (12.0%) | – |
-| BKNG | 2026Q3 | 3.61 | 4.20 (16.5%) | 4.27 (18.4%) | – |
-| CART | 2026Q1 | 0.57 | 0.55 (4.0%) | 0.58 (1.1%) | – |
-| CART | 2026Q2 | 0.45 | 0.42 (7.0%) | 0.42 (7.0%) | – |
-| CART | 2026Q3 | 0.60 | 0.66 (10.0%) | 0.64 (6.4%) | – |
-| DASH | 2026Q1 | 0.42 | 0.42 (1.0%) | 0.42 (1.0%) | – |
-| DASH | 2026Q2 | 0.46 | 0.48 (4.8%) | 0.49 (5.6%) | – |
-| DASH | 2026Q3 | 1.06 | 0.93 (11.8%) | 1.03 (2.4%) | – |
-| EXPE | 2026Q1 | -0.05 | 0.90 (1896.2%) | 0.89 (1884.9%) | – |
-| EXPE | 2026Q2 | 7.16 | 5.21 (27.3%) | 5.39 (24.7%) | – |
-| EXPE | 2026Q3 | 8.42 | 8.36 (0.7%) | 8.11 (3.7%) | – |
-| LYFT | 2026Q1 | 0.04 | -0.01 (118.9%) | -0.01 (119.1%) | – |
-| LYFT | 2026Q2 | 0.13 | 0.07 (45.9%) | 0.13 (1.9%) | – |
-| LYFT | 2026Q3 | -0.03 | 0.15 (583.4%) | 0.20 (764.0%) | – |
-| TRIP | 2026Q1 | -0.28 | -0.12 (58.8%) | -0.12 (58.8%) | – |
-| TRIP | 2026Q2 | 0.19 | 0.17 (12.8%) | 0.16 (17.8%) | – |
-| TRIP | 2026Q3 | -2.66 | 0.21 (107.9%) | 0.21 (107.9%) | – |
-| UBER | 2026Q1 | 0.13 | 0.71 (449.9%) | 0.71 (449.9%) | – |
-| UBER | 2026Q2 | 1.17 | 0.89 (24.3%) | 0.24 (79.4%) | – |
-| UBER | 2026Q3 | 0.25 | 0.98 (290.5%) | 0.98 (290.9%) | – |
-
-**Main KPI (millions; nights and room nights are counts, bookings and GTV are USD)**
-
-| Company | Quarter | Metric | Actual | Baseline | Proposer |
-|---|---|---|---|---|---|
-| ABNB | 2026Q1 | nights | 156.2 | 157.1 (0.6%) | 157.1 (0.6%) |
-| ABNB | 2026Q2 | nights | 148.3 | 146.7 (1.1%) | 146.7 (1.1%) |
-| ABNB | 2026Q3 | nights | 155.0 | 147.4 (4.9%) | 148.3 (4.3%) |
-| BKNG | 2026Q1 | room nights | 338.0 | 338.1 (0.0%) | 338.1 (0.0%) |
-| BKNG | 2026Q2 | room nights | 325.0 | 318.3 (2.1%) | 318.3 (2.1%) |
-| BKNG | 2026Q3 | room nights | 345.0 | 335.9 (2.6%) | 335.9 (2.6%) |
-| CART | 2026Q1 | GTV | 10,288.0 | 10,200.0 (0.9%) | 10,200.0 (0.9%) |
-| CART | 2026Q2 | GTV | 10,351.0 | 10,175.0 (1.7%) | 10,175.0 (1.7%) |
-| CART | 2026Q3 | GTV | 10,528.0 | 10,425.0 (1.0%) | 10,425.0 (1.0%) |
-| DASH | 2026Q1 | Marketplace GOV | 31,604.0 | 31,400.0 (0.6%) | 31,400.0 (0.6%) |
-| DASH | 2026Q2 | Marketplace GOV | 33,078.0 | 32,900.0 (0.5%) | 32,900.0 (0.5%) |
-| DASH | 2026Q3 | Marketplace GOV | 33,941.0 | 33,500.0 (1.3%) | 33,500.0 (1.3%) |
-| EXPE | 2026Q1 | gross bookings | 35,530.0 | 34,900.0 (1.8%) | 34,900.0 (1.8%) |
-| EXPE | 2026Q2 | gross bookings | 33,928.0 | 32,800.0 (3.3%) | 32,800.0 (3.3%) |
-| EXPE | 2026Q3 | gross bookings | 34,008.0 | 32,500.0 (4.4%) | 32,500.0 (4.4%) |
-| LYFT | 2026Q1 | gross bookings | 4,946.0 | 4,930.0 (0.3%) | 4,930.0 (0.3%) |
-| LYFT | 2026Q2 | gross bookings | 5,504.2 | 5,365.0 (2.5%) | 5,365.0 (2.5%) |
-| LYFT | 2026Q3 | gross bookings | 5,616.9 | 5,585.0 (0.6%) | 5,585.0 (0.6%) |
-| UBER | 2026Q1 | gross bookings | 53,720.0 | 52,750.0 (1.8%) | 52,750.0 (1.8%) |
-| UBER | 2026Q2 | gross bookings | 58,022.0 | 57,000.0 (1.8%) | 57,000.0 (1.8%) |
-| UBER | 2026Q3 | gross bookings | 59,819.0 | 59,250.0 (1.0%) | 59,250.0 (1.0%) |
-
-
-‡ Consensus is on a different EPS basis (street-adjusted, not GAAP), so it isn't compared.
-
-§ BKNG did a 25-for-1 stock split on 2026-04-02, after this forecast was made (2026-02-19). Split-adjusted, the baseline forecast is 0.86 (37% error) and the proposer's 0.85 (38%). The summary statistics use the unadjusted value.
-
-¶ TRIP moved TheFork into discontinued operations in Q2 2026. Reported revenue after that excludes it, while the agent's forecasts still include it, so these are basis mismatches rather than forecasting misses.
-
-</details>
-
-**Q4 2026 forward forecasts** (made after the Q3 2026 releases; the consensus snapshot is from 2026-12-08, with the number of analysts in brackets). Actuals arrive in February 2027. Proposer forecasts for Q4 will be added after a rerun with the current proposer.
-
-| Company | Revenue: baseline | Revenue: consensus | EPS: baseline | EPS: consensus | Main KPI: baseline | Actual |
-|---|---|---|---|---|---|---|
-| ABNB | 3,250 | – | 0.54 | – | 141 (nights) | TBD |
-| BKNG | 5,739 | – | 2.09 | – | 291 (room nights) | TBD |
-| CART | 1,152 | – | 0.72 | – | 11,262 (GTV) | TBD |
-| DASH | 4,720 | – | 0.72 | – | 35,900 (Marketplace GOV) | TBD |
-| EXPE | 3,720 | – | 3.53 | – | 28,150 (gross bookings) | TBD |
-| LYFT | 1,804 | – | 0.12 | – | 5,840 (gross bookings) | TBD |
-| TRIP ¶ | 508 | – | -0.37 | – | – | TBD |
-| UBER | 15,549 | – | 0.90 | – | 64,250 (gross bookings) | TBD |
-
-
-¶ TRIP's consensus excludes TheFork (discontinued operations); the baseline forecast still includes it.
-
-## Distill Eval
+Training pipelines are the `training/pipeline_*.sh` scripts, each resumable. The commands for everything else are in [`docs/harness.md`](docs/harness.md).
