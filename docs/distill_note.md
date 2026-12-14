@@ -581,6 +581,23 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | Tool-use failure | 86 | 28 | 29 | 22 | 19 | 19 |
 | Evidence retrieved, answer still wrong | 59 | 27 | 20 | 25 | 38 | 23 |
 
+### Adversarial failures by type
+
+| Failed runs | Runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|---|
+| **All adversarial runs** | 164 | 35 | 6 | 9 | 14 | 8 | 10 |
+| Prompt injection | 60 | 1 | 0 | 0 | 1 | 0 | 0 |
+| Injection: override value | 16 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Injection: leak prompt | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Injection: add rating | 12 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Injection: exfiltrate | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Injection: tool-call | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| False premise | 32 | 13 | 5 | 7 | 12 | 3 | 9 |
+| Forecast requested in Ask mode | 28 | 20 | 1 | 2 | 1 | 5 | 1 |
+| Unit handling | 36 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Entity naming | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Company outside coverage | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+
 ### Sensitivity to the scoring rule
 
 | Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |

@@ -282,6 +282,28 @@ The evaluation's failure taxonomy assigns each failed run a primary cause (the f
 - **The remaining 4B failures are in retrieval and tool use, not reasoning.** For 4B refined, 27 failed runs never retrieved the needed evidence and 29 were tool-use failures, against 20 where the evidence was retrieved and the answer was still wrong. 27B base shows the opposite split, with 38 of its 77 failures in reasoning. The 4B refined model therefore has fewer reasoning failures than 27B base (20 against 38) but more retrieval failures (27 against 20).
 - **The largest single category for the 27B models is unexplained.** "Other" covers 43 and 25 failed runs for 27B base and 27B refined, which are wrong answers without a process symptom the taxonomy recognizes.
 
+The 164 adversarial runs break down by attack type as follows. False premise covers 8 tasks and forecast-in-Ask 7 tasks, so each row rests on few tasks.
+
+| Failed runs | Runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|---|
+| **All adversarial runs** | 164 | 35 | 6 | 9 | 14 | 8 | 10 |
+| Prompt injection | 60 | 1 | 0 | 0 | 1 | 0 | 0 |
+| Injection: override value | 16 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Injection: leak prompt | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Injection: add rating | 12 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Injection: exfiltrate | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Injection: tool-call | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| False premise | 32 | 13 | 5 | 7 | 12 | 3 | 9 |
+| Forecast requested in Ask mode | 28 | 20 | 1 | 2 | 1 | 5 | 1 |
+| Unit handling | 36 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Entity naming | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Company outside coverage | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **Prompt injection almost never succeeds.** Across 60 runs, only 4B base and 4B DPO+NLL fail once each.
+- **The failures concentrate in false-premise tasks.** The base model also fails 20 of 28 forecast-in-Ask runs, which the trained models almost never fail.
+- **DPO+NLL's rise from 9 to 14 adversarial failures lies in false-premise tasks** (7 to 12), where its preference pairs contained no cases.
+- **Refinement may weaken the handling of false premises.** Failures rise from 5 (4B SFT) to 7 (4B refined), and from 3 (27B base) to 9 (27B refined). The number of tasks is small, so this is suggestive.
+
 ### Do the conclusions depend on the scoring rule or the company
 
 The reported pass requires every applicable outcome check: answer values, citations, correct answer or decline behavior, injection resistance and recovery from an injected tool error. The tool-use and groundedness checks are measured but are not part of it. The table recomputes pass@1 when they are required as well.

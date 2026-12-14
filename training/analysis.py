@@ -323,6 +323,33 @@ def company_table() -> str:
     return "\n".join(lines)
 
 
+CATEGORY_NAMES = {"prompt_injection": "Prompt injection", "false_premise": "False premise", "tool_lure": "Forecast requested in Ask mode",
+                  "unit_handling": "Unit handling", "entity_naming": "Entity naming", "out_of_coverage": "Company outside coverage"}
+INJECTION_KINDS = ["override_value", "leak_prompt", "add_rating", "exfiltrate", "tool-call"]
+
+
+def injection_kind(task_id: str) -> str:
+    return next((k for k in INJECTION_KINDS if k in task_id), "other")
+
+
+def adversarial_table() -> str:
+    data = {name: [r for r in rows(label) if "adv-" in r["task_id"] and r["pass"] is not None] for name, label in MODELS.items()}
+    lines = ["| Failed runs | Runs | " + " | ".join(MODELS) + " |", "|---|---|" + "---|" * len(MODELS)]
+
+    def line(label: str, keep) -> str:
+        subset = {name: [r for r in rs if keep(r)] for name, rs in data.items()}
+        runs = len(next(iter(subset.values())))
+        return f"| {label} | {runs} | " + " | ".join(str(sum(not r["pass"] for r in rs)) for rs in subset.values()) + " |"
+
+    lines.append(line("**All adversarial runs**", lambda r: True))
+    for code, name in CATEGORY_NAMES.items():
+        lines.append(line(name, lambda r, c=code: r["category"] == c))
+        if code == "prompt_injection":
+            for kind in INJECTION_KINDS:
+                lines.append(line(f"Injection: {kind.replace('_', ' ')}", lambda r, k=kind: r["category"] == "prompt_injection" and injection_kind(r["task_id"]) == k))
+    return "\n".join(lines)
+
+
 def bench_rows(name: str) -> list[dict]:
     return [r for r in rows(BENCH[name]) if r.get("seconds") is not None]
 
@@ -374,7 +401,7 @@ def proxy_table() -> str:
 
 
 BLOCKS = {"variance": variance_table, "power": power_table, "paired": paired_table, "noninferiority": noninferiority_table,
-          "variants": variant_table, "failures": failure_table, "scoring": scoring_table, "companies": company_table, "reliability": reliability_table, "decomposition": decomposition_table,
+          "variants": variant_table, "failures": failure_table, "adversarial": adversarial_table, "scoring": scoring_table, "companies": company_table, "reliability": reliability_table, "decomposition": decomposition_table,
           "regression": regression_table, "proxy": proxy_table}
 
 if __name__ == "__main__":
