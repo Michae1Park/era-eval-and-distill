@@ -33,7 +33,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
-| 2026-12-14 | Cost and latency benchmark done (`training/bench_cost.sh`, 24 `core-test` tasks × 2 runs, 8 workers, each model alone on the GPU; energy from `nvidia-smi` power at 2 Hz): refined 4B 425 runs/h, 68 Wh per 100 runs vs refined teacher 105 runs/h, 276 Wh. README rewritten around the results with the table and chart (`training/final_report.py`, `training/cost_chart.py`) |
+| 2026-12-14 | Cost and latency benchmark done (`training/bench_cost.sh`, 24 `core-test` tasks × 2 runs, 8 workers, each model alone on the GPU; runs/h and latency measured; energy was sampled but dropped from the README because it depends on the machine; the README reports parameters, tokens, calls and an estimated compute instead): refined 4B 425 runs/h vs refined teacher 105. README rewritten around the results with the table and chart (`training/final_report.py`, `training/cost_chart.py`) |
 | 2026-12-13 | Step 12 done 08:08: refined teacher 0.925 (ask 0.962, investigate 0.767, multi-turn 0.981, research 0.925); 2 timeouts rerun ok; safety fails 1; adversarial fails 10 of 164 |
 | 2026-12-13 | Step 11d done 02:24: AWQ int4 saved (20 GB, 128 calibration samples) after a full-disk failure (freed the partial output and the pip cache); step 12 eval started |
 | 2026-12-13 | Step 11d AWQ fixed and running: calibration tool-call arguments parsed to dicts (Qwen3.6 template); 384 samples ran out of GPU memory, CPU offload ran out of RAM (watcher stopped it), so calibration uses **128 samples** (rest of the teacher's recipe unchanged) |

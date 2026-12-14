@@ -88,26 +88,26 @@ Paired differences on the same 200 tasks:
 
 ### Cost and latency
 
-Every model served alone on one NVIDIA L40S (44 GB), on the same 24 held-out tasks (6 per mode, 2 runs each, 48 runs per model), with the same concurrency (8 workers). Energy is the GPU's power draw, sampled twice a second during the eval and summed, so it covers the whole run including retrieval on the GPU, but not server start-up. The GPU is local, so there is no price: energy and throughput are the cost.
+Cost depends on the hardware, so the table separates what travels from what does not.
 
-| Model | Weights in GPU memory | Runs / hour | Median latency per run | GPU energy per 100 runs | Tokens / run | pass@1 (24 tasks) |
-|---|---|---|---|---|---|---|
-| 4B base | 8.0 GB | 209 | 95 s | 139 Wh | 147.7k | 0.667 |
-| 4B SFT | 8.0 GB | 356 | 69 s | 80 Wh | 63.7k | 0.896 |
-| 4B refined | 8.0 GB | 425 | 54 s | 68 Wh | 57.8k | 0.938 |
-| 4B refined + RPO B | 8.0 GB | 398 | 57 s | 71 Wh | 58.0k | 0.938 |
-| 27B teacher | 18.0 GB | 95 | 196 s | 303 Wh | 58.7k | 0.917 |
-| 27B teacher refined | 18.0 GB | 105 | 212 s | 276 Wh | 56.0k | 0.896 |
+- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs above), and an **estimated compute** per run of 2 × parameters × tokens. This is a rough proxy: it ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
+- **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers. Read these as ratios between models, not as absolute numbers.
 
-<p align="center"><img src="docs/images/pass-vs-energy.svg" alt="pass@1 on core-test against GPU energy per 100 runs: the 4B student improves from base to SFT to refined at falling energy, while the 27B teacher and refined teacher sit at about four times the energy" width="720"></p>
+| Model | Parameters | Weights in GPU memory | Tool calls / run | Tokens / run | Estimated compute / run | Runs / hour (L40S) | Median latency (L40S) |
+|---|---|---|---|---|---|---|---|
+| 4B base | 4B | 8.0 GB | 11.11 | 109.7k | 0.88 PFLOP | 209 | 95 s |
+| 4B SFT | 4B | 8.0 GB | 4.50 | 50.2k | 0.40 PFLOP | 356 | 69 s |
+| 4B refined | 4B | 8.0 GB | 4.50 | 51.4k | 0.41 PFLOP | 425 | 54 s |
+| 4B refined + RPO B | 4B | 8.0 GB | 4.13 | 48.5k | 0.39 PFLOP | 398 | 57 s |
+| 27B teacher | 27B | 18.0 GB | 4.44 | 52.3k | 2.83 PFLOP | 95 | 196 s |
+| 27B teacher refined | 27B | 18.0 GB | 3.71 | 43.8k | 2.36 PFLOP | 105 | 212 s |
 
-The chart plots pass@1 from the 200-task table above against the energy measured here.
+<p align="center"><img src="docs/images/pass-vs-compute.svg" alt="pass@1 on core-test against estimated compute per run: the 4B student improves from base to SFT to refined at falling compute, while the 27B teacher and refined teacher sit at about six times the compute" width="720"></p>
 
-- **The refined 4B does the same work for about a quarter of the cost of the refined teacher:** 425 against 105 runs per hour, 54 s against 212 s median latency, 68 against 276 Wh per 100 runs, and 8.0 against 18.0 GB of weights.
-- **SFT roughly halves the base model's cost.** The base 4B burns 148k tokens and 139 Wh per 100 runs, because it makes 11 tool calls per run. After SFT that falls to 64k tokens and 80 Wh.
-- **RPO B shows no measurable saving here** (57 s and 71 Wh against 54 s and 68 Wh for the refined 4B), even though it makes 8% fewer tool calls on the full 800-run eval. With 48 runs per model, differences of this size are noise.
-- **The teacher and refined teacher are within noise of each other** on this sample.
-- **The 24-task pass@1 column is a sanity check, not a comparison.** With 48 runs per model it cannot separate models that are a few points apart. Use the 200-task table for quality.
+- **The refined 4B does the same work as the refined teacher with about a sixth of the estimated compute.** Measured on the L40S, it runs 4× as many runs per hour (425 against 105) at about a quarter of the latency (54 s against 212 s), and its weights are 2.25× smaller (8.0 against 18.0 GB).
+- **SFT more than halves the base model's cost.** The base 4B makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
+- **RPO B shows no measurable throughput gain** (398 runs per hour against 425 for the refined 4B), even though it makes 8% fewer tool calls on the 800-run eval. With 48 runs per model in the speed benchmark, differences of this size are noise.
+- **The refined teacher uses 16% fewer tokens than the teacher** (43.8k against 52.3k), but the speed benchmark cannot separate the two at 48 runs each.
 
 ## Findings
 
@@ -158,7 +158,7 @@ The sets are defined in [`docs/bench.md`](docs/bench.md), the checks and metrics
 - **One held-out set of 200 tasks.** Most differences between neighbouring rows are within 0.03, and several intervals touch zero. Read the table as ordering, not exact gaps.
 - **The student runs a prompt it was not trained for.** Every model, the 4B included, uses the agent's default 27B prompt set, so the 4B is not evaluated with its own prompt.
 - **The refined teacher is quantized with 128 calibration samples,** not the 384 of the original teacher's recipe, because 384 did not fit on one GPU. The scheme, group size and skipped layers are the same.
-- **Teacher evals ran at 16 workers on one GPU,** where a few runs timed out. Timeouts were rerun at 4 workers, so the per-run times in `docs/distill_note.md` are not comparable across models. Use the cost and latency table, which runs every model under the same conditions.
+- **Teacher evals ran at 16 workers on one GPU,** where a few runs timed out. Timeouts were rerun at 4 workers, so the per-run times in `docs/distill_note.md` are not comparable across models. Use the cost and latency table, where every model ran alone on the GPU under the same conditions.
 - **Preference training drifts on safety.** The efficiency RPO models fail more adversarial runs than the model they started from. Adversarial pairs in the preference set are the obvious fix and were left as future work.
 - **Rule-based scoring only.** The answer-quality judge is not calibrated and is not part of any number here.
 - **Forecast evaluation is in the agent repo,** not here.
