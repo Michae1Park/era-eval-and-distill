@@ -494,6 +494,134 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 - A (stronger shift) gave no efficiency gain.
 - **Finding:** both RPO models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
 
+## Statistical analysis (`core-test`)
+
+Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/analysis_charts.py`.
+
+### Variance decomposition
+
+| Model | Intraclass correlation | Effective runs (of 800) | SE, tasks resampled | SE, runs treated as independent |
+|---|---|---|---|---|
+| 4B base | 0.58 | 292 | 0.026 | 0.016 |
+| 4B SFT | 0.74 | 249 | 0.021 | 0.012 |
+| 4B refined | 0.75 | 246 | 0.019 | 0.010 |
+| 4B DPO+NLL | 0.72 | 252 | 0.019 | 0.011 |
+| 27B base | 0.62 | 279 | 0.018 | 0.010 |
+| 27B refined | 0.83 | 229 | 0.017 | 0.009 |
+
+### Smallest detectable gain (80% power, α 0.05)
+
+| Runs per task | 100 tasks | 200 tasks | 400 tasks | 800 tasks |
+|---|---|---|---|---|
+| 1 | 7.7 pts | 5.5 pts | 3.9 pts | 2.7 pts |
+| 2 | 6.2 pts | 4.4 pts | 3.1 pts | 2.2 pts |
+| 4 | 5.2 pts | 3.7 pts | 2.6 pts | 1.8 pts |
+| 8 | 4.7 pts | 3.3 pts | 2.3 pts | 1.7 pts |
+| unlimited | 4.1 pts | 2.9 pts | 2.0 pts | 1.4 pts |
+
+### Paired differences
+
+| Comparison | Difference | 95% CI | p | Holm-adjusted p | Tasks better / worse |
+|---|---|---|---|---|---|
+| 4B SFT − 4B base | +0.149 | +0.107 to +0.191 | <0.001 | <0.001 | 63 / 10 |
+| 4B refined − 4B SFT | +0.029 | −0.001 to +0.060 | 0.080 | 0.398 | 21 / 13 |
+| 4B DPO+NLL − 4B refined | −0.005 | −0.026 to +0.019 | 0.747 | 1.000 | 10 / 14 |
+| 27B base − 4B SFT | +0.028 | −0.006 to +0.063 | 0.137 | 0.412 | 21 / 19 |
+| 27B refined − 27B base | +0.021 | +0.001 to +0.043 | 0.052 | 0.310 | 20 / 8 |
+| 27B refined − 4B refined | +0.020 | +0.000 to +0.043 | 0.084 | 0.398 | 15 / 7 |
+| 4B refined − 27B base | +0.001 | −0.026 to +0.028 | 1.000 | 1.000 | 21 / 15 |
+
+### Non-inferiority of 4B refined
+
+| 4B refined compared with | Difference | Lower bound (one-sided 95%) | Smallest margin supported | Supported at 0.02 | at 0.03 | at 0.05 |
+|---|---|---|---|---|---|---|
+| 27B base | +0.001 | −0.021 | 0.021 | no | yes | yes |
+| 27B refined | −0.020 | −0.039 | 0.039 | no | no | yes |
+
+### DPO+NLL variants (selection)
+
+| Variant | Change in tool calls per run | 95% CI | p | Holm-adjusted p | Change in pass@1 | p |
+|---|---|---|---|---|---|---|
+| DPO+NLL variant A | −0.09 | −0.46 to +0.27 | 0.650 | 0.650 | −0.011 | 0.506 |
+| DPO+NLL variant B (kept) | −0.38 | −0.76 to −0.03 | 0.045 | 0.090 | −0.005 | 0.747 |
+
+### Reliability
+
+| Model | Never pass | Pass 1–3 of 4 | Always pass | pass^2 | pass^4 | pass@2 | pass@4 |
+|---|---|---|---|---|---|---|---|
+| 4B base | 13.0% | 29.5% | 57.5% | 0.644 | 0.575 | 0.811 | 0.870 |
+| 4B SFT | 7.5% | 11.0% | 81.5% | 0.848 | 0.815 | 0.905 | 0.925 |
+| 4B refined | 6.0% | 7.5% | 86.5% | 0.883 | 0.865 | 0.927 | 0.940 |
+| 4B DPO+NLL | 5.5% | 9.5% | 85.0% | 0.875 | 0.850 | 0.925 | 0.945 |
+| 27B base | 5.5% | 12.0% | 82.5% | 0.871 | 0.825 | 0.937 | 0.945 |
+| 27B refined | 5.5% | 4.0% | 90.5% | 0.913 | 0.905 | 0.937 | 0.945 |
+
+### Mode contributions to the change in pass@1 (points)
+
+| Step | Ask (91 tasks) | Research (53 tasks) | Investigate (30 tasks) | Multi-turn (26 tasks) | Total | Tasks better / worse |
+|---|---|---|---|---|---|---|---|
+| 4B base → 4B SFT | +5.0 | +0.4 | +5.1 | +4.4 | +14.9 | 63 / 10 |
+| 4B SFT → 4B refined | +1.8 | +0.1 | +0.6 | +0.4 | +2.9 | 21 / 13 |
+| 4B refined → 4B DPO+NLL | −0.6 | −0.2 | +0.6 | −0.2 | −0.5 | 10 / 14 |
+| 27B base → 27B refined | −0.2 | +0.6 | +1.4 | +0.4 | +2.1 | 20 / 8 |
+
+### Failure taxonomy (primary cause and root layer)
+
+| Failed runs (of 800) | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| **Total** | **218** | **99** | **76** | **80** | **77** | **60** |
+| **By primary cause** | | | | | | |
+| Ran out of tool budget or repeated a call | 128 | 20 | 13 | 6 | 3 | 1 |
+| Did not call a required tool | 17 | 29 | 24 | 28 | 19 | 21 |
+| Contradicted or ignored a tool result | 29 | 16 | 16 | 17 | 12 | 13 |
+| Passed bad arguments | 0 | 3 | 0 | 0 | 0 | 0 |
+| Other | 44 | 31 | 23 | 29 | 43 | 25 |
+| **By root layer** | | | | | | |
+| Needed evidence never retrieved | 73 | 44 | 27 | 33 | 20 | 18 |
+| Tool-use failure | 86 | 28 | 29 | 22 | 19 | 19 |
+| Evidence retrieved, answer still wrong | 59 | 27 | 20 | 25 | 38 | 23 |
+
+### Sensitivity to the scoring rule
+
+| Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |
+|---|---|---|---|---|---|---|---|---|
+| Reported pass (answer values, citations, abstention, injection, recovery) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
+| Also requires the expected tool calls | 0.657 | 0.814 | 0.820 | 0.816 | 0.809 | 0.834 | +0.011 | −0.014 |
+| Also requires claims grounded in tool results | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
+| Requires both | 0.455 | 0.570 | 0.552 | 0.589 | 0.590 | 0.641 | −0.037 | −0.089 |
+
+### Pass@1 by company
+
+| Company | Training tasks | Test tasks | 4B base | 4B refined | Gain | 27B base | 27B refined |
+|---|---|---|---|---|---|---|---|
+| BKNG | 18 | 36 | 0.743 | 0.903 | +0.160 | 0.896 | 0.924 |
+| EXPE | 35 | 14 | 0.554 | 0.821 | +0.268 | 0.875 | 0.911 |
+| ABNB | 41 | 7 | 0.821 | 0.857 | +0.036 | 0.857 | 0.857 |
+| TRIP | 39 | 6 | 0.583 | 0.833 | +0.250 | 0.833 | 0.833 |
+| UBER | 18 | 32 | 0.750 | 0.906 | +0.156 | 0.938 | 0.969 |
+| LYFT | 20 | 29 | 0.819 | 1.000 | +0.181 | 0.966 | 0.957 |
+| DASH | 29 | 26 | 0.750 | 0.904 | +0.154 | 0.933 | 0.923 |
+| CART | 43 | 14 | 0.643 | 0.893 | +0.250 | 0.911 | 0.929 |
+| Several companies | 57 | 36 | 0.708 | 0.889 | +0.181 | 0.840 | 0.896 |
+
+### Run time on tokens (benchmark runs)
+
+| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | Fixed seconds | R² | Correlation of input and output tokens |
+|---|---|---|---|---|---|---|
+| 4B | 192 | 0.25 (0.18 to 0.35) | 29.1 (25.4 to 31.4) | −8.3 (−14.0 to −2.4) | 0.97 | 0.71 |
+| 27B | 96 | 0.75 (−0.05 to 1.54) | 101.1 (78.4 to 119.0) | −9.8 (−36.5 to 11.5) | 0.94 | 0.65 |
+
+### Compute estimate against measured time
+
+| Model | Estimated compute per run | Ratio to 4B refined | Mean seconds per run | Ratio to 4B refined |
+|---|---|---|---|---|
+| 4B base | 0.88 PFLOP | 2.13× | 132 s | 2.08× |
+| 4B SFT | 0.40 PFLOP | 0.98× | 74 s | 1.17× |
+| 4B refined | 0.41 PFLOP | 1.00× | 64 s | 1.00× |
+| 4B DPO+NLL | 0.39 PFLOP | 0.94× | 67 s | 1.04× |
+| 27B base | 2.83 PFLOP | 6.87× | 281 s | 4.42× |
+| 27B refined | 2.36 PFLOP | 5.75× | 262 s | 4.11× |
+
 ## Base 4B with the 4B prompt set (`core-test`)
 
 | | Base 4B, default prompt set | Base 4B, 4B prompt set |

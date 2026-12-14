@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 362" role="img" aria-label="Paired differences in pass@1 between models with 95% confidence intervals">
+<style>.bg{fill:#fff}.grid{stroke:#e4e4e4;stroke-width:1}.axis{stroke:#bdbdbd;stroke-width:1}.zero{stroke:#8a8a8a;stroke-width:1.5}.t{fill:#191919;font:13px system-ui,sans-serif}.s{fill:#666;font:12px system-ui,sans-serif}.ci{stroke:#257de0;stroke-width:2}.dot{fill:#257de0;stroke:#fff;stroke-width:2}.hollow{fill:#fff;stroke:#257de0;stroke-width:2}.c0{fill:#b9b9b9}.c1{fill:#b4d3f6}.c2{fill:#76aff0}.c3{fill:#338ced}.c4{fill:#1b57a5}.on-light{fill:#191919;font:12px system-ui,sans-serif}.on-dark{fill:#fff;font:12px system-ui,sans-serif}.gap{stroke:#fff;stroke-width:2}@media (prefers-color-scheme:dark){.bg{fill:#191919}.grid{stroke:#2e2e2e}.axis{stroke:#4a4a4a}.zero{stroke:#8a8a8a}.t{fill:#efefef}.s{fill:#9c9c9c}.ci{stroke:#338ced}.dot{fill:#338ced;stroke:#191919}.hollow{fill:#191919;stroke:#338ced}.c0{fill:#6a6a6a}.c1{fill:#2c4f7c}.c2{fill:#3a76bd}.c3{fill:#5aa0f2}.c4{fill:#a9cdf8}.on-light{fill:#efefef}.on-dark{fill:#191919}.gap{stroke:#191919}}</style>
+<rect class="bg" width="720" height="362"/>
+<line class="grid" x1="265.4" x2="265.4" y1="32" y2="310"/>
+<text class="s" x="265.4" y="328" text-anchor="middle">−0.05</text>
+<line class="zero" x1="342.3" x2="342.3" y1="32" y2="310"/>
+<text class="s" x="342.3" y="328" text-anchor="middle">+0.00</text>
+<line class="grid" x1="419.2" x2="419.2" y1="32" y2="310"/>
+<text class="s" x="419.2" y="328" text-anchor="middle">+0.05</text>
+<line class="grid" x1="496.2" x2="496.2" y1="32" y2="310"/>
+<text class="s" x="496.2" y="328" text-anchor="middle">+0.10</text>
+<line class="grid" x1="573.1" x2="573.1" y1="32" y2="310"/>
+<text class="s" x="573.1" y="328" text-anchor="middle">+0.15</text>
+<line class="grid" x1="650.0" x2="650.0" y1="32" y2="310"/>
+<text class="s" x="650.0" y="328" text-anchor="middle">+0.20</text>
+<text class="t" x="450" y="350" text-anchor="middle">Difference in pass@1 (95% CI)</text>
+<circle class="dot" cx="250" cy="16" r="6"/><text class="t" x="264" y="20">Holm-adjusted p &lt; 0.05</text>
+<circle class="hollow" cx="440" cy="16" r="6"/><text class="t" x="454" y="20">not significant after adjustment</text>
+<text class="t" x="236" y="63.0" text-anchor="end">4B SFT − 4B base</text>
+<line class="ci" x1="507.7" x2="636.5" y1="59.0" y2="59.0"/>
+<line class="ci" x1="507.7" x2="507.7" y1="54.0" y2="64.0"/>
+<line class="ci" x1="636.5" x2="636.5" y1="54.0" y2="64.0"/>
+<circle class="dot" cx="571.2" cy="59.0" r="6"><title>4B SFT − 4B base: +0.149 (+0.107 to +0.191), Holm-adjusted p 0.000</title></circle>
+<text class="s" x="646.5" y="63.0">+0.149</text>
+<text class="t" x="236" y="101.0" text-anchor="end">4B refined − 4B SFT</text>
+<line class="ci" x1="340.4" x2="434.6" y1="97.0" y2="97.0"/>
+<line class="ci" x1="340.4" x2="340.4" y1="92.0" y2="102.0"/>
+<line class="ci" x1="434.6" x2="434.6" y1="92.0" y2="102.0"/>
+<circle class="hollow" cx="386.5" cy="97.0" r="6"><title>4B refined − 4B SFT: +0.029 (−0.001 to +0.060), Holm-adjusted p 0.398</title></circle>
+<text class="s" x="444.6" y="101.0">+0.029</text>
+<text class="t" x="236" y="139.0" text-anchor="end">4B DPO+NLL − 4B refined</text>
+<line class="ci" x1="301.9" x2="371.2" y1="135.0" y2="135.0"/>
+<line class="ci" x1="301.9" x2="301.9" y1="130.0" y2="140.0"/>
+<line class="ci" x1="371.2" x2="371.2" y1="130.0" y2="140.0"/>
+<circle class="hollow" cx="334.6" cy="135.0" r="6"><title>4B DPO+NLL − 4B refined: −0.005 (−0.026 to +0.019), Holm-adjusted p 1.000</title></circle>
+<text class="s" x="381.2" y="139.0">−0.005</text>
+<text class="t" x="236" y="177.0" text-anchor="end">27B base − 4B SFT</text>
+<line class="ci" x1="332.7" x2="438.5" y1="173.0" y2="173.0"/>
+<line class="ci" x1="332.7" x2="332.7" y1="168.0" y2="178.0"/>
+<line class="ci" x1="438.5" x2="438.5" y1="168.0" y2="178.0"/>
+<circle class="hollow" cx="384.6" cy="173.0" r="6"><title>27B base − 4B SFT: +0.028 (−0.006 to +0.063), Holm-adjusted p 0.412</title></circle>
+<text class="s" x="448.5" y="177.0">+0.028</text>
+<text class="t" x="236" y="215.0" text-anchor="end">27B refined − 27B base</text>
+<line class="ci" x1="344.2" x2="407.7" y1="211.0" y2="211.0"/>
+<line class="ci" x1="344.2" x2="344.2" y1="206.0" y2="216.0"/>
+<line class="ci" x1="407.7" x2="407.7" y1="206.0" y2="216.0"/>
+<circle class="hollow" cx="375.0" cy="211.0" r="6"><title>27B refined − 27B base: +0.021 (+0.001 to +0.043), Holm-adjusted p 0.310</title></circle>
+<text class="s" x="417.7" y="215.0">+0.021</text>
+<text class="t" x="236" y="253.0" text-anchor="end">27B refined − 4B refined</text>
+<line class="ci" x1="342.3" x2="407.7" y1="249.0" y2="249.0"/>
+<line class="ci" x1="342.3" x2="342.3" y1="244.0" y2="254.0"/>
+<line class="ci" x1="407.7" x2="407.7" y1="244.0" y2="254.0"/>
+<circle class="hollow" cx="373.1" cy="249.0" r="6"><title>27B refined − 4B refined: +0.020 (+0.000 to +0.043), Holm-adjusted p 0.398</title></circle>
+<text class="s" x="417.7" y="253.0">+0.020</text>
+<text class="t" x="236" y="291.0" text-anchor="end">4B refined − 27B base</text>
+<line class="ci" x1="301.9" x2="384.6" y1="287.0" y2="287.0"/>
+<line class="ci" x1="301.9" x2="301.9" y1="282.0" y2="292.0"/>
+<line class="ci" x1="384.6" x2="384.6" y1="282.0" y2="292.0"/>
+<circle class="hollow" cx="344.2" cy="287.0" r="6"><title>4B refined − 27B base: +0.001 (−0.026 to +0.028), Holm-adjusted p 1.000</title></circle>
+<text class="s" x="394.6" y="291.0">+0.001</text>
+</svg>

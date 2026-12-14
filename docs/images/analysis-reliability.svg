@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 316" role="img" aria-label="Share of core-test tasks by how many of four runs pass, for each model">
+<style>.bg{fill:#fff}.grid{stroke:#e4e4e4;stroke-width:1}.axis{stroke:#bdbdbd;stroke-width:1}.zero{stroke:#8a8a8a;stroke-width:1.5}.t{fill:#191919;font:13px system-ui,sans-serif}.s{fill:#666;font:12px system-ui,sans-serif}.ci{stroke:#257de0;stroke-width:2}.dot{fill:#257de0;stroke:#fff;stroke-width:2}.hollow{fill:#fff;stroke:#257de0;stroke-width:2}.c0{fill:#b9b9b9}.c1{fill:#b4d3f6}.c2{fill:#76aff0}.c3{fill:#338ced}.c4{fill:#1b57a5}.on-light{fill:#191919;font:12px system-ui,sans-serif}.on-dark{fill:#fff;font:12px system-ui,sans-serif}.gap{stroke:#fff;stroke-width:2}@media (prefers-color-scheme:dark){.bg{fill:#191919}.grid{stroke:#2e2e2e}.axis{stroke:#4a4a4a}.zero{stroke:#8a8a8a}.t{fill:#efefef}.s{fill:#9c9c9c}.ci{stroke:#338ced}.dot{fill:#338ced;stroke:#191919}.hollow{fill:#191919;stroke:#338ced}.c0{fill:#6a6a6a}.c1{fill:#2c4f7c}.c2{fill:#3a76bd}.c3{fill:#5aa0f2}.c4{fill:#a9cdf8}.on-light{fill:#efefef}.on-dark{fill:#191919}.gap{stroke:#191919}}</style>
+<rect class="bg" width="720" height="316"/>
+<text class="t" x="96" y="22" text-anchor="end">Runs passed</text>
+<rect class="c0" x="110" y="10" width="18" height="18" rx="3"/><text class="t" x="136" y="24">0 of 4</text>
+<rect class="c1" x="206" y="10" width="18" height="18" rx="3"/><text class="t" x="232" y="24">1 of 4</text>
+<rect class="c2" x="302" y="10" width="18" height="18" rx="3"/><text class="t" x="328" y="24">2 of 4</text>
+<rect class="c3" x="398" y="10" width="18" height="18" rx="3"/><text class="t" x="424" y="24">3 of 4</text>
+<rect class="c4" x="494" y="10" width="18" height="18" rx="3"/><text class="t" x="520" y="24">4 of 4</text>
+<text class="t" x="96" y="74" text-anchor="end">4B base</text>
+<rect class="c0 gap" x="110.0" y="58" width="76.2" height="26"><title>4B base: 13.0% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="148.1" y="76" text-anchor="middle">13%</text>
+<rect class="c1 gap" x="186.2" y="58" width="46.9" height="26"><title>4B base: 8.0% of tasks pass 1 of 4 runs</title></rect>
+<text class="on-light" x="209.6" y="76" text-anchor="middle">8%</text>
+<rect class="c2 gap" x="233.1" y="58" width="67.4" height="26"><title>4B base: 11.5% of tasks pass 2 of 4 runs</title></rect>
+<text class="on-light" x="266.8" y="76" text-anchor="middle">12%</text>
+<rect class="c3 gap" x="300.4" y="58" width="58.6" height="26"><title>4B base: 10.0% of tasks pass 3 of 4 runs</title></rect>
+<text class="on-dark" x="329.8" y="76" text-anchor="middle">10%</text>
+<rect class="c4 gap" x="359.1" y="58" width="336.9" height="26"><title>4B base: 57.5% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="527.5" y="76" text-anchor="middle">57%</text>
+<text class="t" x="96" y="114" text-anchor="end">4B SFT</text>
+<rect class="c0 gap" x="110.0" y="98" width="43.9" height="26"><title>4B SFT: 7.5% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="132.0" y="116" text-anchor="middle">8%</text>
+<rect class="c1 gap" x="153.9" y="98" width="20.5" height="26"><title>4B SFT: 3.5% of tasks pass 1 of 4 runs</title></rect>
+<rect class="c2 gap" x="174.5" y="98" width="8.8" height="26"><title>4B SFT: 1.5% of tasks pass 2 of 4 runs</title></rect>
+<rect class="c3 gap" x="183.2" y="98" width="35.2" height="26"><title>4B SFT: 6.0% of tasks pass 3 of 4 runs</title></rect>
+<text class="on-dark" x="200.8" y="116" text-anchor="middle">6%</text>
+<rect class="c4 gap" x="218.4" y="98" width="477.6" height="26"><title>4B SFT: 81.5% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="457.2" y="116" text-anchor="middle">82%</text>
+<text class="t" x="96" y="154" text-anchor="end">4B refined</text>
+<rect class="c0 gap" x="110.0" y="138" width="35.2" height="26"><title>4B refined: 6.0% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="127.6" y="156" text-anchor="middle">6%</text>
+<rect class="c1 gap" x="145.2" y="138" width="8.8" height="26"><title>4B refined: 1.5% of tasks pass 1 of 4 runs</title></rect>
+<rect class="c2 gap" x="153.9" y="138" width="20.5" height="26"><title>4B refined: 3.5% of tasks pass 2 of 4 runs</title></rect>
+<rect class="c3 gap" x="174.5" y="138" width="14.7" height="26"><title>4B refined: 2.5% of tasks pass 3 of 4 runs</title></rect>
+<rect class="c4 gap" x="189.1" y="138" width="506.9" height="26"><title>4B refined: 86.5% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="442.6" y="156" text-anchor="middle">86%</text>
+<text class="t" x="96" y="194" text-anchor="end">4B DPO+NLL</text>
+<rect class="c0 gap" x="110.0" y="178" width="32.2" height="26"><title>4B DPO+NLL: 5.5% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="126.1" y="196" text-anchor="middle">6%</text>
+<rect class="c1 gap" x="142.2" y="178" width="20.5" height="26"><title>4B DPO+NLL: 3.5% of tasks pass 1 of 4 runs</title></rect>
+<rect class="c2 gap" x="162.7" y="178" width="8.8" height="26"><title>4B DPO+NLL: 1.5% of tasks pass 2 of 4 runs</title></rect>
+<rect class="c3 gap" x="171.5" y="178" width="26.4" height="26"><title>4B DPO+NLL: 4.5% of tasks pass 3 of 4 runs</title></rect>
+<rect class="c4 gap" x="197.9" y="178" width="498.1" height="26"><title>4B DPO+NLL: 85.0% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="446.9" y="196" text-anchor="middle">85%</text>
+<text class="t" x="96" y="234" text-anchor="end">27B base</text>
+<rect class="c0 gap" x="110.0" y="218" width="32.2" height="26"><title>27B base: 5.5% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="126.1" y="236" text-anchor="middle">6%</text>
+<rect class="c1 gap" x="142.2" y="218" width="2.9" height="26"><title>27B base: 0.5% of tasks pass 1 of 4 runs</title></rect>
+<rect class="c2 gap" x="145.2" y="218" width="20.5" height="26"><title>27B base: 3.5% of tasks pass 2 of 4 runs</title></rect>
+<rect class="c3 gap" x="165.7" y="218" width="46.9" height="26"><title>27B base: 8.0% of tasks pass 3 of 4 runs</title></rect>
+<text class="on-dark" x="189.1" y="236" text-anchor="middle">8%</text>
+<rect class="c4 gap" x="212.5" y="218" width="483.4" height="26"><title>27B base: 82.5% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="454.3" y="236" text-anchor="middle">82%</text>
+<text class="t" x="96" y="274" text-anchor="end">27B refined</text>
+<rect class="c0 gap" x="110.0" y="258" width="32.2" height="26"><title>27B refined: 5.5% of tasks pass 0 of 4 runs</title></rect>
+<text class="on-light" x="126.1" y="276" text-anchor="middle">6%</text>
+<rect class="c1 gap" x="142.2" y="258" width="5.9" height="26"><title>27B refined: 1.0% of tasks pass 1 of 4 runs</title></rect>
+<rect class="c2 gap" x="148.1" y="258" width="11.7" height="26"><title>27B refined: 2.0% of tasks pass 2 of 4 runs</title></rect>
+<rect class="c3 gap" x="159.8" y="258" width="5.9" height="26"><title>27B refined: 1.0% of tasks pass 3 of 4 runs</title></rect>
+<rect class="c4 gap" x="165.7" y="258" width="530.3" height="26"><title>27B refined: 90.5% of tasks pass 4 of 4 runs</title></rect>
+<text class="on-dark" x="430.8" y="276" text-anchor="middle">90%</text>
+</svg>
