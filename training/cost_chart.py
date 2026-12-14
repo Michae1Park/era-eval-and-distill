@@ -10,8 +10,8 @@ LABEL = {"4B refined": "4B refined, 4B DPO+NLL"}
 POINTS = [("4B base", "core-test-4b-base-2314fd7", 4, "student", "right"),
           ("4B SFT", "core-test-4b-sft-core-2314fd7", 4, "student", "left"),
           ("4B refined", "core-test-4b-refine-2314fd7", 4, "student", "right"),
-          ("27B teacher", "core-test-teacher-2314fd7", 27, "teacher", "left"),
-          ("27B teacher refined", "core-test-teacher-refine-2314fd7", 27, "teacher", "left")]
+          ("27B base", "core-test-teacher-2314fd7", 27, "teacher", "left"),
+          ("27B refined", "core-test-teacher-refine-2314fd7", 27, "teacher", "left")]
 
 
 def px(x: float) -> float:
@@ -40,7 +40,7 @@ def main() -> None:
     parts.append(f'<line class="axis" x1="{LEFT}" x2="{W - RIGHT}" y1="{H - BOTTOM}" y2="{H - BOTTOM}"/>')
     parts.append(f'<text class="t" x="{(LEFT + W - RIGHT) / 2:.0f}" y="{H - 14}" text-anchor="middle">Estimated compute per run, PFLOP (2 × parameters × tokens; lower is cheaper)</text>')
     parts.append(f'<text class="t" transform="translate(18 {(TOP + H - BOTTOM) / 2:.0f}) rotate(-90)" text-anchor="middle">pass@1 on core-test</text>')
-    for i, (name, kind) in enumerate([("4B student", "student"), ("27B teacher", "teacher")]):
+    for i, (name, kind) in enumerate([("4B", "student"), ("27B", "teacher")]):
         x = LEFT + 8 + i * 130
         parts.append(f'<circle class="{kind} ring" cx="{x}" cy="26" r="6"/><text class="t" x="{x + 14}" y="30">{name}</text>')
     for name, label, billions, kind, side in POINTS:

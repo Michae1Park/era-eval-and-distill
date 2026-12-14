@@ -12,10 +12,10 @@ MODELS = [
     ("4B refined", "core-test-4b-refine-2314fd7", "4b-refined", 4),
     ("+ RPO A", "core-test-4b-refine-rpo-eff-a-2314fd7", None, 4),
     ("4B DPO+NLL", "core-test-4b-refine-rpo-eff-b-2314fd7", "4b-rpo-b", 4),
-    ("27B teacher", "core-test-teacher-2314fd7", "teacher", 27),
-    ("27B refined teacher", "core-test-teacher-refine-2314fd7", "teacher-refined", 27),
+    ("27B base", "core-test-teacher-2314fd7", "teacher", 27),
+    ("27B refined", "core-test-teacher-refine-2314fd7", "teacher-refined", 27),
 ]
-GLANCE = ["4B base", "4B SFT", "4B refined", "27B teacher", "27B refined teacher"]
+GLANCE = ["4B base", "4B SFT", "4B refined", "27B base", "27B refined"]
 MODES = ["ask", "research", "investigate", "multi_turn"]
 COST_ROOT = Path("results/cost-latency")
 HIDDEN = {"+ RPO A"}
@@ -80,7 +80,7 @@ def full_table(group: str = "") -> str:
     metrics = GROUPS.get(group) or list(cells[shown[0][0]])
     rows = [[metric] + [cells[name][metric] for name, *_ in shown] for metric in metrics]
     if rows[0][0] == "pass@1":
-        rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], shown)]
+        rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined" else c for c, (n, *_) in zip(rows[0][1:], shown)]
     return table(["Metric"] + [name for name, *_ in shown], rows)
 
 
@@ -109,7 +109,7 @@ def glance_table() -> str:
                        "Estimated compute per run": f"{compute_pflop(label, billions):.2f} PFLOP",
                        "Weights in GPU memory": speed(key)["Weights in GPU memory"]}
     rows = [[k] + [cells[m[0]][k] for m in chosen] for k in cells[chosen[0][0]]]
-    rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], chosen)]
+    rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined" else c for c, (n, *_) in zip(rows[0][1:], chosen)]
     return table(["Metric"] + [m[0] for m in chosen], rows)
 
 
