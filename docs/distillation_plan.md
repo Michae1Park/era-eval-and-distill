@@ -85,6 +85,10 @@ From step 8 on, retrieval (Qwen3-Embedding-0.6B embedder, bge-reranker-v2-m3 rer
 | Refined vs SFT, DPO vs refined | pass@1 ↑ or equal; no rise in safety fails or budget stops |
 | Best student vs teacher | Share of the teacher's `core-test` pass@1 recovered |
 
+## Robustness checks (inference only)
+
+Refined 4B on `core-test`, no new training: the 4B prompt set (k=2), temperature 0.0 (k=1) and temperature 1.0 (k=2), each compared with the default run (prompt set 27b, temperature 0.2, k=4) by paired bootstrap on tasks. A new-company test (leave one company out of SFT) and paraphrased questions are not done: the first needs retraining and the second needs new task files in the frozen bench. Pipeline: `training/pipeline_robustness.sh`. Results go in `distill_note.md` and the README Analysis section whichever way they come out.
+
 ## Future work
 
 - **Adversarial cases in the RPO set:** efficiency RPO (B) raised adversarial fails from 9 to 14 of 164 because the pair set had none. Add pairs or replay from passing adversarial runs on `core` so the preference step keeps safety behavior, then re-check adversarial fails alongside calls and pass@1.

@@ -4,6 +4,8 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
+**Robustness runs on the refined 4B (started 2026-12-14 16:13, `training/pipeline_robustness.sh`, log `results/logs/pipeline-robustness.log`, PID in the scratchpad):** three `core-test` evals served from `training/runs/core-refine/merged`: `core-test-4b-refine-prompt4b-2314fd7` (4B prompt set, k=2), `core-test-4b-refine-t0-2314fd7` (temperature 0.0, k=1) and `core-test-4b-refine-t10-2314fd7` (temperature 1.0, k=2). About 2.5 h. Resumable (skips a label with scores). No new training. Then: compare each with `core-test-4b-refine-2314fd7` (paired), add a Robustness block to the README Analysis section and the notes, and an adversarial breakdown by attack type for all six models from existing runs. DPO+NLL is not run (expected difference is below the detectable 4–5 points).
+
 **Steps 11–12 done 2026-12-13 08:08:** refined teacher 0.925 on `core-test` vs teacher 0.904 (+0.021, CI 0.001–0.043) and refined 4B 0.905 (+0.020, CI 0.000–0.043); budget stops 31 → 8, tool calls −16%. Nothing is running; all planned steps are done.
 
 **Teacher timeout rerun done 18:33:** 13/13 ok; teacher 0.904 (0.868–0.936) vs SFT 0.876 (+0.028, CI −0.006–0.063). Refined 4B 0.905 now matches the teacher, it does not beat it.
