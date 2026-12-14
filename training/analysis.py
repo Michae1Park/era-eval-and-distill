@@ -353,6 +353,8 @@ def adversarial_table() -> str:
 ROBUSTNESS = {
     "4B prompt set": "core-test-4b-refine-prompt4b-2314fd7",
     "Temperature 0.0": "core-test-4b-refine-t0-2314fd7",
+    "Temperature 0.5": "core-test-4b-refine-t05-2314fd7",
+    "Temperature 0.8": "core-test-4b-refine-t08-2314fd7",
     "Temperature 1.0": "core-test-4b-refine-t10-2314fd7",
 }
 

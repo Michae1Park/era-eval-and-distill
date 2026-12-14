@@ -4,7 +4,7 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 ## In progress
 
-**Temperature 0.5 and 0.8 runs on the refined 4B (started 2026-12-14 17:59, PID 710236, log `results/logs/pipeline-robustness-2.log`):** `core-test-4b-refine-t05-2314fd7` and `core-test-4b-refine-t08-2314fd7`, k=2 each, about 1 h 40 min. Added so the temperature curve has four points (0.2, 0.5, 0.8, 1.0) and the README can say where the drop starts. Then: add them to the `ROBUSTNESS` dict in `training/analysis.py` (Holm over five comparisons), regenerate the README Analysis block, notes and Finding 6, and describe 1.0 as a stress test. Nothing else is running.
+**Temperature 0.5 and 0.8 runs done 2026-12-14 19:16** (all 400 runs each ok). pass@1 0.895 and 0.890, so the decline with temperature is gradual (0.905 → 0.873 at 1.0). Added to the README Analysis, Finding 6 and the notes. Nothing is running.
 
 **Robustness runs done 2026-12-14 17:56** (`training/pipeline_robustness.sh`, 1 h 43 min, all runs ok). Results are in the README Analysis section and the notes. Nothing is running.
 
@@ -120,7 +120,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
-| 2026-12-14 | Robustness of the refined 4B on `core-test` (no training): 4B prompt set 0.905 (difference +0.000, CI −0.020 to +0.020), temperature 0.0 0.880 (−0.025), temperature 1.0 0.873 (−0.033, Holm-adjusted p 0.074), pass^2 −0.073 at 1.0, adversarial fails about 11–12% vs 5.5%. Not tested: paraphrases, new companies (needs retraining), DPO+NLL |
+| 2026-12-14 | Robustness of the refined 4B on `core-test` (no training): 4B prompt set 0.905 (difference +0.000, CI −0.020 to +0.020), temperature 0.0 0.880 (−0.025), temperature 1.0 0.873 (−0.033, Holm-adjusted p 0.074), pass^2 −0.073 at 1.0, adversarial fails about 11–12% vs 5.5%. Not tested: paraphrases, new companies (needs retraining), DPO+NLL |; temperatures 0.5 and 0.8 added (0.895, 0.890; Holm over five comparisons, none significant)
 | 2026-12-14 | Adversarial failures by attack type added to the analysis (existing runs, all six models): injection almost never succeeds (1 of 60 runs for 4B base and DPO+NLL), failures sit in false-premise tasks (8 tasks), DPO+NLL's 9 → 14 is all false premise, refinement raises false-premise fails in both sizes (4B 5 → 7, 27B 3 → 9) |
 | 2026-12-14 | Statistical analysis added (`training/analysis.py`, `training/analysis_charts.py`): variance decomposition and power, paired tests with Holm adjustment, non-inferiority, reliability, mode decomposition, failure taxonomy, scoring-rule and per-company sensitivity, cost-proxy check. Only SFT over base survives the adjustment. 4B vs 27B parity holds only under the reported pass rule (grounded-claims rule: 4B refined 0.041 below 27B base). README pass definition corrected (outcome checks only) |
 | 2026-12-14 | Base 4B prompt-set control done on `core-test` (`training/pipeline_prompt_ablation.sh`): pass@1 0.750 vs 0.728 with the default prompt set, paired +0.023 (−0.004 to +0.049); SFT over the control +0.126. README prompt-set row and limitation updated |
