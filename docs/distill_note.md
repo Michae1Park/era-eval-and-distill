@@ -494,6 +494,18 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 - A (stronger shift) gave no efficiency gain.
 - **Finding:** both RPO models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
 
+## Base 4B with the 4B prompt set (`core-test`)
+
+| | Base 4B, default prompt set | Base 4B, 4B prompt set |
+|---|---|---|
+| pass@1 (95% CI) | 0.728 (0.676–0.776) | 0.750 (0.700–0.799) |
+| pass^4 | 0.575 | 0.590 |
+| Mean tool calls / tokens per run | 11.11 / 109.7k | 10.47 / 104.1k |
+| Budget stops (of 800) | 155 | 141 |
+| Adversarial fails (of 164) | 35 | 28 |
+
+Paired 4B prompt set − default: +0.023 (95% CI −0.004 to +0.049; 38 tasks better, 26 worse). SFT − base with the 4B prompt set: +0.126 (+0.083 to +0.171). Run: `training/pipeline_prompt_ablation.sh`, label `core-test-4b-base-prompt4b-2314fd7`.
+
 ## Refined teacher on `core-test` (steps 11–12)
 
 Qwen3.6-27B QLoRA on the step 7 data (same recipe: r16, lr 1e-4, 2 epochs; all 1,424 rows at 24k, 356 steps, mean loss 0.029 vs the 4B's 0.048), merged, then AWQ int4 with the teacher's recipe on 128 calibration samples (384 do not fit on one GPU). Same protocol as the teacher: 16 workers, the 2 timeouts rerun at 4.

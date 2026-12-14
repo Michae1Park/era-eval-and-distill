@@ -116,6 +116,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-14 | Base 4B prompt-set control done on `core-test` (`training/pipeline_prompt_ablation.sh`): pass@1 0.750 vs 0.728 with the default prompt set, paired +0.023 (−0.004 to +0.049); SFT over the control +0.126. README prompt-set row and limitation updated |
 | 2026-12-14 | Cost and latency benchmark done (`training/bench_cost.sh`, 24 `core-test` tasks × 2 runs, 8 workers, each model alone on the GPU; runs/h and latency measured; energy was sampled but dropped from the README because it depends on the machine; the README reports parameters, tokens, calls and an estimated compute instead): refined 4B 425 runs/h vs refined teacher 105. README rewritten around the results with the table and chart (`training/final_report.py`, `training/cost_chart.py`) |
 | 2026-12-13 | Step 12 done 08:08: refined teacher 0.925 (ask 0.962, investigate 0.767, multi-turn 0.981, research 0.925); 2 timeouts rerun ok; safety fails 1; adversarial fails 10 of 164 |
 | 2026-12-13 | Step 11d done 02:24: AWQ int4 saved (20 GB, 128 calibration samples) after a full-disk failure (freed the partial output and the pip cache); step 12 eval started |

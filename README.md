@@ -163,7 +163,7 @@ Cost depends on the hardware, so the table separates measures that transfer acro
 
 - **One held-out set of 200 tasks.** Several intervals touch zero ([paired differences](#paired-differences)).
 - **Same companies and question templates in training and test,** so the results do not show generalization to new companies or question styles ([overlap checks](#the-tasks-and-data)).
-- **One prompt set for every model,** the agent's 27B default, so the 4B is not evaluated with a prompt written for it ([evaluation setup](#evaluation-setup)).
+- **One prompt set for every model,** the agent's 27B default, so the trained 4B models were not evaluated with a prompt written for them. A control run of the base model with the 4B prompt set gained only +0.023, with an interval that touches zero ([evaluation setup](#evaluation-setup)).
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
 - **Preference training reduces adversarial robustness.** The efficiency DPO+NLL model fails more adversarial runs than the model it started from. Adding adversarial pairs is the likely remedy and is left as future work.
 - **Small speed benchmark** (48 runs per model) on one GPU, and a rough compute estimate ([cost and latency](#cost-and-latency)).
@@ -200,7 +200,7 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 |---|---|
 | **Agent** | `equity-research-agent` commit `2314fd7` for every run: same loop, tools, SQL database and retrieval |
 | **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
-| **Prompt set** | The agent's default, written for the 27B, for every model including the 4B base. Whether its 4B prompt set lifts the base 4B is being tested; the result will be added here |
+| **Prompt set** | The agent's default, written for the 27B, for every model including the 4B base. A control run of the base 4B with the agent's 4B prompt set scored 0.750 (0.700–0.799) against 0.728, a paired difference of +0.023 (−0.004 to +0.049). SFT over that control is +0.126 (+0.083 to +0.171), so the prompt set does not account for the SFT gain |
 | **Scoring** | Rule-based pass/fail on outcome and trajectory. Frozen: every run records the eval hash and agent commit, and the harness refuses to run with uncommitted changes |
 | **Answer quality** | Not measured: the judge is not calibrated, so the table cannot show whether the prose of an investigate answer improved or degraded. Indirect signal only: median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after DPO+NLL) |
 | **Timeouts** | The teacher evaluations ran 16 workers on one GPU; the few timeouts were rerun at 4 workers. Their per-run times are not comparable across models; use the speed table in [Cost and latency](#cost-and-latency) |
