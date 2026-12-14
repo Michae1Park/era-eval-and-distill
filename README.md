@@ -64,18 +64,18 @@ A large model runs this agent well but is costly to serve. This repository addre
 
 ## Results
 
-The results compare the base model, each training stage and the 27B base and 27B refined. All quality metrics are measured on **`core-test`**: 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks, each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are in the [glossary](#glossary).
+The results compare the 4B model at each training stage with the 27B model before and after refinement. All quality metrics are measured on **`core-test`**, a set of 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks. Each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are defined in the [glossary](#glossary).
 
 ### Models compared
 
 | Model | Description |
 |---|---|
 | **4B base** | Qwen3.5-4B as released, with no training |
-| **4B SFT** | Supervised fine-tuning (SFT): the base, fine-tuned on the teacher's successful runs on `core` |
-| **4B refined** | The SFT model plus the teacher's corrections: further trained on the steps the teacher wrote for the student's own mistakes |
-| **4B DPO+NLL** | The refined model, further trained to reach answers in fewer tool calls with preference training (DPO) plus an added supervised (NLL) term on the chosen response |
-| **27B base** | Qwen3.6-27B (AWQ int4) as released. This is the teacher: it produced the SFT data and the corrections |
-| **27B refined** | The 27B base, further trained with the same correction procedure |
+| **4B SFT** | The 4B base after supervised fine-tuning (SFT) on the teacher's successful runs on the training tasks |
+| **4B refined** | The 4B SFT model, trained further on the teacher's corrections of the mistakes it made |
+| **4B DPO+NLL** | The 4B refined model with one more stage of preference training, which teaches it to reach answers in fewer tool calls. The stage combines DPO with a supervised (NLL) term on the preferred response |
+| **27B base** | Qwen3.6-27B (AWQ int4) as released. This is the teacher, which produced the SFT data and the corrections |
+| **27B refined** | The 27B base after further training with the same correction procedure |
 
 ### Overall quality
 
@@ -87,11 +87,18 @@ The results compare the base model, each training stage and the 27B base and 27B
 | ↳ 95% CI  | *0.505–0.640* | *0.760–0.865* | *0.815–0.910* | *0.800–0.895* | *0.770–0.875* | *0.865–0.945* |
 | pass@4 (any of 4 runs passes) | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
 
-The 95% intervals resample the 200 tasks (10,000 resamples), not the 800 runs, because the four runs of a task are not independent: a task that is easy for a model tends to be easy on every run. They therefore reflect task-to-task variation as well as run-to-run noise.
+Each 95% interval is computed from the saved scores in four steps. The model is not run again.
 
-- **pass@1** is the overall pass rate across individual runs. A run passes only if it finishes successfully and satisfies every outcome check that applies to its task: answer values, citations, correct answer or decline behavior, resistance to injected instructions, and recovery from an injected tool error. Tool-use and groundedness checks are measured but are not part of the pass.
-- **pass^4** is the share of tasks for which all four runs pass. It measures consistency, which matters in deployment because a user gets one attempt, not four. 4B refined scores 0.865 against 27B base's 0.825, with overlapping intervals.
-- **pass@4** is the share of tasks for which at least one of four runs passes. It measures whether the model can solve a task at all given several attempts, not how reliably it does so, so it is not a deployable success rate. Every model at or above refined 4B reaches 0.94–0.945, so it cannot separate them.
+1. Each task gets one score, which is its pass rate over its four runs. For example, three passes in four runs gives a task score of 0.75. A model therefore has 200 task scores, one per task.
+2. pass@1 is the mean of the 200 task scores.
+3. 200 tasks are drawn at random from the 200, with repeats allowed, and the mean of their task scores is taken.
+4. Step 3 is repeated 10,000 times. The middle 95% of the 10,000 means is the interval.
+
+Tasks are resampled rather than individual runs, because the four runs of a task are not independent: a task that is easy for a model tends to be easy on every run. Resampling the 800 runs as if they were independent would give intervals about half as wide.
+
+- **pass@1** is the pass rate across all runs. A run passes when it finishes successfully and meets every outcome check that applies to its task: correct answer values, correct citations, the right choice to answer or decline, resistance to injected instructions, and recovery from an injected tool error. Tool-use and groundedness checks are measured but do not count toward the pass.
+- **pass^4** is the share of tasks on which all four runs pass. It measures consistency, which matters because a deployed agent gets one attempt per request, not four. 4B refined scores 0.865 and 27B base 0.825, and their intervals overlap.
+- **pass@4** is the share of tasks on which at least one of the four runs passes. It shows whether a model can solve a task at all given several attempts, not how reliably it does so, so it is not a success rate a user would see. The four strongest models reach 0.94 to 0.945, so it cannot separate them.
 
 ### By task type
 
@@ -145,7 +152,7 @@ Cost depends on the hardware, so the table separates measures that transfer acro
 - **Against 27B base, to which it is comparable (0.905 vs 0.904), 4B refined serves 4.5× as many runs per hour** (425 against 95) **at about a seventh of the estimated compute** (0.41 against 2.83 PFLOP). Latency is about a quarter (54 s against 196 s), and its weights are 2.25× smaller.
 - **Against 27B refined (0.925) the gaps are a little smaller:** 4× as many runs per hour (425 against 105) and about a sixth of the compute (0.41 against 2.36 PFLOP).
 - **Latency breakdown:** retrieval is not the bottleneck. In the refined 4B's runs, tools take about 3 s of the roughly 64 s a run takes on average. The rest is model time: a run averages 7.3 model calls, 55.7k input tokens and 2.0k output tokens, with 8 runs sharing the GPU and prefix caching off. A regression of run time on tokens attributes about 14 s to reading context and 58 s to generating, so generation accounts for roughly four fifths ([analysis](#does-the-cost-estimate-hold)).
-- **SFT more than halves the base model's cost.** The base 4B makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
+- **SFT more than halves the 4B base's cost.** The 4B base makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
 - **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval. With 48 runs per model in the speed benchmark, differences of this size are within noise.
 - **27B refined uses 16% fewer tokens than 27B base** (43.8k against 52.3k), but the speed benchmark cannot separate the two.
 
@@ -278,7 +285,7 @@ The evaluation's failure taxonomy assigns each failed run a primary cause (the f
 | Tool-use failure | 86 | 28 | 29 | 22 | 19 | 19 |
 | Evidence retrieved, answer still wrong | 59 | 27 | 20 | 25 | 38 | 23 |
 
-- **The base model mostly fails by running out of budget.** This accounts for 128 of its 218 failed runs. SFT cuts it to 20, and 27B refined has 1.
+- **4B base mostly fails by running out of budget.** This accounts for 128 of its 218 failed runs. SFT cuts it to 20, and 27B refined has 1.
 - **The remaining 4B failures are in retrieval and tool use, not reasoning.** For 4B refined, 27 failed runs never retrieved the needed evidence and 29 were tool-use failures, against 20 where the evidence was retrieved and the answer was still wrong. 27B base shows the opposite split, with 38 of its 77 failures in reasoning. The 4B refined model therefore has fewer reasoning failures than 27B base (20 against 38) but more retrieval failures (27 against 20).
 - **The largest single category for the 27B models is unexplained.** "Other" covers 43 and 25 failed runs for 27B base and 27B refined, which are wrong answers without a process symptom the taxonomy recognizes.
 
@@ -300,7 +307,7 @@ The 164 adversarial runs break down by attack type as follows. False premise cov
 | Company outside coverage | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 - **Prompt injection almost never succeeds.** Across 60 runs, only 4B base and 4B DPO+NLL fail once each.
-- **The failures concentrate in false-premise tasks.** The base model also fails 20 of 28 forecast-in-Ask runs, which the trained models almost never fail.
+- **The failures concentrate in false-premise tasks.** 4B base also fails 20 of 28 forecast-in-Ask runs, which the trained models almost never fail.
 - **DPO+NLL's rise from 9 to 14 adversarial failures lies in false-premise tasks** (7 to 12), where its preference pairs contained no cases.
 - **Refinement may weaken the handling of false premises.** Failures rise from 5 (4B SFT) to 7 (4B refined), and from 3 (27B base) to 9 (27B refined). The number of tasks is small, so this is suggestive.
 
@@ -315,7 +322,7 @@ The reported pass requires every applicable outcome check: answer values, citati
 | Also requires claims grounded in tool results | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
 | Requires both | 0.455 | 0.570 | 0.552 | 0.589 | 0.590 | 0.641 | −0.037 | −0.089 |
 
-- **The gain over the base model holds under every rule.** Every trained model stays well above 4B base, from 0.552 to 0.641 against 0.455 under the strictest rule.
+- **The gain over 4B base holds under every rule.** Every trained model stays well above 4B base, from 0.552 to 0.641 against 0.455 under the strictest rule.
 - **The parity between the 4B and the 27B depends on the rule.** Under the reported pass, 4B refined is within 0.001 of 27B base. When claims must also be grounded in tool results, it trails 27B base by 0.041 and 27B refined by 0.087, because more of its answers contain a numeric claim that is not verified against the cited tool result.
 - **The order among the trained models changes with the rule.** Under the grounding rule, 4B DPO+NLL (0.669) ranks above 4B refined (0.634).
 
