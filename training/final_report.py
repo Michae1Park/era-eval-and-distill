@@ -11,7 +11,7 @@ MODELS = [
     ("4B SFT", "core-test-4b-sft-core-2314fd7", "4b-sft", 4),
     ("4B refined", "core-test-4b-refine-2314fd7", "4b-refined", 4),
     ("+ RPO A", "core-test-4b-refine-rpo-eff-a-2314fd7", None, 4),
-    ("+ RPO", "core-test-4b-refine-rpo-eff-b-2314fd7", "4b-rpo-b", 4),
+    ("4B DPO+NLL", "core-test-4b-refine-rpo-eff-b-2314fd7", "4b-rpo-b", 4),
     ("27B teacher", "core-test-teacher-2314fd7", "teacher", 27),
     ("27B refined teacher", "core-test-teacher-refine-2314fd7", "teacher-refined", 27),
 ]
@@ -19,6 +19,10 @@ GLANCE = ["4B base", "4B SFT", "4B refined", "27B teacher", "27B refined teacher
 MODES = ["ask", "research", "investigate", "multi_turn"]
 COST_ROOT = Path("results/cost-latency")
 HIDDEN = {"+ RPO A"}
+GROUPS = {"overall": ["pass@1", "↳ 95% CI", "pass^4 (all 4 runs pass)", "↳ 95% CI ", "pass@4 (any of 4 runs passes)"],
+          "modes": ["Ask", "Research", "Investigate", "Multi-turn"],
+          "efficiency": ["Tool calls / run", "Tokens / run"],
+          "reliability": ["Budget stops (of 800 runs)", "Adversarial fails (of 164 runs)"]}
 
 
 def load(label: str) -> list[dict]:
@@ -55,8 +59,8 @@ def quality(label: str) -> dict[str, str]:
         out[name] = f"{sum(bool(r['pass']) for r in scored) / len(scored):.3f}"
     out["Tool calls / run"] = f"{st.mean(r['tool_calls'] for r in rows):.2f}"
     out["Tokens / run"] = f"{mean_tokens(label) / 1000:.1f}k"
-    out["Budget stops (of 800)"] = str(sum(r["stop"] == "budget" for r in rows))
-    out["Adversarial fails (of 164)"] = str(sum(not r["pass"] for r in adversarial))
+    out["Budget stops (of 800 runs)"] = str(sum(r["stop"] == "budget" for r in rows))
+    out["Adversarial fails (of 164 runs)"] = str(sum(not r["pass"] for r in adversarial))
     return out
 
 
@@ -70,11 +74,13 @@ def speed(key: str) -> dict[str, str]:
             "Weights in GPU memory": f"{weights:.1f} GB"}
 
 
-def full_table() -> str:
+def full_table(group: str = "") -> str:
     shown = [m for m in MODELS if m[0] not in HIDDEN]
     cells = {name: quality(label) for name, label, _, _ in shown}
-    rows = [[metric] + [cells[name][metric] for name, *_ in shown] for metric in cells[shown[0][0]]]
-    rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], shown)]
+    metrics = GROUPS.get(group) or list(cells[shown[0][0]])
+    rows = [[metric] + [cells[name][metric] for name, *_ in shown] for metric in metrics]
+    if rows[0][0] == "pass@1":
+        rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], shown)]
     return table(["Metric"] + [name for name, *_ in shown], rows)
 
 
@@ -108,4 +114,8 @@ def glance_table() -> str:
 
 
 if __name__ == "__main__":
-    print({"--glance": glance_table, "--cost": cost_table}.get(sys.argv[-1], full_table)())
+    flag = sys.argv[-1]
+    if flag in ("--glance", "--cost"):
+        print({"--glance": glance_table, "--cost": cost_table}[flag]())
+    else:
+        print(full_table(flag.lstrip("-") if flag.startswith("--") else ""))

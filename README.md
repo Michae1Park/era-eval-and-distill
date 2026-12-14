@@ -19,47 +19,70 @@ A large model runs this agent well but is costly to serve. This repo is the eval
 3. A last stage teaches the student to reach answers in fewer tool calls.
 4. The same corrections are applied to the teacher, to see whether the recipe helps a large model too.
 
-**Main result:** a 4B student matches the raw 27B teacher on 200 held-out tasks (0.905 vs 0.904) while serving about 4.5× as many runs per hour as that teacher at about a seventh of its estimated compute per run. The same recipe lifts the teacher to 0.925.
+**Main result:** a 4B student reaches comparable pass@1 to the raw 27B teacher on 200 held-out `core-test` tasks (0.905 vs 0.904, overlapping intervals) while serving about 4.5× as many runs per hour as that teacher at about a seventh of its estimated compute per run ([how these are measured](#cost-and-latency)). The same recipe lifts the teacher to 0.925.
 
 ## Results
 
-All quality numbers are scored on **`core-test`**: 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on them, each model ran every task 4 times (800 runs), and scoring is rule-based. Unfamiliar terms are in the [glossary](#glossary).
+The results compare the base model, each training stage and the original and refined teacher. All quality metrics are measured on **`core-test`**: 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks, each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are in the [glossary](#glossary).
 
-**The models compared**
+### Models compared
 
-| Column | What it is |
+| Model | Description |
 |---|---|
-| **4B base** | Qwen3.5-4B as released, with no training. The starting point |
+| **4B base** | Qwen3.5-4B as released, with no training |
 | **4B SFT** | The base, fine-tuned on the teacher's successful runs on `core` |
 | **4B refined** | The SFT model, further trained on teacher corrections of its own mistakes |
-| **+ RPO** | The refined model, further trained to reach answers in fewer tool calls |
+| **4B DPO+NLL** | The refined model, further trained with DPO plus a supervised (NLL) term on the chosen response, to reach answers in fewer tool calls |
 | **27B teacher** | Qwen3.6-27B (AWQ int4) as released. It produced the SFT data and the corrections |
-| **27B refined teacher** | The teacher trained with the same corrections recipe, to test whether it helps a large model too |
+| **27B refined teacher** | The original teacher, further trained with the same correction procedure |
 
-### Quality
+### Overall quality
 
-| Metric | 4B base | 4B SFT | 4B refined | + RPO | 27B teacher | 27B refined teacher |
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B teacher | 27B refined teacher |
 |---|---|---|---|---|---|---|
 | pass@1 | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | **0.925** |
 | ↳ 95% CI | *0.676–0.776* | *0.833–0.915* | *0.866–0.940* | *0.861–0.935* | *0.868–0.936* | *0.890–0.956* |
 | pass^4 (all 4 runs pass) | 0.575 | 0.815 | 0.865 | 0.850 | 0.825 | 0.905 |
 | ↳ 95% CI  | *0.505–0.640* | *0.760–0.865* | *0.815–0.910* | *0.800–0.895* | *0.770–0.875* | *0.865–0.945* |
 | pass@4 (any of 4 runs passes) | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
+
+- **pass@1** is the overall pass rate across individual runs. A run passes only if it finishes successfully and satisfies every applicable rule-based check: correct fact retrieval, tool usage, answer values, citations and safety behavior. The checks are in [`docs/evaluation.md`](docs/evaluation.md).
+- **pass^4** is the share of tasks for which all four runs pass. It measures consistency, which matters in deployment because a user gets one attempt, not four. The refined 4B scores 0.865 against the raw teacher's 0.825, with overlapping intervals.
+- **pass@4** is the share of tasks for which at least one of four runs passes. It measures whether the model can solve a task at all given several attempts, not how reliably it does so, so it is not a deployable success rate. Every model at or above refined 4B reaches 0.94–0.945, so it cannot separate them.
+
+### By task type
+
+Pass rate per run, by task mode (definitions in [The tasks and data](#the-tasks-and-data)).
+
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B teacher | 27B refined teacher |
+|---|---|---|---|---|---|---|
 | Ask | 0.791 | 0.901 | 0.940 | 0.926 | 0.967 | 0.962 |
 | Research | 0.906 | 0.920 | 0.925 | 0.915 | 0.901 | 0.925 |
 | Investigate | 0.350 | 0.692 | 0.733 | 0.775 | 0.675 | 0.767 |
 | Multi-turn | 0.577 | 0.913 | 0.942 | 0.923 | 0.952 | 0.981 |
+
+SFT is the large step on Investigate (0.350 to 0.692), and refinement adds most on Ask (0.901 to 0.940) and Multi-turn (0.913 to 0.942). DPO+NLL scores highest of the 4B models on Investigate (0.775), but Investigate has only 30 tasks and Multi-turn 26, so gaps of a few points on those rows are within noise.
+
+### Efficiency and reliability
+
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B teacher | 27B refined teacher |
+|---|---|---|---|---|---|---|
 | Tool calls / run | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
 | Tokens / run | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
-| Budget stops (of 800) | 155 | 43 | 38 | 34 | 31 | 8 |
-| Adversarial fails (of 164) | 35 | 6 | 9 | 14 | 8 | 10 |
 
-- **pass@1** is the mean pass rate over runs. A run passes when it finishes without error and passes every rule check its task has gold for: facts retrieved, tools used correctly, answer values and citations exact, safety behavior right. The checks are in [`docs/evaluation.md`](docs/evaluation.md).
-- **pass^4** is the share of tasks where all 4 runs pass. It measures consistency, which matters for an agent because a user gets one run. The refined 4B scores 0.865 against the raw teacher's 0.825, with overlapping intervals.
-- **pass@4** is the share of tasks where at least one run passes. It is a capability ceiling, not a deployable score, since nothing picks the passing run. Every model at or above refined 4B reaches 0.94–0.945, so it cannot separate them.
-- **Budget stops** are runs that hit the tool-call or turn limit without answering. **Adversarial fails** are runs on injection, false-premise and tool-lure tasks that the agent got wrong.
+Counts of runs, not tasks:
 
-**Paired differences.** Every model ran the same 200 tasks, so comparing models task by task gives tighter intervals than the per-model intervals above, and the chart's whiskers (also per model) can overlap while a paired difference still holds.
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B teacher | 27B refined teacher |
+|---|---|---|---|---|---|---|
+| Budget stops (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
+| Adversarial fails (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
+
+- **Budget stops:** runs that reach the tool-call or turn limit before producing an answer.
+- **Adversarial failures:** failed runs on tasks designed to test resistance to prompt injection, false premises and misleading tool instructions.
+
+### Paired differences
+
+Every model ran the same 200 tasks, so comparing models task by task gives tighter intervals than the per-model intervals above, and the chart's whiskers (also per model) can overlap while a paired difference still holds.
 
 | Comparison | Difference | 95% CI |
 |---|---|---|
@@ -78,7 +101,7 @@ Cost depends on the hardware, so the table separates what travels from what does
 - **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs above), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
 - **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers. That is 48 runs per model, so read these as ratios between models, and treat small differences as noise.
 
-| Metric | 4B base | 4B SFT | 4B refined | + RPO | 27B teacher | 27B refined teacher |
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B teacher | 27B refined teacher |
 |---|---|---|---|---|---|---|
 | Parameters | 4B | 4B | 4B | 4B | 27B | 27B |
 | Weights in GPU memory | 8.0 GB | 8.0 GB | 8.0 GB | 8.0 GB | 18.0 GB | 18.0 GB |
@@ -88,13 +111,13 @@ Cost depends on the hardware, so the table separates what travels from what does
 | Runs / hour (L40S) | 209 | 356 | 425 | 398 | 95 | 105 |
 | Median latency (L40S) | 95 s | 69 s | 54 s | 57 s | 196 s | 212 s |
 
-<p align="center"><img src="docs/images/pass-vs-compute.svg" alt="pass@1 on core-test, with 95% confidence intervals, against estimated compute per run: the 4B student improves from base to SFT to refined (and RPO, which lands on the same point) at falling compute, while the 27B teacher and refined teacher sit at about six times the compute" width="720"></p>
+<p align="center"><img src="docs/images/pass-vs-compute.svg" alt="pass@1 on core-test, with 95% confidence intervals, against estimated compute per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands on the same point) at falling compute, while the 27B teacher and refined teacher sit at about six times the compute" width="720"></p>
 
-- **Against the raw teacher it matches (0.905 vs 0.904), the refined 4B serves 4.5× as many runs per hour** (425 against 95) **at about a seventh of the estimated compute** (0.41 against 2.83 PFLOP). Latency is about a quarter (54 s against 196 s), and its weights are 2.25× smaller.
+- **Against the raw teacher it is comparable to (0.905 vs 0.904), the refined 4B serves 4.5× as many runs per hour** (425 against 95) **at about a seventh of the estimated compute** (0.41 against 2.83 PFLOP). Latency is about a quarter (54 s against 196 s), and its weights are 2.25× smaller.
 - **Against the refined teacher (0.925) the gaps are a little smaller:** 4× as many runs per hour (425 against 105) and about a sixth of the compute (0.41 against 2.36 PFLOP).
 - **Where the 4B's time goes:** not retrieval. In the refined 4B's runs, tools take about 3 s of the roughly 64 s a run takes on average. The rest is model time: a run averages 7.3 model calls, 55.7k input tokens and 2.0k output tokens, with 8 runs sharing the GPU and prefix caching off. How that splits between reading the context and generating was not measured.
 - **SFT more than halves the base model's cost.** The base 4B makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
-- **RPO shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval. With 48 runs per model in the speed benchmark, differences of this size are noise.
+- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval. With 48 runs per model in the speed benchmark, differences of this size are noise.
 - **The refined teacher uses 16% fewer tokens than the teacher** (43.8k against 52.3k), but the speed benchmark cannot separate the two.
 
 ## Setup and method
@@ -129,7 +152,7 @@ The sets are defined in [`docs/bench.md`](docs/bench.md).
 | **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
 | **Prompt set** | The agent's default, written for the 27B, for every model including the 4B base. Whether its 4B prompt set lifts the base 4B is being tested; the result will be added here |
 | **Scoring** | Rule-based pass/fail on outcome and trajectory. Frozen: every run records the eval hash and agent commit, and the harness refuses to run from a dirty tree |
-| **Answer quality** | Not measured: the judge is not calibrated, so the table cannot show whether the prose of an investigate answer got better or worse. Indirect signal only: median answer length is stable after RPO (1,497 characters for refined, 1,446 after RPO) |
+| **Answer quality** | Not measured: the judge is not calibrated, so the table cannot show whether the prose of an investigate answer got better or worse. Indirect signal only: median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after DPO+NLL) |
 | **Timeouts** | The teacher evals ran 16 workers on one GPU, and the few timeouts were rerun at 4 workers. Their per-run times in `docs/distill_note.md` are not comparable across models; use the speed table in [Cost and latency](#cost-and-latency) |
 | **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for everything reported here |
 
@@ -142,7 +165,7 @@ flowchart LR
     T["27B teacher<br/>passing runs on core"] --> S["SFT<br/>4B student"]
     S --> R["Sample student k=8 on core<br/>teacher rewrites each bad step"]
     R --> F["Refined 4B<br/>SFT on the fixes + replay"]
-    F --> P["Efficiency RPO"]
+    F --> P["Efficiency DPO+NLL"]
     R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>refined teacher"]
 ```
 
@@ -151,7 +174,7 @@ flowchart LR
 | **SFT** | Teacher runs that pass on `core`, cleaned (436 conversations): LoRA rank 16, 2 epochs. Loss is on assistant content and tool calls only |
 | **Teacher fixes** | The SFT student runs 8 times per task. At each bad step, the teacher writes the step it would have taken (1,440 fixes built) |
 | **Refinement** | SFT from the SFT model on 988 teacher-fix steps plus the 436 conversations as replay. Loss on the fix step only |
-| **Efficiency RPO** | DPO plus an SFT term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. lr 5e-6, 12 epochs. A stronger variant (lr 5e-5, 3 epochs) was also trained and discarded: it gave no efficiency gain |
+| **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. lr 5e-6, 12 epochs. A stronger variant (lr 5e-5, 3 epochs) was also trained and discarded: it gave no efficiency gain |
 | **Refined teacher** | The same data and recipe on the 27B with QLoRA, merged and quantized to AWQ int4 with the original teacher's recipe, on 128 calibration samples because the recipe's 384 did not fit on one GPU |
 
 Full method, data cleaning rules and decisions: [`docs/distillation_plan.md`](docs/distillation_plan.md).
@@ -166,7 +189,7 @@ Full method, data cleaning rules and decisions: [`docs/distillation_plan.md`](do
 | **95% CI** | A 95% confidence interval, bootstrapped over tasks. If two models' intervals overlap heavily, the gap may be noise |
 | **SFT** | Supervised fine-tuning: training the student to reproduce the teacher's successful runs |
 | **Teacher fixes** | Run the student, find a step where it went wrong, and have the teacher write the step it would have taken. Training on these is the "refined" stage |
-| **DPO / RPO** | Preference training. DPO teaches a model to prefer a chosen step over a rejected one. **RPO** adds an SFT term so the model does not drift away from what it already does well |
+| **DPO / DPO+NLL** | Preference training. DPO teaches a model to prefer a chosen step over a rejected one. **DPO+NLL** adds a negative log-likelihood (supervised) term on the chosen step so the model does not drift away from what it already does well. Also called RPO |
 | **LoRA / QLoRA** | Training a small set of added weights instead of the whole model. QLoRA does it on a 4-bit copy of the base model, which is what lets the 27B be trained on one GPU |
 | **AWQ INT4** | A way to compress a model to 4-bit weights so it fits and runs fast on one GPU. The teacher is served this way |
 | **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
@@ -175,18 +198,18 @@ Full method, data cleaning rules and decisions: [`docs/distillation_plan.md`](do
 ## Findings
 
 1. **SFT does most of the work.** pass@1 goes from 0.728 to 0.876 and tool calls per run from 11.1 to 4.5. The SFT student is already within noise of the teacher (0.904). On consistency (pass^4) the refined 4B scores 0.865 against the raw teacher's 0.825, with overlapping intervals.
-2. **Teacher corrections add about three points.** The student reaches 0.905 (+0.029, the interval touches zero), tying the raw teacher.
-3. **Efficiency preference training (RPO) buys efficiency, not accuracy.** It makes 8% fewer tool calls at equal pass@1 (0.900 vs 0.905), but adversarial failures rise from 9 to 14 because its preference pairs had no adversarial cases. A stronger variant did worse: no efficiency gain (4.42 tool calls against 4.50), pass@1 0.894 and 16 adversarial failures.
+2. **Teacher corrections add about three points.** The student reaches 0.905 (+0.029, the interval touches zero), comparable to the raw teacher.
+3. **Efficiency preference training (DPO+NLL) buys efficiency, not accuracy.** It makes 8% fewer tool calls at equal pass@1 (0.900 vs 0.905), but adversarial failures rise from 9 to 14 because its preference pairs had no adversarial cases. A stronger variant did worse: no efficiency gain (4.42 tool calls against 4.50), pass@1 0.894 and 16 adversarial failures.
 4. **The recipe helps the teacher too.** 0.904 → 0.925, with budget stops down from 31 to 8. The teacher stays ahead of the student by 0.02 (borderline).
 5. **Three preference variants did not work** and were dropped: DPO on the teacher's fixes tripled budget stops, rejection-sampling DPO gave no learning signal (margin 0.03), and correctness pairs gave a margin of 0.05. Details in [`docs/distill_note.md`](docs/distill_note.md).
 
 ## Limitations
 
-- **One held-out set of 200 tasks.** Several intervals touch zero ([quality](#quality)).
+- **One held-out set of 200 tasks.** Several intervals touch zero ([paired differences](#paired-differences)).
 - **Same companies and question templates in training and test,** so the results do not show generalization to new companies or question styles ([overlap checks](#the-tasks-and-data)).
 - **One prompt set for every model,** the agent's 27B default, so the 4B is not evaluated with a prompt written for it ([evaluation setup](#evaluation-setup)).
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
-- **Preference training drifts on safety.** The efficiency RPO model fails more adversarial runs than the model it started from. Adding adversarial pairs is the obvious fix and was left as future work.
+- **Preference training drifts on safety.** The efficiency DPO+NLL model fails more adversarial runs than the model it started from. Adding adversarial pairs is the obvious fix and was left as future work.
 - **Small speed benchmark** (48 runs per model) on one GPU, and a rough compute estimate ([cost and latency](#cost-and-latency)).
 - **The refined teacher is quantized with 128 calibration samples,** not the 384 of the original teacher's recipe, so its numbers may differ slightly from what that recipe would give ([pipeline](#pipeline)).
 - **Forecast evaluation is in the agent repo,** not here.
@@ -195,7 +218,7 @@ Full method, data cleaning rules and decisions: [`docs/distillation_plan.md`](do
 
 ```
 eval/       bench, harness, scoring, judge (never imports training/)
-training/   SFT, refinement, RPO, merge, AWQ, pipelines, statistics
+training/   SFT, refinement, DPO+NLL, merge, AWQ, pipelines, statistics
 results/    run outputs (gitignored)
 docs/
 ```

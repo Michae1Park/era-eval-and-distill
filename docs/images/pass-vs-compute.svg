@@ -34,7 +34,7 @@
 <text class="t" x="128.7" y="166.1" text-anchor="end">4B SFT</text>
 <line class="ws" x1="152.4" x2="152.4" y1="170.6" y2="107.4"/>
 <circle class="student ring" cx="152.4" cy="137.4" r="6"><title>4B refined: pass@1 0.905 (0.866–0.940), 0.41 PFLOP per run</title></circle>
-<text class="t" x="164.4" y="141.4" text-anchor="start">4B refined, 4B + RPO</text>
+<text class="t" x="164.4" y="141.4" text-anchor="start">4B refined, 4B DPO+NLL</text>
 <line class="wt" x1="566.8" x2="566.8" y1="169.6" y2="110.6"/>
 <circle class="teacher ring" cx="566.8" cy="138.5" r="6"><title>27B teacher: pass@1 0.904 (0.868–0.936), 2.83 PFLOP per run</title></circle>
 <text class="t" x="554.8" y="142.5" text-anchor="end">27B teacher</text>
