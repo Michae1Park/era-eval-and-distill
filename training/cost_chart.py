@@ -6,6 +6,7 @@ W, H = 720, 420
 LEFT, RIGHT, TOP, BOTTOM = 76, 36, 56, 64
 X_MAX, Y_MIN, Y_MAX = 3.5, 0.65, 1.00
 DODGE = {"4B SFT": -5, "4B refined": 5}
+LABEL = {"4B refined": "4B refined, 4B + RPO"}
 POINTS = [("4B base", "core-test-4b-base-2314fd7", 4, "student", "right"),
           ("4B SFT", "core-test-4b-sft-core-2314fd7", 4, "student", "left"),
           ("4B refined", "core-test-4b-refine-2314fd7", 4, "student", "right"),
@@ -49,7 +50,7 @@ def main() -> None:
         dx, anchor = (12, "start") if side == "right" else (-12, "end")
         parts.append(f'<line class="{"ws" if kind == "student" else "wt"}" x1="{cx:.1f}" x2="{cx:.1f}" y1="{py(lo):.1f}" y2="{py(hi):.1f}"/>')
         parts.append(f'<circle class="{kind} ring" cx="{cx:.1f}" cy="{cy:.1f}" r="6"><title>{name}: pass@1 {mean:.3f} ({lo:.3f}–{hi:.3f}), {compute:.2f} PFLOP per run</title></circle>')
-        parts.append(f'<text class="t" x="{cx + dx:.1f}" y="{cy + 4:.1f}" text-anchor="{anchor}">{name}</text>')
+        parts.append(f'<text class="t" x="{cx + dx:.1f}" y="{cy + 4:.1f}" text-anchor="{anchor}">{LABEL.get(name, name)}</text>')
     parts.append("</svg>")
     Path("docs/images/pass-vs-compute.svg").write_text("\n".join(parts))
 

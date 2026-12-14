@@ -11,13 +11,14 @@ MODELS = [
     ("4B SFT", "core-test-4b-sft-core-2314fd7", "4b-sft", 4),
     ("4B refined", "core-test-4b-refine-2314fd7", "4b-refined", 4),
     ("+ RPO A", "core-test-4b-refine-rpo-eff-a-2314fd7", None, 4),
-    ("+ RPO B", "core-test-4b-refine-rpo-eff-b-2314fd7", "4b-rpo-b", 4),
+    ("+ RPO", "core-test-4b-refine-rpo-eff-b-2314fd7", "4b-rpo-b", 4),
     ("27B teacher", "core-test-teacher-2314fd7", "teacher", 27),
     ("27B refined teacher", "core-test-teacher-refine-2314fd7", "teacher-refined", 27),
 ]
 GLANCE = ["4B base", "4B SFT", "4B refined", "27B teacher", "27B refined teacher"]
 MODES = ["ask", "research", "investigate", "multi_turn"]
 COST_ROOT = Path("results/cost-latency")
+HIDDEN = {"+ RPO A"}
 
 
 def load(label: str) -> list[dict]:
@@ -70,10 +71,11 @@ def speed(key: str) -> dict[str, str]:
 
 
 def full_table() -> str:
-    cells = {name: quality(label) for name, label, _, _ in MODELS}
-    rows = [[metric] + [cells[name][metric] for name, *_ in MODELS] for metric in cells[MODELS[0][0]]]
-    rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], MODELS)]
-    return table(["Metric"] + [name for name, *_ in MODELS], rows)
+    shown = [m for m in MODELS if m[0] not in HIDDEN]
+    cells = {name: quality(label) for name, label, _, _ in shown}
+    rows = [[metric] + [cells[name][metric] for name, *_ in shown] for metric in cells[shown[0][0]]]
+    rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined teacher" else c for c, (n, *_) in zip(rows[0][1:], shown)]
+    return table(["Metric"] + [name for name, *_ in shown], rows)
 
 
 def cost_table() -> str:
