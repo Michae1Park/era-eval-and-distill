@@ -87,7 +87,7 @@ From step 8 on, retrieval (Qwen3-Embedding-0.6B embedder, bge-reranker-v2-m3 rer
 
 ## Robustness checks (inference only)
 
-Refined 4B on `core-test`, no new training: the 4B prompt set (k=2), temperature 0.0 (k=1) and temperature 1.0 (k=2), each compared with the default run (prompt set 27b, temperature 0.2, k=4) by paired bootstrap on tasks. A new-company test (leave one company out of SFT) and paraphrased questions are not done: the first needs retraining and the second needs new task files in the frozen bench. Pipeline: `training/pipeline_robustness.sh`. Results go in `distill_note.md` and the README Analysis section whichever way they come out.
+Refined 4B on `core-test`, no new training: the 4B prompt set (k=2), temperature 0.0 (k=1) and temperature 1.0 (k=2), each compared with the default run (prompt set 27b, temperature 0.2, k=4) by paired bootstrap on tasks. A new-company test (leave one company out of SFT) and paraphrased questions are not done: the first needs retraining and the second needs new task files in the frozen bench. Pipeline: `training/pipeline_robustness.sh`. Result (2026-12-14): the prompt set changes nothing (0.905 vs 0.905), temperature 0.0 and 1.0 lose 0.025 and 0.033 (neither significant after Holm adjustment), pass^2 falls 0.073 at 1.0. Tables are in `distill_note.md` and the README Analysis section.
 
 ## Future work
 

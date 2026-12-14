@@ -496,7 +496,7 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 
 ## Statistical analysis (`core-test`)
 
-Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/analysis_charts.py`.
+Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/analysis_charts.py`. Robustness runs: `training/pipeline_robustness.sh`.
 
 ### Variance decomposition
 
@@ -620,6 +620,15 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | DASH | 29 | 26 | 0.750 | 0.904 | +0.154 | 0.933 | 0.923 |
 | CART | 43 | 14 | 0.643 | 0.893 | +0.250 | 0.911 | 0.929 |
 | Several companies | 57 | 36 | 0.708 | 0.889 | +0.181 | 0.840 | 0.896 |
+
+### Robustness of 4B refined (prompt set and temperature)
+
+| Setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 (change from default) | Tool calls per run | Budget stops | Adversarial failures |
+|---|---|---|---|---|---|---|---|---|
+| Default (temperature 0.2, default prompt set) | 800 | 0.905 | | | 0.883 | 4.50 | 4.8% | 5.5% |
+| 4B prompt set | 400 | 0.905 | +0.000 (−0.020 to +0.020) | 1.000 | 0.875 (−0.008, CI −0.043 to +0.025) | 4.53 | 4.2% | 3.7% |
+| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.153 | not defined for one run | 4.50 | 5.5% | 12.2% |
+| Temperature 1.0 | 400 | 0.873 | −0.033 (−0.061 to −0.006) | 0.074 | 0.810 (−0.073, CI −0.117 to −0.033) | 4.71 | 3.8% | 11.0% |
 
 ### Run time on tokens (benchmark runs)
 

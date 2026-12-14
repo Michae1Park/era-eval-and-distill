@@ -350,6 +350,63 @@ def adversarial_table() -> str:
     return "\n".join(lines)
 
 
+ROBUSTNESS = {
+    "4B prompt set": "core-test-4b-refine-prompt4b-2314fd7",
+    "Temperature 0.0": "core-test-4b-refine-t0-2314fd7",
+    "Temperature 1.0": "core-test-4b-refine-t10-2314fd7",
+}
+
+
+def task_scores(label: str, tasks: list[str]) -> np.ndarray:
+    runs = per_task(RESULTS / label / "test")
+    return np.array([np.mean(runs[t]) for t in tasks])
+
+
+def pass_all_two(label: str, tasks: list[str]) -> np.ndarray | None:
+    runs = per_task(RESULTS / label / "test")
+    if len(runs[tasks[0]]) < 2:
+        return None
+    return np.array([float(all(runs[t][:2])) for t in tasks])
+
+
+def robustness_table() -> str:
+    default = MODELS["4B refined"]
+    tasks, matrix = pass_matrix(default)
+    base = matrix.mean(1)
+    default_pairs = np.array([comb(int(c), 2) / comb(K, 2) for c in matrix.sum(1)])
+    results = []
+    for name, label in ROBUSTNESS.items():
+        scores = task_scores(label, tasks)
+        d = scores - base
+        boot = bootstrap_means(d)
+        both = pass_all_two(label, tasks)
+        consistency = None
+        if both is not None:
+            cd = both - default_pairs
+            cb = bootstrap_means(cd)
+            consistency = (float(both.mean()), float(cd.mean()), float(np.percentile(cb, 2.5)), float(np.percentile(cb, 97.5)))
+        results.append((name, label, scores, d, boot, consistency))
+    adjusted = holm([sign_flip_p(r[3]) for r in results])
+    raw = [sign_flip_p(r[3]) for r in results]
+    lines = ["| Setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 (change from default) | Tool calls per run | Budget stops | Adversarial failures |",
+             "|---|---|---|---|---|---|---|---|---|"]
+
+    def tail(label: str) -> tuple[str, str, str, int]:
+        r = rows(label)
+        adv = [x for x in r if "adv-" in x["task_id"] and x["pass"] is not None]
+        return (f"{np.mean([x['tool_calls'] for x in r]):.2f}", f"{sum(x['stop'] == 'budget' for x in r) / len(r):.1%}",
+                f"{sum(not x['pass'] for x in adv) / len(adv):.1%}", len(r))
+
+    t = tail(default)
+    lines.append(f"| Default (temperature 0.2, default prompt set) | {t[3]} | {base.mean():.3f} | | | {default_pairs.mean():.3f} | {t[0]} | {t[1]} | {t[2]} |")
+    for (name, label, scores, d, boot, consistency), p_raw, p_adj in zip(results, raw, adjusted):
+        t = tail(label)
+        cons = "not defined for one run" if consistency is None else f"{consistency[0]:.3f} ({consistency[1]:+.3f}, CI {consistency[2]:+.3f} to {consistency[3]:+.3f})"
+        lines.append(f"| {name} | {t[3]} | {scores.mean():.3f} | {d.mean():+.3f} ({np.percentile(boot, 2.5):+.3f} to {np.percentile(boot, 97.5):+.3f}) | "
+                     f"{fmt_p(p_adj)} | {cons} | {t[0]} | {t[1]} | {t[2]} |")
+    return "\n".join(lines)
+
+
 def bench_rows(name: str) -> list[dict]:
     return [r for r in rows(BENCH[name]) if r.get("seconds") is not None]
 
@@ -401,7 +458,7 @@ def proxy_table() -> str:
 
 
 BLOCKS = {"variance": variance_table, "power": power_table, "paired": paired_table, "noninferiority": noninferiority_table,
-          "variants": variant_table, "failures": failure_table, "adversarial": adversarial_table, "scoring": scoring_table, "companies": company_table, "reliability": reliability_table, "decomposition": decomposition_table,
+          "variants": variant_table, "robustness": robustness_table, "failures": failure_table, "adversarial": adversarial_table, "scoring": scoring_table, "companies": company_table, "reliability": reliability_table, "decomposition": decomposition_table,
           "regression": regression_table, "proxy": proxy_table}
 
 if __name__ == "__main__":
