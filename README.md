@@ -23,7 +23,18 @@ A large model runs this agent well but is costly to serve. This repo is the eval
 
 ## Results
 
-All quality numbers are scored on **`core-test`**: 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on them, each model ran every task 4 times (800 runs), and scoring is rule-based. **Refined** means SFT plus teacher corrections. Unfamiliar terms are in the [glossary](#glossary).
+All quality numbers are scored on **`core-test`**: 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on them, each model ran every task 4 times (800 runs), and scoring is rule-based. Unfamiliar terms are in the [glossary](#glossary).
+
+**The models compared**
+
+| Column | What it is |
+|---|---|
+| **4B base** | Qwen3.5-4B as released, with no training. The starting point |
+| **4B SFT** | The base, fine-tuned on the teacher's successful runs on `core` |
+| **4B refined** | The SFT model, further trained on teacher corrections of its own mistakes |
+| **+ RPO** | The refined model, further trained to reach answers in fewer tool calls |
+| **27B teacher** | Qwen3.6-27B (AWQ int4) as released. It produced the SFT data and the corrections |
+| **27B refined teacher** | The teacher trained with the same corrections recipe, to test whether it helps a large model too |
 
 ### Quality
 
