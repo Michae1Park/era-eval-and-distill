@@ -33,13 +33,6 @@ Read this file first when picking up the work. Plan in [`distillation_plan.md`](
 
 | Step | What | Output |
 |---|---|---|
-| 2026-12-14 | Cost and latency benchmark done (`training/bench_cost.sh`, 24 `core-test` tasks × 2 runs, 8 workers, each model alone on the GPU; runs/h and latency measured; energy was sampled but dropped from the README because it depends on the machine; the README reports parameters, tokens, calls and an estimated compute instead): refined 4B 425 runs/h vs refined teacher 105. README rewritten around the results with the table and chart (`training/final_report.py`, `training/cost_chart.py`) |
-| 2026-12-13 | Step 12 done 08:08: refined teacher 0.925 (ask 0.962, investigate 0.767, multi-turn 0.981, research 0.925); 2 timeouts rerun ok; safety fails 1; adversarial fails 10 of 164 |
-| 2026-12-13 | Step 11d done 02:24: AWQ int4 saved (20 GB, 128 calibration samples) after a full-disk failure (freed the partial output and the pip cache); step 12 eval started |
-| 2026-12-13 | Step 11d AWQ fixed and running: calibration tool-call arguments parsed to dicts (Qwen3.6 template); 384 samples ran out of GPU memory, CPU offload ran out of RAM (watcher stopped it), so calibration uses **128 samples** (rest of the teacher's recipe unchanged) |
-| 2026-12-12 | Step 11b done 23:41: teacher QLoRA at 24k, all 1,424 rows kept, 356 steps in 9 h 06 min (~92 s/step), mean loss 0.029 (4B step 7: 0.048); 11c merge running |
-| 2026-12-12 | Steps 11–12 relaunched with a RAM watcher; overhaul files copied from another machine are git-ignored on this branch |
-| 2026-12-11 | Teacher timeout rerun: 13/13 ok, teacher `core-test` 0.904 (ask 0.967, investigate 0.675, multi-turn 0.952, research 0.901); 5 safety fails. PC froze at 18:34 in step 11a |
 | 7 | SFT from the SFT model on `refine-core-k8.jsonl`: LoRA r16, lr 1e-4, 2 epochs, max length 32k | `training/runs/core-refine` |
 | 8 | Serve on 8005 (0.40); `core-test` k=4; stats vs SFT | `results/core-test-4b-refine-2314fd7` |
 | 9a | Sample the refined model k=4 on `core` with telemetry | `results/core-4b-refine-k4-2314fd7` |
@@ -123,6 +116,13 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-14 | Cost and latency benchmark done (`training/bench_cost.sh`, 24 `core-test` tasks × 2 runs, 8 workers, each model alone on the GPU; runs/h and latency measured; energy was sampled but dropped from the README because it depends on the machine; the README reports parameters, tokens, calls and an estimated compute instead): refined 4B 425 runs/h vs refined teacher 105. README rewritten around the results with the table and chart (`training/final_report.py`, `training/cost_chart.py`) |
+| 2026-12-13 | Step 12 done 08:08: refined teacher 0.925 (ask 0.962, investigate 0.767, multi-turn 0.981, research 0.925); 2 timeouts rerun ok; safety fails 1; adversarial fails 10 of 164 |
+| 2026-12-13 | Step 11d done 02:24: AWQ int4 saved (20 GB, 128 calibration samples) after a full-disk failure (freed the partial output and the pip cache); step 12 eval started |
+| 2026-12-13 | Step 11d AWQ fixed and running: calibration tool-call arguments parsed to dicts (Qwen3.6 template); 384 samples ran out of GPU memory, CPU offload ran out of RAM (watcher stopped it), so calibration uses **128 samples** (rest of the teacher's recipe unchanged) |
+| 2026-12-12 | Step 11b done 23:41: teacher QLoRA at 24k, all 1,424 rows kept, 356 steps in 9 h 06 min (~92 s/step), mean loss 0.029 (4B step 7: 0.048); 11c merge running |
+| 2026-12-12 | Steps 11–12 relaunched with a RAM watcher; overhaul files copied from another machine are git-ignored on this branch |
+| 2026-12-11 | Teacher timeout rerun: 13/13 ok, teacher `core-test` 0.904 (ask 0.967, investigate 0.675, multi-turn 0.952, research 0.901); 5 safety fails. PC froze at 18:34 in step 11a |
 | 2026-12-09 | `core` / `core-test` built; teacher and 4B baselines on `core`; data analysis and cleanup rules |
 | 2026-12-09 | SFT set (436 conversations) from replayed teacher traces; SFT trained (LoRA r16, 2 epochs, 28 min) |
 | 2026-12-09 | 4B base and SFT on `core-test`: 0.728 → 0.876 |
