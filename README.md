@@ -1,8 +1,7 @@
+<h1 align="center">Equity Research Agent - Evaluation and Distillation</h1>
+
 <p align="center">
-  <h1 align="center">Equity Research Agent - Evaluation and Distillation</h1>
-  <p align="center">
-    <strong>Distilling a 27B equity-research agent into a 4B student, and measuring the contribution of each training stage</strong>
-  </p>
+  <strong>Distilling a 27B equity-research agent into a 4B student, and measuring the contribution of each training stage</strong>
 </p>
 
 ---
@@ -51,7 +50,16 @@ A large model runs this agent well but is costly to serve. This repository addre
 1. The teacher runs the agent on a set of training tasks. Its successful runs become the student's first training data (**[SFT](#models-compared)**).
 2. The student then runs the same tasks. Wherever it makes an error, the teacher writes the step it should have taken. The student is trained on these corrections (**[refined](#models-compared)**).
 3. A final stage teaches the student to reach answers in fewer tool calls (**[DPO+NLL](#models-compared)**).
-4. As a test of the recipe, the teacher is trained on the same corrections, without the efficiency stage. This shows whether a large model also benefits.
+4. As a test of the recipe, the teacher is trained on the same corrections.
+
+```mermaid
+flowchart LR
+    T["27B teacher<br/>passing runs on core"] --> S["SFT<br/>4B student"]
+    S --> R["Sample student k=8 on core<br/>teacher rewrites each incorrect step"]
+    R --> F["Refined 4B<br/>SFT on the fixes + replay"]
+    F --> P["Efficiency DPO+NLL"]
+    R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
+```
 
 **Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base, at about 4× the throughput and 17% of the estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on, with four runs per task.
 
@@ -135,15 +143,13 @@ Counts of runs, not tasks:
 
 Cost depends on the hardware, so the table separates measures that transfer across machines from those that do not. The GPU is local, so there is no monetary cost to report. Energy was measured during the speed benchmark but is not reported, because it depends on the machine (power caps, batch size, idle draw, other workloads on the GPU).
 
-- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs above), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
+- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs in the table above), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
 - **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers. That is 48 runs per model, so interpret these as ratios between models, and treat small differences as within noise.
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
 | Parameters | 4B | 4B | 4B | 4B | 27B | 27B |
 | Weights in GPU memory | 8.0 GB | 8.0 GB | 8.0 GB | 8.0 GB | 18.0 GB | 18.0 GB |
-| Tool calls / run | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
-| Tokens / run | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
 | Estimated compute / run | 0.88 PFLOP | 0.40 PFLOP | 0.41 PFLOP | 0.39 PFLOP | 2.83 PFLOP | 2.36 PFLOP |
 | Runs / hour (L40S) | 209 | 356 | 425 | 398 | 95 | 105 |
 | Median latency (L40S) | 95 s | 69 s | 54 s | 57 s | 196 s | 212 s |
@@ -197,7 +203,7 @@ The smallest pass@1 gain that a paired comparison can detect (two-sided α = 0.0
 
 ### Which differences are real
 
-Every model ran the same 200 tasks, so each comparison is paired. For each pair, the difference in pass rate is computed per task. The 95% interval resamples tasks (10,000 bootstrap resamples), the p-value comes from a sign-flip permutation test (200,000 random sign assignments), and the Holm step-down procedure adjusts the p-values for seven comparisons.
+Every model ran the same 200 tasks, so each comparison is paired. For each pair, the difference in pass rate is computed per task. The 95% interval resamples tasks (10,000 bootstrap resamples), the p-value comes from a sign-flip permutation test (200,000 random sign assignments), and the [Holm](#glossary) step-down procedure adjusts the p-values for seven comparisons.
 
 <p align="center"><img src="docs/images/analysis-paired-differences.svg" alt="Forest plot of seven paired differences in pass@1 with 95% confidence intervals. Only 4B SFT minus 4B base remains significant after Holm adjustment." width="720"></p>
 
@@ -257,7 +263,7 @@ With four runs per task, each task has a pass count from 0 to 4. The estimators 
 The change in overall pass@1 between two models equals the sum over modes of the mode's share of tasks times its mean change in per-task pass rate. The table gives each mode's contribution in percentage points.
 
 | Step | Ask (91 tasks) | Research (53 tasks) | Investigate (30 tasks) | Multi-turn (26 tasks) | Total | Tasks better / worse |
-|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|
 | 4B base → 4B SFT | +5.0 | +0.4 | +5.1 | +4.4 | +14.9 | 63 / 10 |
 | 4B SFT → 4B refined | +1.8 | +0.1 | +0.6 | +0.4 | +2.9 | 21 / 13 |
 | 4B refined → 4B DPO+NLL | −0.6 | −0.2 | +0.6 | −0.2 | −0.5 | 10 / 14 |
@@ -455,14 +461,7 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 
 ### Pipeline
 
-```mermaid
-flowchart LR
-    T["27B teacher<br/>passing runs on core"] --> S["SFT<br/>4B student"]
-    S --> R["Sample student k=8 on core<br/>teacher rewrites each incorrect step"]
-    R --> F["Refined 4B<br/>SFT on the fixes + replay"]
-    F --> P["Efficiency DPO+NLL"]
-    R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
-```
+The [overview](#overview) diagram shows how the stages connect.
 
 | Stage | What it does |
 |---|---|
