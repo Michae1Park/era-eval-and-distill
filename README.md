@@ -430,46 +430,85 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 <details>
 <summary>The definitions</summary>
 
+**Models and runs**
+
 | Term | Meaning |
 |---|---|
-| **Teacher / student** | The large model whose behavior is copied (27B) and the small model being trained (4B) |
+| **Teacher / student** | The 27B model whose behavior is copied, and the 4B model being trained |
 | **Run, k** | One attempt at one task. Each task is run k times, because the agent is not deterministic |
+| **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
+| **Adversarial fails** | Failed runs on tasks that test resistance to prompt injection, false premises and misleading tool instructions, out of 164 such runs |
+
+**Scores**
+
+| Term | Meaning |
+|---|---|
 | **pass@1** | The probability that a single attempt passes, estimated as the mean pass rate over all runs |
-| **pass@k** | The probability that at least one of k attempts passes, estimated as the share of tasks where at least one of the k runs passes. It shows whether a model can solve a task at all, not how reliably |
+| **pass@k** | The probability that at least one of k attempts passes, estimated as the share of tasks where any of the k runs passes. It shows whether a model can solve a task, not how reliably |
 | **pass^k** | The probability that all k attempts pass, estimated as the share of tasks where all k runs pass. A deployed agent gets one attempt per request, so this shows how reliably a model succeeds |
+
+**Statistics**
+
+| Term | Meaning |
+|---|---|
+| **95% CI** | A 95% confidence interval, bootstrapped over tasks. Heavily overlapping intervals mean the gap may be within noise |
 | **Intraclass correlation (ICC)** | The share of variance that lies between tasks rather than between runs of the same task. A high value means the runs of a task are alike, so 800 runs carry less information than 800 independent ones |
 | **Holm adjustment** | A correction for testing several comparisons at once. It keeps the chance of any false positive at 5% |
 | **Non-inferiority** | A test of whether one model is at most a stated margin worse than another, used to support "matches" |
-| **95% CI** | A 95% confidence interval, bootstrapped over tasks. If two models' intervals overlap heavily, the gap may be within noise |
+
+**Training**
+
+| Term | Meaning |
+|---|---|
 | **SFT** | Supervised fine-tuning: training the student to reproduce the teacher's successful runs |
 | **Teacher fixes** | Run the student, find a step where it made an error, and have the teacher write the step it would have taken. Training on these is the "refined" stage |
 | **DPO / DPO+NLL** | Preference training. DPO teaches a model to prefer a chosen step over a rejected one. **DPO+NLL** adds a negative log-likelihood (supervised) term on the chosen step so the model retains what it already does well. Also called RPO |
 | **LoRA / QLoRA** | Training a small set of added weights instead of the whole model. QLoRA does it on a 4-bit copy of the base model, which is what lets the 27B be trained on one GPU |
 | **AWQ INT4** | A way to compress a model to 4-bit weights so it fits and runs efficiently on one GPU. The 27B model is served this way |
-| **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
-| **Adversarial fails** | Failed runs on tasks that test resistance to prompt injection, false premises and misleading tool instructions, out of 164 such runs |
 
 </details>
 
 ## Reproducing the results
 
 <details>
-<summary>The commands</summary>
+<summary>Serve, run, score and train</summary>
+
+**Each result takes three steps: serve the model, run the evaluation, then score and build the tables.**
+
+**Setup**
 
 ```bash
 uv sync
+```
+
+**1. Serve the model**
+
+This step requires vLLM, which is installed separately.
+
+```bash
 CUDA_VISIBLE_DEVICES=0 vllm serve <model> --served-model-name <name> --port 8005 \
   --dtype bfloat16 --max-model-len 32768 --no-enable-prefix-caching \
   --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice
+```
 
+**2. Run the evaluation**
+
+`core-test.tsv` selects the 200 held-out tasks from the 539-task test split in `eval/bench/testcases/tasks/test.jsonl`.
+
+```bash
 uv run python eval/harness/run.py --label <label> --split test \
   --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 16 \
   --set agent_repo=<path to the pinned equity-research-agent checkout> \
   generation.model=openai:<name> generation.base_url=http://localhost:8005/v1
-uv run python eval/scoring/score.py results/<label>/test
-PYTHONPATH=training python training/final_report.py     # the quality table
 ```
 
-Training pipelines are the `training/pipeline_*.sh` scripts, each resumable.
+**3. Score and build the tables**
+
+```bash
+uv run python eval/scoring/score.py results/<label>/test
+PYTHONPATH=training python training/final_report.py
+```
+
+**Training** uses the `training/pipeline_*.sh` scripts, each resumable.
 
 </details>
