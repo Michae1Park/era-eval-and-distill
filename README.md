@@ -355,14 +355,16 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 ### The tasks and data
 
 <details>
-<summary>The tasks and data</summary>
+<summary>ERA-Bench tasks, the two splits and the overlap check</summary>
 
-Tasks come from **ERA-Bench**. Each task is a question (or a short conversation) read as of a specific date, with a gold answer taken from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output. Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Some are deliberately adversarial: a prompt injection planted in a document, a question with a false premise, a forecast requested in a mode that cannot give one.
+Tasks come from **ERA-Bench**. Each task is a question (or a short conversation) read as of a specific date. Gold answers come from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output.
+
+Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Some are deliberately adversarial: a prompt injection planted in a document, a question with a false premise, or a forecast requested in a mode that cannot give one.
 
 | Set | Tasks | Used for |
 |---|---|---|
 | `core` | 300 | Everything the models learn from. Selected from the 530-task development split, balanced by mode and category |
-| `core-test` | 200 | **Held out.** Selected from the 539-task test split with the same mix, never trained on, used for every number above |
+| `core-test` | 200 | **Held out.** Selected from the 539-task test split with the same mix, never trained on, used for every result |
 
 Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 investigate and 26 multi-turn tasks):
 
@@ -373,22 +375,26 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 | **Investigate** | Plan and run several sub-questions, then explain why | *What was TripAdvisor's adjusted EBITDA margin in Q2 2026, and is our 2027E higher or lower?* |
 | **Multi-turn** | Hold a conversation: resolve references, switch modes, stay on topic | *"What's our 2027 EBITDA estimate for Lyft?"* then *"What if take rate is 50 bps lower?"* |
 
-**Overlap between `core` and `core-test` was checked and reduced.** Both sets cover the same 8 companies and come from the same sources. 4 of the 200 test questions are identical to a training question apart from the date, 53 share company, category and period with one, and 20 of the 70 numeric gold values are also gold in a training task. The overlapping training tasks were dropped from the SFT data, and the 3 training questions closest to a test question were removed. This shows generalization to unseen tasks, not to new companies or question styles.
+**Overlap between `core` and `core-test` was checked and reduced.**
+
+- Both sets cover the same 8 companies and come from the same sources.
+- 4 of the 200 test questions are identical to a training question apart from the date, and 53 share company, category and period with one. 20 of the 70 numeric gold values are also gold in a training task.
+- The overlapping training tasks were dropped from the SFT data, and the 3 training questions closest to a test question were removed.
 
 </details>
 
 ### Evaluation setup
 
 <details>
-<summary>The evaluation setup</summary>
+<summary>Agent version, run settings and scoring</summary>
 
 | | |
 |---|---|
 | **Agent** | One pinned version of `equity-research-agent` for every run: same loop, tools, SQL database and retrieval |
 | **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
-| **Scoring** | Rule-based pass/fail on the outcome checks described under Overall quality. Frozen: every run records the eval hash and agent commit, and the harness refuses to run with uncommitted changes |
-| **Answer quality** | Not measured: the judge is not calibrated, so the table cannot show whether the prose of an investigate answer improved or degraded. Indirect signal only: median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after DPO+NLL) |
-| **Timeouts** | Per-run times in the evaluation runs are not comparable across models because the load on the GPU differed, so use the speed table in [Cost and latency](#cost-and-latency) |
+| **Scoring** | Rule-based pass/fail on the outcome checks described under [Overall quality](#overall-quality). Frozen: every run records the eval hash and agent commit, and the harness refuses to run with uncommitted changes |
+| **Answer quality** | Not measured, because the judge is not calibrated. The only indirect signal is that median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after) |
+| **Run times** | Not comparable across models in the evaluation runs, because the load on the GPU differed. Use the speed table in [Cost and latency](#cost-and-latency) |
 | **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for everything reported here |
 
 </details>
@@ -396,18 +402,15 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 ### Pipeline
 
 <details>
-<summary>The pipeline</summary>
+<summary>Training stages and settings</summary>
 
-The [overview](#overview) diagram shows how the stages connect.
-
-| Stage | What it does |
-|---|---|
-| **SFT** | Teacher runs that pass on `core`, cleaned (436 conversations): LoRA rank 16, 2 epochs. Loss is on assistant content and tool calls only |
-| **Teacher fixes** | The SFT student runs 8 times per task. At each incorrect step, the teacher writes the step it would have taken (1,440 fixes built) |
-| **Refinement** | SFT from the SFT model on 988 teacher-fix steps plus the 436 conversations as replay. Loss on the fix step only |
-| **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. lr 5e-6, 12 epochs. A stronger variant (lr 5e-5, 3 epochs) was also trained and discarded: it gave no efficiency gain |
-| **Discarded preference variants** | DPO on the teacher's corrections raised budget stops from 15 to 50 on a partial 324-run evaluation. The other two had too little signal to change the model, with final reward margins of 0.03 and 0.05 |
-| **27B refined** | The same data and recipe on the 27B with [QLoRA](#glossary), merged and quantized to AWQ int4 with 27B base's recipe, on 128 calibration samples because the recipe's 384 did not fit on one GPU |
+| Stage | What it does | Data | Settings |
+|---|---|---|---|
+| **SFT** | Trains the 4B on the teacher's successful runs | 436 cleaned passing teacher runs, from 137 of the 300 `core` tasks | LoRA rank 16, 2 epochs. Loss on assistant content and tool calls only |
+| **Teacher fixes** | The SFT student runs each task, and at each incorrect step the teacher writes the step it would have taken | 8 student runs on each of the 300 `core` tasks, giving 1,440 fixes on 170 tasks | None |
+| **Refinement** | Trains the SFT model further on the teacher's fixes | 988 teacher-fix steps, plus the 436 SFT runs mixed back in to keep what SFT taught | Loss on the fix step only |
+| **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on pairs of the refined model's own runs. Each pair is a passing branch against a slower, not more accurate one | 117 preference pairs | Learning rate 5e-6, 12 epochs |
+| **27B refined** | The same data and recipe applied to the 27B, then merged and quantized | Same as 4B refined | [QLoRA](#glossary), AWQ int4 with 27B base's recipe, 128 calibration samples |
 
 </details>
 

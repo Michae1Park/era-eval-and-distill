@@ -120,6 +120,14 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README pipeline: Teacher fixes data cell says 8 student runs on each of the 300 core tasks, giving 1,440 fixes on 170 tasks (checked: 2,400 runs over 300 tasks, 1,439 filtered fixes over 170 tasks) (no results changed) |
+| 2026-12-16 | README pipeline: Refinement data cell says "436 SFT runs" for consistency, Teacher fixes settings cell set to None (it repeated the data cell) (no results changed) |
+| 2026-12-16 | README pipeline: SFT data cell now says 436 cleaned passing teacher runs from 137 of the 300 core tasks (no results changed) |
+| 2026-12-16 | README pipeline: Refinement data cell now explains the 436 replay conversations (SFT data mixed back in to keep what SFT taught) (no results changed) |
+| 2026-12-16 | README: 27B calibration-sample note removed from the pipeline fold. The 128 against 384 calibration samples (recipe value did not fit on one GPU) is no longer explained in the README (no results changed) |
+| 2026-12-16 | README: discarded-variants table removed from the pipeline fold (the discarded preference variants and their results are no longer listed in the README) (no results changed) |
+| 2026-12-16 | README pipeline table split into stage, what it does, data and settings columns, discarded variants as a separate table (no results changed) |
+| 2026-12-16 | README Setup and method polished: descriptive fold summaries, overlap paragraph as bullets, "Timeouts" row renamed "Run times", discarded variants merged into one pipeline row, 27B quantization caveat kept in the pipeline row (no results changed) |
 | 2026-12-16 | README Limitations: never-solved bullet shortened (no results changed) |
 | 2026-12-16 | README: closing "described next" line under Limitations removed (no results changed) |
 | 2026-12-16 | README Limitations cut to six bullets in two groups: forecast-evaluation, one-GPU speed and 27B quantization bullets removed (already covered in Cost and latency and the Pipeline row), generalization bullets merged, preference-training bullet moved under how results were measured (no results changed) |
@@ -142,6 +150,14 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
 | 2026-12-16 | README: "Show" dropped from all fold summaries (no results changed) |
 | 2026-12-16 | README Results subsections after Overall quality rewritten so each answers its own question (By task type, Efficiency and reliability) and duplicate SFT and token statements removed from Cost and latency (no results changed) |
+| 2026-12-16 | README pipeline: Teacher fixes data cell says 8 student runs on each of the 300 core tasks, giving 1,440 fixes on 170 tasks (checked: 2,400 runs over 300 tasks, 1,439 filtered fixes over 170 tasks) (no results changed) |
+| 2026-12-16 | README pipeline: Refinement data cell says "436 SFT runs" for consistency, Teacher fixes settings cell set to None (it repeated the data cell) (no results changed) |
+| 2026-12-16 | README pipeline: SFT data cell now says 436 cleaned passing teacher runs from 137 of the 300 core tasks (no results changed) |
+| 2026-12-16 | README pipeline: Refinement data cell now explains the 436 replay conversations (SFT data mixed back in to keep what SFT taught) (no results changed) |
+| 2026-12-16 | README: 27B calibration-sample note removed from the pipeline fold. The 128 against 384 calibration samples (recipe value did not fit on one GPU) is no longer explained in the README (no results changed) |
+| 2026-12-16 | README: discarded-variants table removed from the pipeline fold (the discarded preference variants and their results are no longer listed in the README) (no results changed) |
+| 2026-12-16 | README pipeline table split into stage, what it does, data and settings columns, discarded variants as a separate table (no results changed) |
+| 2026-12-16 | README Setup and method polished: descriptive fold summaries, overlap paragraph as bullets, "Timeouts" row renamed "Run times", discarded variants merged into one pipeline row, 27B quantization caveat kept in the pipeline row (no results changed) |
 | 2026-12-16 | README Limitations: never-solved bullet shortened (no results changed) |
 | 2026-12-16 | README: closing "described next" line under Limitations removed (no results changed) |
 | 2026-12-16 | README Limitations cut to six bullets in two groups: forecast-evaluation, one-GPU speed and 27B quantization bullets removed (already covered in Cost and latency and the Pipeline row), generalization bullets merged, preference-training bullet moved under how results were measured (no results changed) |
