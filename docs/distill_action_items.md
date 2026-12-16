@@ -120,6 +120,17 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README Which differences are real: DPO+NLL variants paragraph says A used lr 5e-5 for 3 epochs and B lr 5e-6 for 12 epochs on the same 117 pairs (no results changed) |
+| 2026-12-16 | README Where the models fail: fold bullets no longer repeat the lead (4B refined bullet starts from the counts, 27B base bullet lists its 20, 19 and 38) (no results changed) |
+| 2026-12-16 | README Where the models fail and Robustness checks: leads rewritten as two short bullets each, matching Which differences are real (no results changed) |
+| 2026-12-16 | README Where the models fail: lead and bullet corrected (4B refined retrieval and tool use is 56 of 76, 27B base reasoning is the largest group at 38 of 77 or 49%, not a majority, so "opposite split" became "more evenly split") (no results changed) |
+| 2026-12-16 | README Analysis intro paragraph removed (it said the section tests how far Results can be trusted and that figures come from the 800 saved runs per model) (no results changed) |
+| 2026-12-16 | README Analysis headings and leads shortened: "Do the conclusions depend on..." renamed "Robustness checks" with four links updated, fold summaries shortened, section leads tightened (no results changed) |
+| 2026-12-16 | README Analysis polished: descriptive fold summaries, section 1 lead as three bullets, noise, non-inferiority, failure-classification and sampling set-up paragraphs as bullets, paired-test method as a Step/Method table, "Reported pass" row label, closing "checks cover only the refined 4B" sentence removed (no results changed) |
+| 2026-12-16 | README Overview: mermaid pipeline diagram replaced by docs/images/pipeline.svg (4B path with training steps, 27B teacher feeding passing runs and fixes, dashed branch to 27B refined, no numbers, light and dark styles) (no results changed) |
+| 2026-12-16 | README reproducing: line under step 2 says core-test.tsv selects the 200 held-out tasks from the 539-task test split in test.jsonl (no results changed) |
+| 2026-12-16 | README reproducing: uv sync moved to its own setup step, note added that vLLM is installed separately (no results changed) |
+| 2026-12-16 | README glossary grouped into four tables (models and runs, scores, statistics, training) and reproducing split into serve, run and score steps with a lead sentence (no results changed) |
 | 2026-12-16 | README evaluation setup: "does not cover" list removed (answer quality not measured, evaluation run times not comparable), fold summary reverted to "Agent, run settings and scoring" (no results changed) |
 | 2026-12-16 | README evaluation setup revised: lead claim, Setting/Value header, runs split into runs, sampling and limits, reproducibility as its own row, answer quality and run times moved to a "does not cover" list (no results changed) |
 | 2026-12-16 | README: sentence under the overlap table removed (it said the 5 matching and 3 near-identical core tasks were dropped from SFT but remain in the teacher-fix and refinement data). The README no longer mentions that the 8 tasks stay in the fix and refinement data (no results changed) |

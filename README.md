@@ -24,7 +24,7 @@
 - [Analysis](#analysis)
   - [Which differences are real](#which-differences-are-real)
   - [Where the models fail](#where-the-models-fail)
-  - [Do the conclusions depend on the scoring rule, the company or the sampling settings](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)
+  - [Robustness checks](#robustness-checks)
 - [Limitations](#limitations)
 - [Setup and method](#setup-and-method)
   - [The tasks and data](#the-tasks-and-data)
@@ -62,7 +62,7 @@ A large model runs this agent well but is costly to serve. This repository addre
 
 - **SFT gives most of the gain.** pass@1 rises from 0.728 to 0.876. It is the only difference that stays significant after multiple-comparison adjustment.
 - **Teacher corrections add about three points.** The 4B reaches 0.905, level with 27B base (0.904). A [non-inferiority test](#which-differences-are-real) rules out a gap larger than 0.03. The gain over SFT alone is suggestive, not established.
-- **The match holds only under the [reported pass rule](#overall-quality).** Requiring claims to be [grounded in tool results](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings) leaves 4B refined 0.041 behind 27B base.
+- **The match holds only under the [reported pass rule](#overall-quality).** Requiring claims to be [grounded in tool results](#robustness-checks) leaves 4B refined 0.041 behind 27B base.
 - **Efficiency training (DPO+NLL) may cut tool calls, not raise accuracy.** It makes 8% fewer calls at equal pass@1, with an [adjusted p-value](#which-differences-are-real) of 0.09.
 
 ## Results
@@ -179,18 +179,23 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 
 ## Analysis
 
-This section tests how far the numbers in Results can be trusted. Unless stated otherwise, every figure is computed from the saved scores of the 800 runs per model.
-
 ### Which differences are real
 
-Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The benchmark detects gains of about 3.7 points. 4B refined is non-inferior to 27B refined at a margin of 0.05, and to 27B base at 0.03.
+- **Only SFT over base survives adjustment** (+0.149, 63 tasks better, 10 worse).
+- **Gaps under about 3.7 points cannot be separated from noise.**
+- **4B refined is non-inferior to 27B base at a margin of 0.03, and to 27B refined at 0.05.**
 
 <details>
-<summary>The analysis</summary>
+<summary>Noise, paired tests and non-inferiority</summary>
 
-**How noisy the benchmark is.** The four runs of a task are not independent, because a task that is easy for a model is easy on most runs. The [intraclass correlation (ICC)](#glossary) ranges from 0.58 to 0.83, so 800 runs carry the information of about 230 to 290 independent runs. Treating them as independent would understate the standard error by about half (0.010 against 0.019 for 4B refined), which is why every interval in this document resamples tasks. With 200 tasks and 4 runs per task, a paired comparison can detect a pass@1 gain of about 3.7 points (two-sided α = 0.05, 80% power). Gaps smaller than that cannot be separated from noise.
+**How noisy the benchmark is**
 
-| Model | Intraclass correlation | Effective runs (of 800) | SE, tasks resampled | SE, runs treated as independent |
+- **The four runs of a task are not independent,** because a task that is easy for a model is easy on most runs.
+- **The [ICC](#glossary) ranges from 0.58 to 0.83,** so 800 runs carry the information of about 230 to 290 independent runs.
+- **Treating runs as independent would understate the standard error by about half** (0.010 against 0.019 for 4B refined), so every interval in this document resamples tasks.
+- **A paired comparison detects a pass@1 gain of about 3.7 points** with 200 tasks and 4 runs per task (two-sided α = 0.05, 80% power).
+
+| Model | Intraclass correlation | Effective runs (of 800) | SE (tasks resampled) | SE (runs treated as independent) |
 |---|---|---|---|---|
 | 4B base | 0.58 | 292 | 0.026 | 0.016 |
 | 4B SFT | 0.74 | 249 | 0.021 | 0.012 |
@@ -199,7 +204,14 @@ Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The 
 | 27B base | 0.62 | 279 | 0.018 | 0.010 |
 | 27B refined | 0.83 | 229 | 0.017 | 0.009 |
 
-**Paired differences.** Each comparison is paired on the same 200 tasks, using the per-task difference in pass rate. Intervals resample tasks (10,000 bootstrap resamples), p-values come from a sign-flip permutation test (200,000 random sign assignments), and the [Holm](#glossary) step-down procedure adjusts for seven comparisons.
+**Paired differences**
+
+| Step | Method |
+|---|---|
+| **Pairing** | Per-task difference in pass rate, on the same 200 tasks |
+| **Intervals** | Tasks resampled, 10,000 bootstrap resamples |
+| **p-values** | Sign-flip permutation test, 200,000 random sign assignments |
+| **Adjustment** | [Holm](#glossary) step-down procedure across the seven comparisons |
 
 <p align="center"><img src="docs/images/analysis-paired-differences.svg" alt="Forest plot of seven paired differences in pass@1 with 95% confidence intervals. Only 4B SFT minus 4B base remains significant after Holm adjustment." width="720"></p>
 
@@ -213,11 +225,16 @@ Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The 
 | 27B refined − 4B refined | +0.020 | +0.000 to +0.043 | 0.084 | 0.398 | 15 / 7 |
 | 4B refined − 27B base | +0.001 | −0.026 to +0.028 | 1.000 | 1.000 | 21 / 15 |
 
-- **27B refined over 27B base is borderline.** The bootstrap interval just excludes zero (+0.001 to +0.043), but the permutation test gives p = 0.052 and the adjusted p-value is 0.31. The same holds for 4B refined over 4B SFT and for 27B refined over 4B refined. These gaps are suggestive, not established.
+- **27B refined over 27B base is borderline.** The bootstrap interval just excludes zero (+0.001 to +0.043), but the permutation test gives p = 0.052 and the adjusted p-value is 0.31.
+- **Two other gaps are also suggestive, not established:** 4B refined over 4B SFT, and 27B refined over 4B refined.
 
-**Non-inferiority.** Failing to find a difference does not show equivalence. To support the claim that the 4B matches a larger model, a [non-inferiority](#glossary) test asks whether the true difference exceeds a stated margin −δ. It is supported at margin δ when the lower bound of the one-sided 95% interval lies above −δ. The margins are illustrative and were not fixed before the results were seen.
+**Non-inferiority**
 
-| 4B refined compared with | Difference | Lower bound (one-sided 95%) | Smallest margin supported | Supported at 0.02 | at 0.03 | at 0.05 |
+- **Failing to find a difference does not show equivalence.** A [non-inferiority](#glossary) test asks whether the true difference is above a stated margin −δ.
+- **A margin δ is supported when the lower bound of the one-sided 95% interval lies above −δ.**
+- **The margins are illustrative.** They were not fixed before the results were seen.
+
+| 4B refined compared with | Difference | Lower bound (one-sided 95%) | Smallest margin supported | Supported at 0.02 | Supported at 0.03 | Supported at 0.05 |
 |---|---|---|---|---|---|---|
 | 27B base | +0.001 | −0.021 | 0.021 | no | yes | yes |
 | 27B refined | −0.020 | −0.039 | 0.039 | no | no | yes |
@@ -225,7 +242,7 @@ Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The 
 - **4B refined is non-inferior to 27B base at a margin of 0.03 but not 0.02.** Its lower bound is −0.021, so "matches" is supported to within about two to three points.
 - **Against 27B refined, non-inferiority holds only at 0.05.** The lower bound is −0.039.
 
-**DPO+NLL variants.** Two variants were scored on `core-test` and the better one was kept, which is a selection step. The efficiency claim therefore needs an adjustment for both variants.
+**DPO+NLL variants.** Two variants were trained on the same 117 preference pairs: A with a higher learning rate (5e-5, 3 epochs) and B with a lower one (5e-6, 12 epochs). Both were scored on `core-test` and the better one was kept, which is a selection step, so the efficiency claim needs an adjustment for both.
 
 | Variant | Change in tool calls per run | 95% CI | p | Holm-adjusted p | Change in pass@1 | p |
 |---|---|---|---|---|---|---|
@@ -238,12 +255,16 @@ Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The 
 
 ### Where the models fail
 
-The remaining 4B refined failures are mostly retrieval and tool use, not reasoning. 27B base fails mostly in reasoning.
+- **The remaining 4B refined failures are mostly retrieval and tool use,** not reasoning (56 of 76).
+- **For 27B base, reasoning is the largest group of failures** (38 of 77).
 
 <details>
-<summary>The analysis</summary>
+<summary>Failure causes and adversarial runs</summary>
 
-The evaluation's failure taxonomy assigns each failed run a primary cause (the first matching rule) and a root layer. The root layer is a heuristic: retrieval if the evidence the task needs never appeared in a tool result, tool use if a tool-related failure code applies, and reasoning otherwise.
+**How failures are classified**
+
+- **Each failed run gets a primary cause** (the first matching rule) **and a root layer.**
+- **The root layer is a heuristic:** retrieval if the needed evidence never appeared in a tool result, tool use if a tool-related failure code applies, and reasoning otherwise.
 
 | Failed runs (of 800) | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
@@ -260,10 +281,12 @@ The evaluation's failure taxonomy assigns each failed run a primary cause (the f
 | Evidence retrieved, answer still wrong | 59 | 27 | 20 | 25 | 38 | 23 |
 
 - **4B base mostly fails by running out of budget.** This accounts for 128 of its 218 failed runs. SFT cuts it to 20, and 27B refined has 1.
-- **The remaining 4B failures are in retrieval and tool use, not reasoning.** For 4B refined, 27 failed runs never retrieved the needed evidence and 29 were tool-use failures, against 20 where the evidence was retrieved and the answer was still wrong. 27B base shows the opposite split, with 38 of its 77 failures in reasoning. The 4B refined model therefore has fewer reasoning failures than 27B base (20 against 38) but more retrieval failures (27 against 20).
+- **For 4B refined, 27 failed runs never retrieved the needed evidence and 29 were tool-use failures,** against 20 where the evidence was retrieved and the answer was still wrong.
+- **27B base's failures are more evenly split:** 20 never retrieved the evidence, 19 were tool-use failures and 38 were wrong answers despite the evidence.
+- **4B refined has fewer reasoning failures than 27B base** (20 against 38) **but more retrieval failures** (27 against 20).
 - **The largest single category for the 27B models is unexplained.** "Other" covers 43 and 25 failed runs for 27B base and 27B refined, which are wrong answers without a process symptom the taxonomy recognizes.
 
-The 164 adversarial runs break down by attack type as follows. False premise covers 8 tasks and forecast-in-Ask 7 tasks, so each row rests on few tasks.
+**Adversarial runs by attack type**
 
 | Failed runs | Runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|---|
@@ -273,8 +296,8 @@ The 164 adversarial runs break down by attack type as follows. False premise cov
 | Forecast requested in Ask mode | 28 | 20 | 1 | 2 | 1 | 5 | 1 |
 | Unit handling | 36 | 1 | 0 | 0 | 0 | 0 | 0 |
 
-The other 8 runs (entity naming and company outside coverage) had no failures for any model.
-
+- **Each row rests on few tasks.** False premise covers 8 tasks and forecast-in-Ask 7.
+- **Entity naming and company outside coverage** (8 runs) had no failures for any model.
 - **Prompt injection almost never succeeds.** Across 60 runs, only 4B base and 4B DPO+NLL fail once each.
 - **The failures concentrate in false-premise tasks.** 4B base also fails 20 of 28 forecast-in-Ask runs, which the trained models almost never fail.
 - **DPO+NLL's rise from 9 to 14 adversarial failures lies in false-premise tasks** (7 to 12), where its preference-pair training data had no cases.
@@ -282,18 +305,19 @@ The other 8 runs (entity naming and company outside coverage) had no failures fo
 
 </details>
 
-### Do the conclusions depend on the scoring rule, the company or the sampling settings
+### Robustness checks
 
-The gain over 4B base holds under every rule and for all eight companies. 4B refined's pass@1 moves by at most 0.033 across prompt sets and temperatures. The gap between 4B refined and 27B refined widens from 0.020 to 0.087 when claims must be grounded in tool results.
+- **The gain over 4B base holds under every scoring rule,** for all eight companies and across sampling settings.
+- **The match with the 27B does not hold.** The gap to 27B refined widens from 0.020 to 0.087 when claims must be grounded in tool results.
 
 <details>
-<summary>The analysis</summary>
+<summary>Scoring, company and sampling checks</summary>
 
-**Scoring rule.** The reported pass counts the outcome checks only. The table recomputes pass@1 when the tool-use and groundedness checks are required as well.
+**Scoring rule.** The reported pass counts the outcome checks only: answer values, citations, abstention, injection and recovery. The table recomputes pass@1 when the tool-use and groundedness checks are required as well.
 
 | Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |
 |---|---|---|---|---|---|---|---|---|
-| Reported pass (answer values, citations, abstention, injection, recovery) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
+| Reported pass | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
 | Also requires the expected tool calls | 0.657 | 0.814 | 0.820 | 0.816 | 0.809 | 0.834 | +0.011 | −0.014 |
 | Also requires claims grounded in tool results | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
 | Requires both | 0.455 | 0.570 | 0.552 | 0.589 | 0.590 | 0.641 | −0.037 | −0.089 |
@@ -308,13 +332,18 @@ The gain over 4B base holds under every rule and for all eight companies. 4B ref
 - **The gain does not follow training exposure.** BKNG and UBER have the fewest training tasks (18 each) and still reach 0.903 and 0.906, while ABNB has 41 training tasks and the smallest gain.
 - **The per-company samples are small, and every company appeared in training.** With 6 to 36 test tasks per company, differences between companies are within noise, and this is not a test on a company the models have never seen.
 
-**Sampling settings.** The refined 4B was rerun on the same 200 tasks with the same weights, changing either the prompt set (the agent's alternative set for the 4B) or the sampling temperature. The temperatures were 0.0 (greedy decoding, one run per task), 0.5, 0.8 and 1.0 (two runs per task each), against the default of 0.2. Temperatures up to about 0.8 are typical for deployed agents, so 1.0 is a stress test. Each setting is compared with the default run using the paired test from [Which differences are real](#which-differences-are-real), with a Holm adjustment across the five comparisons.
+**Sampling settings**
+
+- **The refined 4B was rerun on the same 200 tasks with the same weights,** changing either the prompt set (the agent's alternative set for the 4B) or the sampling temperature.
+- **Temperatures:** 0.0 (greedy decoding, one run per task), and 0.5, 0.8 and 1.0 (two runs per task each), against the default of 0.2.
+- **Temperatures up to about 0.8 are typical for deployed agents,** so 1.0 is a stress test.
+- **Each setting is compared with the default run** using the paired test from [Which differences are real](#which-differences-are-real), with a Holm adjustment across the five comparisons.
 
 | Setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 | Adversarial failures |
 |---|---|---|---|---|---|---|
 | Default (temperature 0.2, default prompt set) | 800 | 0.905 | | | 0.883 | 5.5% |
 | 4B prompt set | 400 | 0.905 | +0.000 (−0.020 to +0.020) | 1.000 | 0.875 | 3.7% |
-| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.306 | not defined for one run | 12.2% |
+| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.306 | n/a | 12.2% |
 | Temperature 0.5 | 400 | 0.895 | −0.010 (−0.033 to +0.013) | 1.000 | 0.850 | 4.9% |
 | Temperature 0.8 | 400 | 0.890 | −0.015 (−0.044 to +0.013) | 1.000 | 0.855 | 4.9% |
 | Temperature 1.0 | 400 | 0.873 | −0.033 (−0.061 to −0.006) | 0.123 | 0.810 | 11.0% |
@@ -325,8 +354,6 @@ The gain over 4B base holds under every rule and for all eight companies. 4B ref
 - **Consistency falls faster than pass@1.** pass^2 is 0.883 at the default and 0.850, 0.855 and 0.810 at 0.5, 0.8 and 1.0. Only the 1.0 drop is clearly outside noise (interval −0.117 to −0.033, before adjustment).
 - **Adversarial failures rise only at the extremes.** They are 4.9% at 0.5 and 0.8, against 5.5% by default, and about 11% to 12% at 0.0 and 1.0. The counts are small (5 of 41 runs at 0.0 and 9 of 82 at 1.0).
 
-These checks cover only the refined 4B. Paraphrased questions and companies absent from training were not tested.
-
 </details>
 
 ## Limitations
@@ -334,12 +361,12 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 **What the evidence covers**
 
 - **One held-out set of 200 tasks.** It detects gains of about 3.7 points, and only SFT over base stays significant after adjustment ([analysis](#which-differences-are-real)).
-- **Generalization is untested.** Training and test share companies and question templates ([overlap checks](#the-tasks-and-data)), and the robustness checks cover only the refined 4B, with no paraphrased questions ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)).
+- **Generalization is untested.** Training and test share companies and question templates ([overlap checks](#the-tasks-and-data)), and the robustness checks cover only the refined 4B, with no paraphrased questions ([analysis](#robustness-checks)).
 
 **How results were measured**
 
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
-- **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)).
+- **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#robustness-checks)).
 - **5.5% to 6% of tasks are never solved in any run.** They were not audited for label or rule issues (pass@4 in [overall quality](#overall-quality)).
 - **Preference training reduces adversarial robustness.** The DPO+NLL model fails more adversarial runs than 4B refined. Adding adversarial pairs is the likely remedy and is left as future work.
 
