@@ -44,7 +44,7 @@ A large model runs this agent well but is costly to serve. This repository addre
 
 ## Results
 
-The results compare the 4B model at each training stage with the 27B model before and after refinement. All quality metrics are measured on **`core-test`**, a set of 200 held-out tasks from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks. Each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are defined in the [glossary](#glossary).
+The results compare the 4B model at each training stage with the 27B model before and after refinement. All quality metrics are measured on **`core-test`**, a set of [200 held-out tasks](#the-tasks-and-data) from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks. Each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are defined in the [glossary](#glossary).
 
 ### Models compared
 
@@ -59,7 +59,7 @@ The results compare the 4B model at each training stage with the 27B model befor
 
 ### Overall quality
 
-**4B refined (0.905) is level with 27B base (0.904) on pass@1 and 0.020 behind 27B refined.** SFT is the largest step for the 4B, from 0.728 to 0.876.
+**4B refined is level with 27B base on pass@1 and slightly behind 27B refined.**
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
@@ -69,7 +69,7 @@ The results compare the 4B model at each training stage with the 27B model befor
 | ↳ 95% CI | *0.505–0.640* | *0.760–0.865* | *0.815–0.910* | *0.800–0.895* | *0.770–0.875* | *0.865–0.945* |
 | [pass@4](#glossary) | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
 
-A run passes when it finishes and meets every outcome check that applies to its task. Tool-use and groundedness checks are measured but not counted. Definitions of the metrics are in the [glossary](#glossary).
+A run passes when it finishes and meets every outcome check that applies to its task. Tool-use and groundedness checks are measured but not counted.
 
 - **pass^4 is the consistency measure.** 4B refined scores 0.865 and 27B base 0.825, and their intervals overlap.
 - **pass@4 cannot separate the four strongest models** (0.94 to 0.945).
@@ -94,7 +94,7 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 ### Cost and latency
 
-**4B refined serves 4.5× as many runs per hour as 27B base (425 against 95) at about a quarter of the median latency (54 s against 196 s), with comparable quality (0.905 against 0.904).**
+**4B refined serves 4.5× as many runs per hour as 27B base at about a quarter of the median latency, with comparable quality.**
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
@@ -128,7 +128,7 @@ Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An avera
 
 ### Efficiency and reliability
 
-**The trained 4B models work about as hard as 27B base.** On average, 4B refined makes 4.50 tool calls and uses 51.4k tokens per run, against 4.44 calls and 52.3k tokens for 27B base.
+**The trained 4B models do about as much work per run as 27B base.**
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|

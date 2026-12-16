@@ -120,6 +120,9 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README Overall quality: glossary pointer sentence removed from the pass paragraph (table labels already link to the glossary) (no results changed) |
+| 2026-12-16 | README Results leads shortened: Overall quality lead drops the numbers and the SFT sentence ("slightly behind 27B refined"), Cost and latency lead drops the parenthetical values, Efficiency and reliability lead drops the means (no results changed) |
+| 2026-12-16 | README Results intro: "200 held-out tasks" links to the tasks and data section (no results changed) |
 | 2026-12-16 | README Contents section removed (GitHub shows its own outline) (no results changed) |
 | 2026-12-16 | README Which differences are real: DPO+NLL variants paragraph says A used lr 5e-5 for 3 epochs and B lr 5e-6 for 12 epochs on the same 117 pairs (no results changed) |
 | 2026-12-16 | README Where the models fail: fold bullets no longer repeat the lead (4B refined bullet starts from the counts, 27B base bullet lists its 20, 19 and 38) (no results changed) |
