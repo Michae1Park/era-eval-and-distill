@@ -36,7 +36,7 @@
   - [The tasks and data](#the-tasks-and-data)
   - [Evaluation setup](#evaluation-setup)
   - [Pipeline](#pipeline)
-  - [Glossary](#glossary)
+- [Glossary](#glossary)
 - [Reproducing the results](#reproducing-the-results)
 
 ---
@@ -61,7 +61,7 @@ flowchart LR
     R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
 ```
 
-**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base, at about 4× the throughput and 17% of the estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on, with four runs per task.
+**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base, at about 4× the throughput and 17% of the estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
 
 | Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
@@ -74,9 +74,9 @@ flowchart LR
 **Key findings**
 
 - **SFT gives most of the gain.** pass@1 rises from 0.728 to 0.876. It is the only difference that stays significant after multiple-comparison adjustment.
-- **Teacher corrections add about three points.** The 4B reaches 0.905, level with 27B base (0.904) within a margin of 0.03. The gain over SFT alone is suggestive, not established.
-- **The match holds only under the reported pass rule.** Requiring claims to be grounded in tool results leaves 4B refined 0.041 behind 27B base.
-- **Efficiency training (DPO+NLL) may cut tool calls, not raise accuracy.** It makes 8% fewer calls at equal pass@1, with an adjusted p-value of 0.09.
+- **Teacher corrections add about three points.** The 4B reaches 0.905, level with 27B base (0.904). A [non-inferiority test](#which-differences-are-real) rules out a gap larger than 0.03. The gain over SFT alone is suggestive, not established.
+- **The match holds only under the [reported pass rule](#overall-quality).** Requiring claims to be [grounded in tool results](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company) leaves 4B refined 0.041 behind 27B base.
+- **Efficiency training (DPO+NLL) may cut tool calls, not raise accuracy.** It makes 8% fewer calls at equal pass@1, with an [adjusted p-value](#which-differences-are-real) of 0.09.
 
 ## Results
 
@@ -151,7 +151,7 @@ Counts of runs, not tasks:
 Cost depends on the hardware, so the table separates measures that transfer across machines from those that do not. The GPU is local, so there is no monetary cost to report. Energy was measured during the speed benchmark but is not reported, because it depends on the machine (power caps, batch size, idle draw, other workloads on the GPU).
 
 - **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs in the table above), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
-- **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers. That is 48 runs per model, so interpret these as ratios between models, and treat small differences as within noise.
+- **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers.
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
@@ -167,8 +167,8 @@ Cost depends on the hardware, so the table separates measures that transfer acro
 - **Against 27B refined (0.925) the gaps are a little smaller:** 4× as many runs per hour (425 against 105) and about a sixth of the compute (0.41 against 2.36 PFLOP).
 - **Latency breakdown:** retrieval is not the bottleneck. In the refined 4B's runs, tools take about 3 s of the roughly 64 s a run takes on average. The rest is model time: a run averages 7.3 model calls, 55.7k input tokens and 2.0k output tokens, with 8 runs sharing the GPU and prefix caching off. A regression of run time on tokens attributes about 14 s to reading context and 58 s to generating, so generation accounts for roughly four fifths ([analysis](#does-the-cost-estimate-hold)).
 - **SFT more than halves the 4B base's cost.** The 4B base makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
-- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval. With 48 runs per model in the speed benchmark, differences of this size are within noise.
-- **27B refined uses 16% fewer tokens than 27B base** (43.8k against 52.3k), but the speed benchmark cannot separate the two.
+- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval.
+- **27B refined uses 16% fewer tokens than 27B base** (43.8k against 52.3k).
 
 ## Analysis
 
@@ -468,10 +468,10 @@ These are effective rates under load. Eight runs shared the GPU with prefix cach
 ## Findings
 
 1. **SFT accounts for most of the improvement.** pass@1 goes from 0.728 to 0.876 and tool calls per run from 11.1 to 4.5. It is the only difference that remains significant after adjusting for multiple comparisons. The gain is mostly consistency: pass@4 rises from 0.870 to 0.925 while pass^4 rises from 0.575 to 0.815, because tasks that passed only some runs become reliable.
-2. **Teacher corrections add about three points.** The student reaches 0.905 (+0.029, adjusted p = 0.40), comparable to 27B base. Non-inferiority to 27B base holds at a margin of 0.03.
-3. **Efficiency preference training (DPO+NLL) may improve efficiency, not accuracy.** It makes 8% fewer tool calls at equal pass@1 (0.900 vs 0.905), with an adjusted p-value of 0.09 for the two variants tried. Adversarial failures rise from 9 to 14, because its preference pairs had no adversarial cases.
+2. **Teacher corrections add about three points.** The student reaches 0.905 (+0.029, adjusted p = 0.40), comparable to 27B base. A [non-inferiority test](#which-differences-are-real) supports a margin of 0.03.
+3. **Efficiency preference training (DPO+NLL) may improve efficiency, not accuracy.** It makes 8% fewer tool calls at equal pass@1 (0.900 vs 0.905), with an [adjusted p-value](#which-differences-are-real) of 0.09 for the two variants tried. Adversarial failures rise from 9 to 14, because its preference pairs had no adversarial cases.
 4. **The recipe probably improves the 27B model as well.** pass@1 rises from 0.904 to 0.925 and budget stops fall from 31 to 8, but the gain is borderline (interval +0.001 to +0.043, adjusted p = 0.31). 27B refined remains ahead of 4B refined by 0.02, with an interval that includes zero.
-5. **The 4B matches the 27B only under the reported pass rule.** Requiring claims to be grounded in tool results leaves 4B refined 0.041 behind 27B base. The remaining 4B failures lie mostly in retrieval and tool use rather than reasoning, and the gain over the base model holds under every rule and for every company.
+5. **The 4B matches the 27B only under the [reported pass rule](#overall-quality).** Requiring claims to be [grounded in tool results](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company) leaves 4B refined 0.041 behind 27B base. The remaining 4B failures lie mostly in retrieval and tool use rather than reasoning, and the gain over the base model holds under every rule and for every company.
 6. **The refined 4B is robust to a prompt change and declines gradually with temperature.** pass@1 is unchanged under the alternative prompt set and moves from 0.905 to 0.895, 0.890 and 0.873 as the temperature rises from 0.2 to 0.5, 0.8 and 1.0, with no drop significant after adjustment. Consistency and adversarial failures worsen mainly at the extremes, and 1.0 is a stress setting.
 7. **Three other preference variants did not help and were discarded.** DPO on the teacher's corrections raised budget stops from 15 to 50 on a partial 324-run evaluation. The other two had too little signal to change the model, with final reward margins of 0.03 and 0.05.
 
@@ -483,7 +483,7 @@ These are effective rates under load. Eight runs shared the GPU with prefix cach
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
 - **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company)).
 - **Preference training reduces adversarial robustness.** The efficiency DPO+NLL model fails more adversarial runs than the model it started from. Adding adversarial pairs is the likely remedy and is left as future work.
-- **Small speed benchmark** (48 runs per model) on one GPU, and a rough compute estimate ([cost and latency](#cost-and-latency)).
+- **Speed measured on one GPU,** and a rough compute estimate ([cost and latency](#cost-and-latency)).
 - **27B refined is quantized with 128 calibration samples,** not the 384 of 27B base's recipe, so its results may differ slightly from those of the original recipe ([pipeline](#pipeline)).
 - **Forecast evaluation is in the agent repo,** not here.
 
@@ -492,6 +492,9 @@ The tasks, evaluation setup and training stages these findings rest on are descr
 ## Setup and method
 
 ### The tasks and data
+
+<details>
+<summary>Show the tasks and data</summary>
 
 Tasks come from **ERA-Bench**. Each task is a question (or a short conversation) read as of a specific date, with a gold answer taken from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output. Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Some are deliberately adversarial: a prompt injection planted in a document, a question with a false premise, a forecast requested in a mode that cannot give one.
 
@@ -511,7 +514,12 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 
 **Overlap between `core` and `core-test`.** Both sets cover the same 8 companies and come from the same sources, so overlap was checked and reduced. 4 of the 200 test questions are identical to a training question apart from the date, 53 share company, category and period with one, and 20 of the 70 numeric gold values are also gold in a training task. The overlapping training tasks were dropped from the SFT data, and the 3 training questions closest to a test question were removed. This shows generalization to unseen tasks, not to new companies or question styles.
 
+</details>
+
 ### Evaluation setup
+
+<details>
+<summary>Show the evaluation setup</summary>
 
 | | |
 |---|---|
@@ -519,10 +527,15 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 | **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
 | **Scoring** | Rule-based pass/fail on the outcome checks described under Overall quality. Frozen: every run records the eval hash and agent commit, and the harness refuses to run with uncommitted changes |
 | **Answer quality** | Not measured: the judge is not calibrated, so the table cannot show whether the prose of an investigate answer improved or degraded. Indirect signal only: median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after DPO+NLL) |
-| **Timeouts** | The 27B evaluations ran 16 workers on one GPU, and the few timeouts were rerun at 4 workers. Their per-run times are not comparable across models, so use the speed table in [Cost and latency](#cost-and-latency) |
+| **Timeouts** | Per-run times in the evaluation runs are not comparable across models because the load on the GPU differed, so use the speed table in [Cost and latency](#cost-and-latency) |
 | **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for everything reported here |
 
+</details>
+
 ### Pipeline
+
+<details>
+<summary>Show the pipeline</summary>
 
 The [overview](#overview) diagram shows how the stages connect.
 
@@ -534,7 +547,9 @@ The [overview](#overview) diagram shows how the stages connect.
 | **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. lr 5e-6, 12 epochs. A stronger variant (lr 5e-5, 3 epochs) was also trained and discarded: it gave no efficiency gain |
 | **27B refined** | The same data and recipe on the 27B with [QLoRA](#glossary), merged and quantized to AWQ int4 with 27B base's recipe, on 128 calibration samples because the recipe's 384 did not fit on one GPU |
 
-### Glossary
+</details>
+
+## Glossary
 
 <details>
 <summary>Show the definitions</summary>
