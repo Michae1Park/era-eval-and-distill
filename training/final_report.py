@@ -39,8 +39,8 @@ def mean_tokens(label: str) -> float:
     return st.mean(r["tokens"]["input"] + r["tokens"]["output"] for r in load(label))
 
 
-def compute_pflop(label: str, billions: int) -> float:
-    return 2 * billions * 1e9 * mean_tokens(label) / 1e15
+def median_latency(key: str) -> float:
+    return st.median(r["seconds"] for r in load(f"cost-{key}-2314fd7"))
 
 
 def quality(label: str) -> dict[str, str]:
@@ -90,9 +90,8 @@ def cost_table() -> str:
     for name, label, key, billions in chosen:
         q = quality(label)
         cells[name] = {"Parameters": f"{billions}B", **speed(key)} | {
-            "Tool calls / run": q["Tool calls / run"], "Tokens / run": q["Tokens / run"],
-            "Estimated compute / run": f"{compute_pflop(label, billions):.2f} PFLOP"}
-    metrics = ["Parameters", "Weights in GPU memory", "Tool calls / run", "Tokens / run", "Estimated compute / run",
+            "Tool calls / run": q["Tool calls / run"], "Tokens / run": q["Tokens / run"]}
+    metrics = ["Parameters", "Weights in GPU memory", "Tool calls / run", "Tokens / run",
                "Runs / hour (L40S)", "Median latency (L40S)"]
     return table(["Metric"] + [m[0] for m in chosen], [[k] + [cells[m[0]][k] for m in chosen] for k in metrics])
 
@@ -106,7 +105,7 @@ def glance_table() -> str:
                        "pass^4 (all 4 runs pass)": q["pass^4 (all 4 runs pass)"],
                        "Tool calls per run": q["Tool calls / run"],
                        "Runs per hour (one L40S)": speed(key)["Runs / hour (L40S)"],
-                       "Estimated compute per run": f"{compute_pflop(label, billions):.2f} PFLOP",
+                       "Median latency per run (one L40S)": speed(key)["Median latency (L40S)"],
                        "Weights in GPU memory": speed(key)["Weights in GPU memory"]}
     rows = [[k] + [cells[m[0]][k] for m in chosen] for k in cells[chosen[0][0]]]
     rows[0] = [rows[0][0]] + [f"**{c}**" if n == "27B refined" else c for c, (n, *_) in zip(rows[0][1:], chosen)]

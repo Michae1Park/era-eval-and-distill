@@ -27,7 +27,6 @@
   - [Where the models fail](#where-the-models-fail)
   - [Do the conclusions depend on the scoring rule or the company](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company)
   - [How robust is the refined 4B](#how-robust-is-the-refined-4b)
-  - [Does the cost estimate hold](#does-the-cost-estimate-hold)
 - [Findings](#findings)
 - [Limitations](#limitations)
 - [Setup and method](#setup-and-method)
@@ -59,7 +58,7 @@ flowchart LR
     R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
 ```
 
-**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at 17% of its estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
+**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at about a quarter of its median latency. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
 
 | Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
@@ -67,7 +66,7 @@ flowchart LR
 | pass@1 | 0.728 | **0.905** | 0.904 | **0.925** | 0.98× |
 | **Serving efficiency** | | | | | |
 | Runs per hour (one L40S) | 209 | **425** | 95 | **105** | 4.0× |
-| Estimated compute per run | 0.88 PFLOP | 0.41 PFLOP | 2.83 PFLOP | 2.36 PFLOP | 0.17× |
+| Median latency per run (one L40S) | 95 s | 54 s | 196 s | 212 s | 0.25× |
 
 **Key findings**
 
@@ -128,29 +127,35 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 ### Cost and latency
 
-**4B refined serves 4.5× as many runs per hour as 27B base (425 against 95) at about a seventh of the estimated compute, with comparable quality (0.905 against 0.904).**
+**4B refined serves 4.5× as many runs per hour as 27B base (425 against 95) at about a quarter of the median latency (54 s against 196 s), with comparable quality (0.905 against 0.904).**
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
 | Parameters | 4B | 4B | 4B | 4B | 27B | 27B |
 | Weights in GPU memory | 8.0 GB | 8.0 GB | 8.0 GB | 8.0 GB | 18.0 GB | 18.0 GB |
-| Estimated compute / run | 0.88 PFLOP | 0.40 PFLOP | 0.41 PFLOP | 0.39 PFLOP | 2.83 PFLOP | 2.36 PFLOP |
 | Runs / hour (L40S) | 209 | 356 | 425 | 398 | 95 | 105 |
 | Median latency (L40S) | 95 s | 69 s | 54 s | 57 s | 196 s | 212 s |
 
-<p align="center"><img src="docs/images/pass-vs-compute.svg" alt="pass@1 on core-test, with 95% confidence intervals, against estimated compute per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands on the same point) at falling compute, while the 27B base and 27B refined sit at about six times the compute" width="720"></p>
+<p align="center"><img src="docs/images/pass-vs-latency.svg" alt="pass@1 on core-test, with 95% confidence intervals, against median latency per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands next to it) at falling latency, while 27B base and 27B refined take 3.6 to 3.9 times as long as 4B refined" width="720"></p>
 
 - **Models of the same size differ in speed only through the work per run.** 4B base makes about twice as many tool calls and uses about twice the tokens of the other 4B models, and takes about twice as long. The two 27B models do about the same work and take about the same time.
 - **DPO+NLL shows no measurable throughput gain.** It makes 8% fewer tool calls than 4B refined ([analysis](#which-differences-are-real)), but on the benchmark tasks each run wrote slightly more output tokens, and generating tokens dominates run time. The gap in runs per hour (398 against 425) is within noise.
 
 <details>
-<summary>How cost is measured and where the time goes</summary>
+<summary>How speed is measured and where the time goes</summary>
 
-**Runs per hour and median latency are measured end to end.** Each run is timed from the question to the final answer, including model calls, tool calls and retrieval. They were measured on one NVIDIA L40S (44 GB). Each model was served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers, so 8 runs shared the GPU.
+**Runs per hour and median latency are measured end to end,** from the question to the final answer, including model calls, tool calls and retrieval. Each model was served alone on one NVIDIA L40S (44 GB) and run on the same 24 held-out tasks (6 per mode, 2 runs each) with 8 workers, so 8 runs shared the GPU.
 
-**Estimated compute is calculated, not measured.** It is 2 × parameters × tokens per run, using the tokens per run from the 800-run [efficiency table](#efficiency-and-reliability). It counts only the tokens the model processes, so it leaves out retrieval and the other fixed costs of a run. It is a rough estimate that transfers across machines.
+**Where the time goes.** Retrieval is not the bottleneck. Tools take about 3 s of the roughly 64 s an average 4B refined run takes. Most of the rest is generating tokens. A regression of run time on the tokens a run reads (input) and writes (output) gives the rates below, with 8 runs sharing the GPU. They let us predict a run's time from its token counts.
 
-**Where the time goes.** Retrieval is not the bottleneck. Tools take about 3 s of the roughly 64 s an average 4B refined run takes. Most of the rest is generating tokens, at about 29 s per 1,000 output tokens on the 4B models and 101 s on the 27B models ([analysis](#does-the-cost-estimate-hold)).
+| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | R² |
+|---|---|---|---|---|
+| 4B | 192 | 0.25 | 29 | 0.97 |
+| 27B | 96 | 0.75 | 101 | 0.94 |
+
+**R² measures how well that token-based prediction works.** It compares two errors in run time: the error when each run is predicted from its tokens, and the error when every run is predicted to take the average time. R² is the share of the second error that the token-based prediction removes, and 1 would be a perfect prediction.
+
+Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An average 4B refined run reads 55.7k tokens and writes 2.0k, so generating accounts for roughly four fifths of its run time.
 
 </details>
 
@@ -380,38 +385,6 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 
 </details>
 
-### Does the cost estimate hold
-
-The compute proxy overstates the 4B's advantage. Measured time is 4.1 to 4.4 times, against 5.8 to 6.9 times in compute.
-
-<details>
-<summary>The analysis</summary>
-
-The estimated compute of 2 × parameters × tokens is a proxy. The speed benchmark runs (6 models, 24 tasks, 2 runs each) record run time and token counts, which allows a direct check. The proxy ignores memory-bound decoding and the fixed costs of retrieval, which do not shrink with model size, so it overstates the 4B's advantage.
-
-| Model | Estimated compute per run | Ratio to 4B refined | Mean seconds per run | Ratio to 4B refined |
-|---|---|---|---|---|
-| 4B base | 0.88 PFLOP | 2.13× | 132 s | 2.08× |
-| 4B SFT | 0.40 PFLOP | 0.98× | 74 s | 1.17× |
-| 4B refined | 0.41 PFLOP | 1.00× | 64 s | 1.00× |
-| 4B DPO+NLL | 0.39 PFLOP | 0.94× | 67 s | 1.04× |
-| 27B base | 2.83 PFLOP | 6.87× | 281 s | 4.42× |
-| 27B refined | 2.36 PFLOP | 5.75× | 262 s | 4.11× |
-
-- **The measured time ratio is smaller than the compute ratio.** 27B base costs 6.9× the compute of 4B refined but takes 4.4× as long per run, and 27B refined costs 5.8× and takes 4.1×.
-- **Generation dominates run time.** A regression of run time on input and output tokens gives about 29 seconds per 1,000 output tokens for the 4B, against 0.25 seconds per 1,000 input tokens. For the average 4B refined run (55.7k input and 2.0k output tokens) that is about 14 seconds reading context and 58 seconds generating, roughly four fifths of the time.
-
-**Regression of run time on tokens.**
-
-| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | Fixed seconds | R² | Correlation of input and output tokens |
-|---|---|---|---|---|---|---|
-| 4B | 192 | 0.25 (0.18 to 0.35) | 29.1 (25.4 to 31.4) | −8.3 (−14.0 to −2.4) | 0.97 | 0.71 |
-| 27B | 96 | 0.75 (−0.05 to 1.54) | 101.1 (78.4 to 119.0) | −9.8 (−36.5 to 11.5) | 0.94 | 0.65 |
-
-These are effective rates under load. Eight runs shared the GPU with prefix caching off, so they are not single-stream speeds. The negative fixed term indicates that the linear form is an approximation.
-
-</details>
-
 ## Findings
 
 1. **SFT accounts for most of the improvement.** pass@1 goes from 0.728 to 0.876 and tool calls per run from 11.1 to 4.5. It is the only difference that remains significant after adjusting for multiple comparisons. Most of the gain is consistency: pass^4 rises from 0.575 to 0.815, while pass@4 rises from 0.870 to 0.925.
@@ -430,7 +403,7 @@ These are effective rates under load. Eight runs shared the GPU with prefix cach
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
 - **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company)).
 - **Preference training reduces adversarial robustness.** The efficiency DPO+NLL model fails more adversarial runs than the model it started from. Adding adversarial pairs is the likely remedy and is left as future work.
-- **Speed measured on one GPU,** and a rough compute estimate ([cost and latency](#cost-and-latency)).
+- **Speed measured on one GPU** ([cost and latency](#cost-and-latency)).
 - **27B refined is quantized with 128 calibration samples,** not the 384 of 27B base's recipe, so its results may differ slightly from those of the original recipe ([pipeline](#pipeline)).
 - **Forecast evaluation is in the agent repo,** not here.
 
