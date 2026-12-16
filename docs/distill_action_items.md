@@ -120,7 +120,6 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
-| 2026-12-16 | README Limitations folded under a summary that lists the six limitations, heading stays visible (no results changed) |
 | 2026-12-16 | README Contents section removed (GitHub shows its own outline) (no results changed) |
 | 2026-12-16 | README Which differences are real: DPO+NLL variants paragraph says A used lr 5e-5 for 3 epochs and B lr 5e-6 for 12 epochs on the same 117 pairs (no results changed) |
 | 2026-12-16 | README Where the models fail: fold bullets no longer repeat the lead (4B refined bullet starts from the counts, 27B base bullet lists its 20, 19 and 38) (no results changed) |

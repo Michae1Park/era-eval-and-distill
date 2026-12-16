@@ -335,9 +335,6 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 
 ## Limitations
 
-<details>
-<summary>Six limitations: sample size, generalization, scoring, the pass rule, unsolved tasks and adversarial robustness</summary>
-
 **What the evidence covers**
 
 - **One held-out set of 200 tasks.** It detects gains of about 3.7 points, and only SFT over base stays significant after adjustment ([analysis](#which-differences-are-real)).
@@ -349,8 +346,6 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 - **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#robustness-checks)).
 - **5.5% to 6% of tasks are never solved in any run.** They were not audited for label or rule issues (pass@4 in [overall quality](#overall-quality)).
 - **Preference training reduces adversarial robustness.** The DPO+NLL model fails more adversarial runs than 4B refined. Adding adversarial pairs is the likely remedy and is left as future work.
-
-</details>
 
 ## Setup and method
 
