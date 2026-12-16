@@ -120,6 +120,8 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README folded content tightened: noise section leads with claims before method, paired-test, scoring-rule and robustness set-up paragraphs shortened, overlap paragraph leads with its conclusion (no results changed) |
+| 2026-12-16 | README presentation pass on everything after the Overview: claim-first lead lines for Overall quality, By task type, Efficiency and Cost sections, interval method and cost-measurement detail folded, Analysis intro shortened, findings 1, 4 and 6 trimmed (no results changed) |
 | 2026-12-16 | README: links added from the key findings and findings to the non-inferiority, DPO+NLL adjusted p-value, reported pass rule and grounded-claims analysis; non-inferiority sentence reworded (no results changed) |
 | 2026-12-16 | README: speed-benchmark wording simplified (worker and timeout story and the 48-run noise caveat removed from the overview, cost section, limitations and setup table), pass@1 stated as the average over 800 runs (no results changed) |
 | 2026-12-16 | README: Setup and method subsections folded, Glossary promoted to its own top-level section before Reproducing (no results changed) |
