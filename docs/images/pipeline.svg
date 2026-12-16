@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" aria-label="Training pipeline. The 4B base becomes 4B SFT by training on the 27B base teacher's passing runs, then 4B refined by training on teacher fixes of the SFT student's mistakes, then 4B DPO+NLL by efficiency preference training. The same data and recipe applied to the 27B base give 27B refined.">
+<style>.bg{fill:#fff}.n{font:600 13px system-ui,sans-serif;fill:#191919}.c{font:11.5px system-ui,sans-serif;fill:#666}.m4{fill:#e8f1fc;stroke:#257de0;stroke-width:1.5}.m27{fill:#fdeee6;stroke:#f47230;stroke-width:1.5}.pill{fill:#f4f4f4;stroke:#bdbdbd;stroke-width:1.2}.ln{fill:none;stroke:#8a8a8a;stroke-width:1.6}.ah{fill:#8a8a8a}.k4{fill:#257de0}.k27{fill:#f47230}@media (prefers-color-scheme:dark){.bg{fill:#191919}.n{fill:#efefef}.c{fill:#9c9c9c}.m4{fill:#1b2b3f;stroke:#338ced}.m27{fill:#3a2418;stroke:#e76624}.pill{fill:#2a2a2a;stroke:#4a4a4a}.ln{stroke:#9c9c9c}.ah{fill:#9c9c9c}.k4{fill:#338ced}.k27{fill:#e76624}}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" width="880" height="330"/>
+
+<rect class="m27" x="245" y="36" width="140" height="48" rx="10"/>
+<text class="n" x="315" y="65" text-anchor="middle">27B base</text>
+
+<rect class="m27" x="520" y="36" width="140" height="48" rx="10"/>
+<text class="n" x="590" y="65" text-anchor="middle">27B refined</text>
+
+<path class="ln" stroke-dasharray="5 4" d="M385 60H518" marker-end="url(#a)"/>
+<text class="c" x="452" y="50" text-anchor="middle">same data and recipe</text>
+<text class="c" x="452" y="78" text-anchor="middle">QLoRA, AWQ int4</text>
+
+<path class="ln" d="M285 84V146H190V200" marker-end="url(#a)"/>
+<text class="c" x="237" y="138" text-anchor="middle">passing runs</text>
+<path class="ln" d="M345 84V146H440V200" marker-end="url(#a)"/>
+<text class="c" x="392" y="138" text-anchor="middle">teacher fixes</text>
+
+<rect class="m4" x="8" y="196" width="114" height="48" rx="10"/>
+<text class="n" x="65" y="225" text-anchor="middle">4B base</text>
+<path class="ln" d="M122 220H142" marker-end="url(#a)"/>
+<rect class="pill" x="144" y="202" width="92" height="36" rx="18"/>
+<text class="n" x="190" y="225" text-anchor="middle">SFT</text>
+<path class="ln" d="M236 220H256" marker-end="url(#a)"/>
+
+<rect class="m4" x="258" y="196" width="114" height="48" rx="10"/>
+<text class="n" x="315" y="225" text-anchor="middle">4B SFT</text>
+<path class="ln" d="M372 220H392" marker-end="url(#a)"/>
+<rect class="pill" x="394" y="202" width="92" height="36" rx="18"/>
+<text class="n" x="440" y="225" text-anchor="middle">Refinement</text>
+<path class="ln" d="M486 220H506" marker-end="url(#a)"/>
+
+<rect class="m4" x="508" y="196" width="114" height="48" rx="10"/>
+<text class="n" x="565" y="225" text-anchor="middle">4B refined</text>
+<path class="ln" d="M622 220H642" marker-end="url(#a)"/>
+<rect class="pill" x="644" y="202" width="92" height="36" rx="18"/>
+<text class="n" x="690" y="225" text-anchor="middle">DPO+NLL</text>
+<path class="ln" d="M736 220H756" marker-end="url(#a)"/>
+
+<rect class="m4" x="758" y="196" width="114" height="48" rx="10"/>
+<text class="n" x="815" y="225" text-anchor="middle">4B DPO+NLL</text>
+
+<text class="c" x="190" y="272" text-anchor="middle">train on passing</text>
+<text class="c" x="190" y="288" text-anchor="middle">teacher runs</text>
+<text class="c" x="440" y="272" text-anchor="middle">train on the fixes, with</text>
+<text class="c" x="440" y="288" text-anchor="middle">SFT runs mixed back in</text>
+<text class="c" x="690" y="272" text-anchor="middle">efficiency</text>
+<text class="c" x="690" y="288" text-anchor="middle">preference training</text>
+
+<rect class="k27" x="8" y="311" width="10" height="10" rx="2"/>
+<text class="c" x="24" y="320">27B model</text>
+<rect class="k4" x="104" y="311" width="10" height="10" rx="2"/>
+<text class="c" x="120" y="320">4B model</text>
+</svg>

@@ -46,14 +46,7 @@ A large model runs this agent well but is costly to serve. This repository addre
 3. A final stage teaches the student to reach answers in fewer tool calls (**[DPO+NLL](#models-compared)**).
 4. As a test of the recipe, the teacher is trained on the same corrections.
 
-```mermaid
-flowchart LR
-    T["27B teacher<br/>passing runs on core"] --> S["SFT<br/>4B student"]
-    S --> R["Sample student k=8 on core<br/>teacher rewrites each incorrect step"]
-    R --> F["Refined 4B<br/>SFT on the fixes + replay"]
-    F --> P["Efficiency DPO+NLL"]
-    R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
-```
+<p align="center"><img src="docs/images/pipeline.svg" alt="Training pipeline. The 4B base becomes 4B SFT by training on the 27B base teacher's passing runs, then 4B refined by training on teacher fixes of the SFT student's mistakes, then 4B DPO+NLL by efficiency preference training. The same data and recipe applied to the 27B base give 27B refined." width="860"></p>
 
 **Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at about a quarter of its median latency. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
 
