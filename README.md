@@ -61,7 +61,7 @@ flowchart LR
     R -. same data and recipe .-> TR["QLoRA 27B → AWQ int4<br/>27B refined"]
 ```
 
-**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base, at about 4× the throughput and 17% of the estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
+**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at 17% of its estimated compute per run. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
 
 | Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
@@ -142,18 +142,17 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 <p align="center"><img src="docs/images/pass-vs-compute.svg" alt="pass@1 on core-test, with 95% confidence intervals, against estimated compute per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands on the same point) at falling compute, while the 27B base and 27B refined sit at about six times the compute" width="720"></p>
 
-- **Against 27B base,** 4B refined has about a quarter of the latency (54 s against 196 s) and 2.25× smaller weights.
-- **Against 27B refined (0.925)** the gaps are a little smaller: 4× as many runs per hour (425 against 105) and about a sixth of the compute (0.41 against 2.36 PFLOP).
-- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls.
+- **Models of the same size differ in speed only through the work per run.** 4B base makes about twice as many tool calls and uses about twice the tokens of the other 4B models, and takes about twice as long. The two 27B models do about the same work and take about the same time.
+- **DPO+NLL shows no measurable throughput gain.** It makes 8% fewer tool calls than 4B refined ([analysis](#which-differences-are-real)), but on the benchmark tasks each run wrote slightly more output tokens, and generating tokens dominates run time. The gap in runs per hour (398 against 425) is within noise.
 
 <details>
 <summary>How cost is measured and where the time goes</summary>
 
-Cost depends on the hardware, so the table separates measures that transfer across machines from those that do not. The GPU is local, so there is no monetary cost to report. Energy was measured during the speed benchmark but is not reported, because it depends on the machine (power caps, batch size, idle draw, other workloads on the GPU).
+**Runs per hour and median latency are measured end to end.** Each run is timed from the question to the final answer, including model calls, tool calls and retrieval. They were measured on one NVIDIA L40S (44 GB). Each model was served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers, so 8 runs shared the GPU.
 
-- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs in the [efficiency table](#efficiency-and-reliability)), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
-- **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers.
-- **Latency breakdown:** retrieval is not the bottleneck. In the refined 4B's runs, tools take about 3 s of the roughly 64 s a run takes on average. The rest is model time: a run averages 7.3 model calls, 55.7k input tokens and 2.0k output tokens, with 8 runs sharing the GPU and prefix caching off. A regression of run time on tokens attributes about 14 s to reading context and 58 s to generating, so generation accounts for roughly four fifths ([analysis](#does-the-cost-estimate-hold)).
+**Estimated compute is calculated, not measured.** It is 2 × parameters × tokens per run, using the tokens per run from the 800-run [efficiency table](#efficiency-and-reliability). It counts only the tokens the model processes, so it leaves out retrieval and the other fixed costs of a run. It is a rough estimate that transfers across machines.
+
+**Where the time goes.** Retrieval is not the bottleneck. Tools take about 3 s of the roughly 64 s an average 4B refined run takes. Most of the rest is generating tokens, at about 29 s per 1,000 output tokens on the 4B models and 101 s on the 27B models ([analysis](#does-the-cost-estimate-hold)).
 
 </details>
 
