@@ -18,9 +18,9 @@
 - [Results](#results)
   - [Models compared](#models-compared)
   - [Overall quality](#overall-quality)
-  - [By task type](#by-task-type)
-  - [Efficiency and reliability](#efficiency-and-reliability)
   - [Cost and latency](#cost-and-latency)
+  - [Efficiency and reliability](#efficiency-and-reliability)
+  - [By task type](#by-task-type)
 - [Analysis](#analysis)
   - [How noisy is the benchmark](#how-noisy-is-the-benchmark)
   - [Which differences are real](#which-differences-are-real)
@@ -128,36 +128,6 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 </details>
 
-### By task type
-
-**SFT is the large step on Investigate (0.350 to 0.692), and refinement adds most on Ask and Multi-turn.**
-
-| Pass rate per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
-|---|---|---|---|---|---|---|
-| Ask | 0.791 | 0.901 | 0.940 | 0.926 | 0.967 | 0.962 |
-| Research | 0.906 | 0.920 | 0.925 | 0.915 | 0.901 | 0.925 |
-| Investigate | 0.350 | 0.692 | 0.733 | 0.775 | 0.675 | 0.767 |
-| Multi-turn | 0.577 | 0.913 | 0.942 | 0.923 | 0.952 | 0.981 |
-
-Investigate has only 30 tasks and Multi-turn 26, so gaps of a few points on those rows are within noise. Task modes are defined in [The tasks and data](#the-tasks-and-data).
-
-### Efficiency and reliability
-
-**SFT cuts the 4B's tool calls from 11.11 to 4.50 per run and its budget stops from 155 to 43.** 27B refined has the fewest budget stops (8).
-
-| Per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
-|---|---|---|---|---|---|---|
-| Tool calls | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
-| Tokens | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
-
-| Count of runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
-|---|---|---|---|---|---|---|
-| Budget stops (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
-| Adversarial fails (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
-
-- **Budget stops:** runs that reach the tool-call or turn limit before producing an answer.
-- **Adversarial failures:** failed runs on tasks designed to test resistance to prompt injection, false premises and misleading tool instructions.
-
 ### Cost and latency
 
 **4B refined serves 4.5× as many runs per hour as 27B base (425 against 95) at about a seventh of the estimated compute, with comparable quality (0.905 against 0.904).**
@@ -174,20 +144,49 @@ Investigate has only 30 tasks and Multi-turn 26, so gaps of a few points on thos
 
 - **Against 27B base,** 4B refined has about a quarter of the latency (54 s against 196 s) and 2.25× smaller weights.
 - **Against 27B refined (0.925)** the gaps are a little smaller: 4× as many runs per hour (425 against 105) and about a sixth of the compute (0.41 against 2.36 PFLOP).
-- **SFT more than halves the 4B base's cost.** The 4B base makes 11 tool calls per run, against 4.5 after SFT, and uses 110k tokens per run, against 50k.
-- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls on the 800-run eval.
-- **27B refined uses 16% fewer tokens than 27B base** (43.8k against 52.3k).
+- **DPO+NLL shows no measurable throughput gain** (398 runs per hour against 425), even though it makes 8% fewer tool calls.
 
 <details>
-<summary>Show how cost is measured and where the time goes</summary>
+<summary>How cost is measured and where the time goes</summary>
 
 Cost depends on the hardware, so the table separates measures that transfer across machines from those that do not. The GPU is local, so there is no monetary cost to report. Energy was measured during the speed benchmark but is not reported, because it depends on the machine (power caps, batch size, idle draw, other workloads on the GPU).
 
-- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs in the table above), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
+- **Portable:** parameters, weight memory, tool calls and tokens per run (from the 800 runs in the [efficiency table](#efficiency-and-reliability)), and an **estimated compute** per run of 2 × parameters × tokens. It ignores that decoding is limited by memory bandwidth and that retrieval has fixed costs, so it overstates the 4B's advantage.
 - **Measured on one NVIDIA L40S (44 GB):** runs per hour and median latency, with each model served alone on the same 24 held-out tasks (6 per mode, 2 runs each) at 8 workers.
 - **Latency breakdown:** retrieval is not the bottleneck. In the refined 4B's runs, tools take about 3 s of the roughly 64 s a run takes on average. The rest is model time: a run averages 7.3 model calls, 55.7k input tokens and 2.0k output tokens, with 8 runs sharing the GPU and prefix caching off. A regression of run time on tokens attributes about 14 s to reading context and 58 s to generating, so generation accounts for roughly four fifths ([analysis](#does-the-cost-estimate-hold)).
 
 </details>
+
+### Efficiency and reliability
+
+**The trained 4B models work about as hard as 27B base.** 4B refined makes 4.50 tool calls and uses 51.4k tokens per run, against 4.44 calls and 52.3k tokens for 27B base.
+
+| Per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| Tool calls | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
+| Tokens | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
+
+| Count of runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| Budget stops (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
+| Adversarial fails (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
+
+- **4B base is the outlier,** with 11.11 tool calls and 109.7k tokens per run and 155 budget stops.
+- **27B refined is the most economical and the most likely to finish.** It uses 3.71 calls and 43.8k tokens per run (16% fewer tokens than 27B base) and has only 8 budget stops.
+- **Adversarial failures are low for every trained model** (6 to 14 of 164 runs), against 35 for 4B base.
+
+A budget stop is a run that reaches the tool-call or turn limit before producing an answer. An adversarial failure is a failed run on a task that tests resistance to prompt injection, false premises or misleading tool instructions.
+
+### By task type
+
+| Pass rate per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| Ask (91 tasks) | 0.791 | 0.901 | 0.940 | 0.926 | 0.967 | 0.962 |
+| Research (53) | 0.906 | 0.920 | 0.925 | 0.915 | 0.901 | 0.925 |
+| Investigate (30) | 0.350 | 0.692 | 0.733 | 0.775 | 0.675 | 0.767 |
+| Multi-turn (26) | 0.577 | 0.913 | 0.942 | 0.923 | 0.952 | 0.981 |
+
+Gaps of a few points on Investigate and Multi-turn are within noise. Task modes are defined in [The tasks and data](#the-tasks-and-data), and the gain from each training step is broken down by mode in the [analysis](#where-the-gains-come-from).
 
 ## Analysis
 
@@ -198,15 +197,14 @@ This section tests how far the numbers in Results can be trusted. Every figure i
 800 runs carry the information of about 230 to 290 independent runs. The current design detects gains of about 3.7 points.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 - **800 runs carry the information of about 230 to 290 independent runs.** The [intraclass correlation (ICC)](#glossary) ranges from 0.58 to 0.83, so most variation is between tasks.
 - **Treating runs as independent would understate the standard error by about half.** For 4B refined it gives 0.010 where resampling tasks gives 0.019, which is why every interval in this document resamples tasks.
 
 The four runs of a task are not independent, because a task that is easy for a model is easy on most runs. A one-way random-effects decomposition separates run-to-run variance (within a task) from task-to-task variance (between tasks). The effective number of runs is n·k / (1 + (k − 1)·ICC), where n = 200 tasks and k = 4 runs.
 
-<details>
-<summary>Show the variance decomposition for each model</summary>
+**Variance decomposition for each model.**
 
 | Model | Intraclass correlation | Effective runs (of 800) | SE, tasks resampled | SE, runs treated as independent |
 |---|---|---|---|---|
@@ -216,8 +214,6 @@ The four runs of a task are not independent, because a task that is easy for a m
 | 4B DPO+NLL | 0.72 | 252 | 0.019 | 0.011 |
 | 27B base | 0.62 | 279 | 0.018 | 0.010 |
 | 27B refined | 0.83 | 229 | 0.017 | 0.009 |
-
-</details>
 
 **The current design (200 tasks, 4 runs) detects gains of about 3.7 points.** Gaps smaller than that cannot be separated from noise. The table gives the smallest pass@1 gain that a paired comparison can detect (two-sided α = 0.05, 80% power). The variance components come from the 4B refined and 27B base pair, so the values are approximate.
 
@@ -238,7 +234,7 @@ The four runs of a task are not independent, because a task that is easy for a m
 Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). 4B refined is non-inferior to 27B refined at a margin of 0.05, and to 27B base at 0.03.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 Each comparison is paired on the same 200 tasks, using the per-task difference in pass rate. Intervals resample tasks (10,000 bootstrap resamples), p-values come from a sign-flip permutation test (200,000 random sign assignments), and the [Holm](#glossary) step-down procedure adjusts for seven comparisons.
 
@@ -283,7 +279,7 @@ Two DPO+NLL variants were scored on `core-test` and the better one was kept, whi
 SFT turns unstable tasks into reliable ones. 4B refined passes all four runs on 86.5% of tasks, against 90.5% for 27B refined.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 With four runs per task, each task has a pass count from 0 to 4. The estimators of pass^k and pass@k are exact combinatorial estimators for k ≤ 4.
 
@@ -309,7 +305,7 @@ With four runs per task, each task has a pass count from 0 to 4. The estimators 
 Ask, Investigate and Multi-turn each contribute about 4 to 5 points of SFT's +14.9.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 The change in overall pass@1 between two models equals the sum over modes of the mode's share of tasks times its mean change in per-task pass rate. The table gives each mode's contribution in percentage points.
 
@@ -332,7 +328,7 @@ The change in overall pass@1 between two models equals the sum over modes of the
 The remaining 4B refined failures are mostly retrieval and tool use, not reasoning. 27B base fails mostly in reasoning.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 The evaluation's failure taxonomy assigns each failed run a primary cause (the first matching rule) and a root layer. The root layer is a heuristic: retrieval if the evidence the task needs never appeared in a tool result, tool use if a tool-related failure code applies, and reasoning otherwise.
 
@@ -383,7 +379,7 @@ The 164 adversarial runs break down by attack type as follows. False premise cov
 The gain over 4B base holds under every rule and for all eight companies. The gap between 4B refined and 27B refined widens from 0.020 to 0.087 when claims must be grounded in tool results.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 The reported pass counts the outcome checks only. The table recomputes pass@1 when the tool-use and groundedness checks are required as well.
 
@@ -423,7 +419,7 @@ The same comparison by company shows whether the gain is uniform. Companies are 
 pass@1 is unchanged by the prompt set and declines gradually with temperature. No drop is significant after adjustment.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 The refined 4B was rerun on the same 200 tasks with the same weights, changing either the prompt set (the agent's alternative set for the 4B) or the sampling temperature. The temperatures were 0.0 (greedy decoding, one run per task), 0.5, 0.8 and 1.0 (two runs per task each), against the default of 0.2. Temperatures up to about 0.8 are typical for deployed agents, so 1.0 is a stress test. Each setting is compared with the default run using the paired test described earlier, with a Holm adjustment across the five comparisons.
 
@@ -452,7 +448,7 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 The compute proxy overstates the 4B's advantage. Measured time is 4.1 to 4.4 times, against 5.8 to 6.9 times in compute.
 
 <details>
-<summary>Show the analysis</summary>
+<summary>The analysis</summary>
 
 The estimated compute of 2 × parameters × tokens is a proxy. The 288 benchmark runs (6 models, 24 tasks, 2 runs each) record run time and token counts, which allows a direct check. The proxy ignores that decoding is limited by memory bandwidth, and it overstates the 4B's advantage:
 
@@ -469,8 +465,7 @@ The estimated compute of 2 × parameters × tokens is a proxy. The 288 benchmark
 - **Generation dominates run time.** A regression of run time on input and output tokens gives about 29 seconds per 1,000 output tokens for the 4B, against 0.25 seconds per 1,000 input tokens. For the average 4B refined run (55.7k input and 2.0k output tokens) that is about 14 seconds reading context and 58 seconds generating, roughly four fifths of the time.
 - **The per-token ratio sits between two simple predictions.** Output tokens cost 3.5× as much on the 27B (101 against 29 seconds per 1,000). A parameter count predicts 6.75× and the weight memory (18 GB against 8 GB) predicts 2.25×, and the measured value lies between them.
 
-<details>
-<summary>Show the regression of run time on tokens</summary>
+**Regression of run time on tokens.**
 
 | Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | Fixed seconds | R² | Correlation of input and output tokens |
 |---|---|---|---|---|---|---|
@@ -478,8 +473,6 @@ The estimated compute of 2 × parameters × tokens is a proxy. The 288 benchmark
 | 27B | 96 | 0.75 (−0.05 to 1.54) | 101.1 (78.4 to 119.0) | −9.8 (−36.5 to 11.5) | 0.94 | 0.65 |
 
 These are effective rates under load. Eight runs shared the GPU with prefix caching off, so they are not single-stream speeds. The negative fixed term indicates that the linear form is an approximation.
-
-</details>
 
 </details>
 
@@ -512,7 +505,7 @@ The tasks, evaluation setup and training stages these findings rest on are descr
 ### The tasks and data
 
 <details>
-<summary>Show the tasks and data</summary>
+<summary>The tasks and data</summary>
 
 Tasks come from **ERA-Bench**. Each task is a question (or a short conversation) read as of a specific date, with a gold answer taken from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output. Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Some are deliberately adversarial: a prompt injection planted in a document, a question with a false premise, a forecast requested in a mode that cannot give one.
 
@@ -537,7 +530,7 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 ### Evaluation setup
 
 <details>
-<summary>Show the evaluation setup</summary>
+<summary>The evaluation setup</summary>
 
 | | |
 |---|---|
@@ -553,7 +546,7 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 ### Pipeline
 
 <details>
-<summary>Show the pipeline</summary>
+<summary>The pipeline</summary>
 
 The [overview](#overview) diagram shows how the stages connect.
 
@@ -570,7 +563,7 @@ The [overview](#overview) diagram shows how the stages connect.
 ## Glossary
 
 <details>
-<summary>Show the definitions</summary>
+<summary>The definitions</summary>
 
 | Term | Meaning |
 |---|---|
@@ -596,7 +589,7 @@ The [overview](#overview) diagram shows how the stages connect.
 ## Reproducing the results
 
 <details>
-<summary>Show the commands</summary>
+<summary>The commands</summary>
 
 ```bash
 uv sync

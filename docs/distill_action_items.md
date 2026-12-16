@@ -120,6 +120,12 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README Results reordered by importance (overall quality, cost and latency, efficiency and reliability, by task type), By task type reduced to the table with task counts and a one-line noise note (no results changed) |
+| 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
+| 2026-12-16 | README: "Show" dropped from all fold summaries (no results changed) |
+| 2026-12-16 | README Results subsections after Overall quality rewritten so each answers its own question (By task type, Efficiency and reliability) and duplicate SFT and token statements removed from Cost and latency (no results changed) |
+| 2026-12-16 | README Results reordered by importance (overall quality, cost and latency, efficiency and reliability, by task type), By task type reduced to the table with task counts and a one-line noise note (no results changed) |
+| 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
 | 2026-12-16 | README: "Show" dropped from the Overall quality fold summary (no results changed) |
 | 2026-12-16 | README Overall quality fold: pass definition first, interval steps labelled, pass^4 interval noted, resampling reason labelled, redundant sentence removed (no results changed) |
 | 2026-12-16 | README glossary: "This README uses k = 4" removed from the pass@k and pass^k rows (no results changed) |
