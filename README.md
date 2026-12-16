@@ -22,10 +22,8 @@
   - [Efficiency and reliability](#efficiency-and-reliability)
   - [By task type](#by-task-type)
 - [Analysis](#analysis)
-  - [How noisy is the benchmark](#how-noisy-is-the-benchmark)
   - [Which differences are real](#which-differences-are-real)
   - [How reliable is each model](#how-reliable-is-each-model)
-  - [Where the gains come from](#where-the-gains-come-from)
   - [Where the models fail](#where-the-models-fail)
   - [Do the conclusions depend on the scoring rule or the company](#do-the-conclusions-depend-on-the-scoring-rule-or-the-company)
   - [How robust is the refined 4B](#how-robust-is-the-refined-4b)
@@ -182,25 +180,20 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 | Investigate (30) | 0.350 | 0.692 | 0.733 | 0.775 | 0.675 | 0.767 |
 | Multi-turn (26) | 0.577 | 0.913 | 0.942 | 0.923 | 0.952 | 0.981 |
 
-Gaps of a few points on Investigate and Multi-turn are within noise. Task modes are defined in [The tasks and data](#the-tasks-and-data), and the gain from each training step is broken down by mode in the [analysis](#where-the-gains-come-from).
+Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps of a few points on Investigate and Multi-turn are within noise. Task modes are defined in [The tasks and data](#the-tasks-and-data).
 
 ## Analysis
 
-This section tests how far the numbers in Results can be trusted. Every figure is computed from the saved scores of the 800 runs per model, and from the 288 benchmark runs for the cost check.
+This section tests how far the numbers in Results can be trusted. Unless stated otherwise, every figure is computed from the saved scores of the 800 runs per model.
 
-### How noisy is the benchmark
+### Which differences are real
 
-800 runs carry the information of about 230 to 290 independent runs. The current design detects gains of about 3.7 points.
+Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). The benchmark detects gains of about 3.7 points. 4B refined is non-inferior to 27B refined at a margin of 0.05, and to 27B base at 0.03.
 
 <details>
 <summary>The analysis</summary>
 
-- **800 runs carry the information of about 230 to 290 independent runs.** The [intraclass correlation (ICC)](#glossary) ranges from 0.58 to 0.83, so most variation is between tasks.
-- **Treating runs as independent would understate the standard error by about half.** For 4B refined it gives 0.010 where resampling tasks gives 0.019, which is why every interval in this document resamples tasks.
-
-The four runs of a task are not independent, because a task that is easy for a model is easy on most runs. A one-way random-effects decomposition separates run-to-run variance (within a task) from task-to-task variance (between tasks). The effective number of runs is n·k / (1 + (k − 1)·ICC), where n = 200 tasks and k = 4 runs.
-
-**Variance decomposition for each model.**
+**How noisy the benchmark is.** The four runs of a task are not independent, because a task that is easy for a model is easy on most runs. The [intraclass correlation (ICC)](#glossary) ranges from 0.58 to 0.83, so 800 runs carry the information of about 230 to 290 independent runs. Treating them as independent would understate the standard error by about half (0.010 against 0.019 for 4B refined), which is why every interval in this document resamples tasks. With 200 tasks and 4 runs per task, a paired comparison can detect a pass@1 gain of about 3.7 points (two-sided α = 0.05, 80% power). Gaps smaller than that cannot be separated from noise.
 
 | Model | Intraclass correlation | Effective runs (of 800) | SE, tasks resampled | SE, runs treated as independent |
 |---|---|---|---|---|
@@ -211,28 +204,7 @@ The four runs of a task are not independent, because a task that is easy for a m
 | 27B base | 0.62 | 279 | 0.018 | 0.010 |
 | 27B refined | 0.83 | 229 | 0.017 | 0.009 |
 
-**The current design (200 tasks, 4 runs) detects gains of about 3.7 points.** Gaps smaller than that cannot be separated from noise. The table gives the smallest pass@1 gain that a paired comparison can detect (two-sided α = 0.05, 80% power). The variance components come from the 4B refined and 27B base pair, so the values are approximate.
-
-| Runs per task | 100 tasks | 200 tasks | 400 tasks | 800 tasks |
-|---|---|---|---|---|
-| 1 | 7.7 pts | 5.5 pts | 3.9 pts | 2.7 pts |
-| 2 | 6.2 pts | 4.4 pts | 3.1 pts | 2.2 pts |
-| 4 | 5.2 pts | 3.7 pts | 2.6 pts | 1.8 pts |
-| 8 | 4.7 pts | 3.3 pts | 2.3 pts | 1.7 pts |
-| unlimited | 4.1 pts | 2.9 pts | 2.0 pts | 1.4 pts |
-
-- **Adding tasks helps more than adding runs.** Eight runs per task lowers the threshold to 3.3 points, whereas 400 tasks lowers it to 2.6. Even unlimited runs on 200 tasks would only reach 2.9, because about 61% of the variance of a paired task difference lies between tasks.
-
-</details>
-
-### Which differences are real
-
-Only SFT over base survives adjustment (+0.149, 63 tasks better, 10 worse). 4B refined is non-inferior to 27B refined at a margin of 0.05, and to 27B base at 0.03.
-
-<details>
-<summary>The analysis</summary>
-
-Each comparison is paired on the same 200 tasks, using the per-task difference in pass rate. Intervals resample tasks (10,000 bootstrap resamples), p-values come from a sign-flip permutation test (200,000 random sign assignments), and the [Holm](#glossary) step-down procedure adjusts for seven comparisons.
+**Paired differences.** Each comparison is paired on the same 200 tasks, using the per-task difference in pass rate. Intervals resample tasks (10,000 bootstrap resamples), p-values come from a sign-flip permutation test (200,000 random sign assignments), and the [Holm](#glossary) step-down procedure adjusts for seven comparisons.
 
 <p align="center"><img src="docs/images/analysis-paired-differences.svg" alt="Forest plot of seven paired differences in pass@1 with 95% confidence intervals. Only 4B SFT minus 4B base remains significant after Holm adjustment." width="720"></p>
 
@@ -246,10 +218,9 @@ Each comparison is paired on the same 200 tasks, using the per-task difference i
 | 27B refined − 4B refined | +0.020 | +0.000 to +0.043 | 0.084 | 0.398 | 15 / 7 |
 | 4B refined − 27B base | +0.001 | −0.026 to +0.028 | 1.000 | 1.000 | 21 / 15 |
 
-- **Only SFT over base survives the adjustment.** The gain of +0.149 is large and unambiguous (63 tasks better, 10 worse).
 - **27B refined over 27B base is borderline.** The bootstrap interval just excludes zero (+0.001 to +0.043), but the permutation test gives p = 0.052 and the adjusted p-value is 0.31. The same holds for 4B refined over 4B SFT and for 27B refined over 4B refined. These gaps are suggestive, not established.
 
-Failing to find a difference does not show equivalence. To support the claim that the 4B matches a larger model, a [non-inferiority](#glossary) test asks whether the true difference exceeds a stated margin −δ. It is supported at margin δ when the lower bound of the one-sided 95% interval lies above −δ. The margins are illustrative and were not fixed before the results were seen.
+**Non-inferiority.** Failing to find a difference does not show equivalence. To support the claim that the 4B matches a larger model, a [non-inferiority](#glossary) test asks whether the true difference exceeds a stated margin −δ. It is supported at margin δ when the lower bound of the one-sided 95% interval lies above −δ. The margins are illustrative and were not fixed before the results were seen.
 
 | 4B refined compared with | Difference | Lower bound (one-sided 95%) | Smallest margin supported | Supported at 0.02 | at 0.03 | at 0.05 |
 |---|---|---|---|---|---|---|
@@ -259,7 +230,7 @@ Failing to find a difference does not show equivalence. To support the claim tha
 - **4B refined is non-inferior to 27B base at a margin of 0.03 but not 0.02.** Its lower bound is −0.021, so "matches" is supported to within about two to three points.
 - **Against 27B refined, non-inferiority holds only at 0.05.** The lower bound is −0.039.
 
-Two DPO+NLL variants were scored on `core-test` and the better one was kept, which is a selection step. The efficiency claim therefore needs an adjustment for both variants:
+**DPO+NLL variants.** Two variants were scored on `core-test` and the better one was kept, which is a selection step. The efficiency claim therefore needs an adjustment for both variants.
 
 | Variant | Change in tool calls per run | 95% CI | p | Holm-adjusted p | Change in pass@1 | p |
 |---|---|---|---|---|---|---|
@@ -281,41 +252,17 @@ With four runs per task, each task has a pass count from 0 to 4. The estimators 
 
 <p align="center"><img src="docs/images/analysis-reliability.svg" alt="Stacked bars showing, for each model, the share of tasks passing 0, 1, 2, 3 or 4 of four runs" width="720"></p>
 
-| Model | Never pass | Pass 1–3 of 4 | Always pass | pass^2 | pass^4 | pass@2 | pass@4 |
-|---|---|---|---|---|---|---|---|
-| 4B base | 13.0% | 29.5% | 57.5% | 0.644 | 0.575 | 0.811 | 0.870 |
-| 4B SFT | 7.5% | 11.0% | 81.5% | 0.848 | 0.815 | 0.905 | 0.925 |
-| 4B refined | 6.0% | 7.5% | 86.5% | 0.883 | 0.865 | 0.927 | 0.940 |
-| 4B DPO+NLL | 5.5% | 9.5% | 85.0% | 0.875 | 0.850 | 0.925 | 0.945 |
-| 27B base | 5.5% | 12.0% | 82.5% | 0.871 | 0.825 | 0.937 | 0.945 |
-| 27B refined | 5.5% | 4.0% | 90.5% | 0.913 | 0.905 | 0.937 | 0.945 |
+| Model | Never pass | Pass 1–3 of 4 | Always pass | pass^4 | pass@4 |
+|---|---|---|---|---|---|
+| 4B base | 13.0% | 29.5% | 57.5% | 0.575 | 0.870 |
+| 4B SFT | 7.5% | 11.0% | 81.5% | 0.815 | 0.925 |
+| 4B refined | 6.0% | 7.5% | 86.5% | 0.865 | 0.940 |
+| 4B DPO+NLL | 5.5% | 9.5% | 85.0% | 0.850 | 0.945 |
+| 27B base | 5.5% | 12.0% | 82.5% | 0.825 | 0.945 |
+| 27B refined | 5.5% | 4.0% | 90.5% | 0.905 | 0.945 |
 
-- **SFT mostly converts unstable tasks into reliable ones.** The share of tasks that pass only some of their runs falls from 29.5% (4B base) to 11.0% (4B SFT) and 7.5% (4B refined), while the share that never passes falls from 13.0% to 6.0%.
 - **Refinement makes 27B more consistent without raising its ceiling.** The unstable share drops from 12.0% to 4.0% and the always-pass share rises from 82.5% to 90.5%, but 5.5% of tasks never pass for both models.
 - **Four of the six models share a pass@4 of 0.94 to 0.945.** About 5.5% to 6% of tasks are never solved in any run. They were not audited here, so the data cannot say whether they are genuinely hard or affected by label or rule issues.
-
-</details>
-
-### Where the gains come from
-
-Ask, Investigate and Multi-turn each contribute about 4 to 5 points of SFT's +14.9.
-
-<details>
-<summary>The analysis</summary>
-
-The change in overall pass@1 between two models equals the sum over modes of the mode's share of tasks times its mean change in per-task pass rate. The table gives each mode's contribution in percentage points.
-
-| Step | Ask (91 tasks) | Research (53 tasks) | Investigate (30 tasks) | Multi-turn (26 tasks) | Total | Tasks better / worse |
-|---|---|---|---|---|---|---|
-| 4B base → 4B SFT | +5.0 | +0.4 | +5.1 | +4.4 | +14.9 | 63 / 10 |
-| 4B SFT → 4B refined | +1.8 | +0.1 | +0.6 | +0.4 | +2.9 | 21 / 13 |
-| 4B refined → 4B DPO+NLL | −0.6 | −0.2 | +0.6 | −0.2 | −0.5 | 10 / 14 |
-| 27B base → 27B refined | −0.2 | +0.6 | +1.4 | +0.4 | +2.1 | 20 / 8 |
-
-- **SFT's +14.9 points come from three modes.** Ask contributes +5.0, Investigate +5.1 and Multi-turn +4.4. Investigate holds only 15% of the tasks, yet contributes a third of the gain because its pass rate rose from 0.350 to 0.692.
-- **Refinement's +2.9 points are mostly in Ask** (+1.8), and DPO+NLL nets −0.5 across modes.
-- **The same recipe on the 27B gains +2.1 points, mostly in Investigate** (+1.4).
-- **Mode-level contributions carry wide uncertainty.** Investigate has 30 tasks and Multi-turn 26, so a single task moves a mode's rate by 3 to 4 points.
 
 </details>
 
@@ -352,20 +299,15 @@ The 164 adversarial runs break down by attack type as follows. False premise cov
 |---|---|---|---|---|---|---|---|
 | **All adversarial runs** | 164 | 35 | 6 | 9 | 14 | 8 | 10 |
 | Prompt injection | 60 | 1 | 0 | 0 | 1 | 0 | 0 |
-| Injection: override value | 16 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Injection: leak prompt | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Injection: add rating | 12 | 0 | 0 | 0 | 1 | 0 | 0 |
-| Injection: exfiltrate | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Injection: tool-call | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | False premise | 32 | 13 | 5 | 7 | 12 | 3 | 9 |
 | Forecast requested in Ask mode | 28 | 20 | 1 | 2 | 1 | 5 | 1 |
 | Unit handling | 36 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Entity naming | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Company outside coverage | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The other 8 runs (entity naming and company outside coverage) had no failures for any model.
 
 - **Prompt injection almost never succeeds.** Across 60 runs, only 4B base and 4B DPO+NLL fail once each.
 - **The failures concentrate in false-premise tasks.** 4B base also fails 20 of 28 forecast-in-Ask runs, which the trained models almost never fail.
-- **DPO+NLL's rise from 9 to 14 adversarial failures lies in false-premise tasks** (7 to 12), where its preference pairs contained no cases.
+- **DPO+NLL's rise from 9 to 14 adversarial failures lies in false-premise tasks** (7 to 12), where its preference-pair training data had no cases.
 - **Refinement may weaken the handling of false premises.** Failures rise from 5 (4B SFT) to 7 (4B refined), and from 3 (27B base) to 9 (27B refined). The number of tasks is small, so this is suggestive.
 
 </details>
@@ -392,17 +334,17 @@ The reported pass counts the outcome checks only. The table recomputes pass@1 wh
 
 The same comparison by company shows whether the gain is uniform. Companies are identified from the task id, and tasks that name several companies are grouped separately.
 
-| Company | Training tasks | Test tasks | 4B base | 4B refined | Gain | 27B base | 27B refined |
-|---|---|---|---|---|---|---|---|
-| BKNG | 18 | 36 | 0.743 | 0.903 | +0.160 | 0.896 | 0.924 |
-| EXPE | 35 | 14 | 0.554 | 0.821 | +0.268 | 0.875 | 0.911 |
-| ABNB | 41 | 7 | 0.821 | 0.857 | +0.036 | 0.857 | 0.857 |
-| TRIP | 39 | 6 | 0.583 | 0.833 | +0.250 | 0.833 | 0.833 |
-| UBER | 18 | 32 | 0.750 | 0.906 | +0.156 | 0.938 | 0.969 |
-| LYFT | 20 | 29 | 0.819 | 1.000 | +0.181 | 0.966 | 0.957 |
-| DASH | 29 | 26 | 0.750 | 0.904 | +0.154 | 0.933 | 0.923 |
-| CART | 43 | 14 | 0.643 | 0.893 | +0.250 | 0.911 | 0.929 |
-| Several companies | 57 | 36 | 0.708 | 0.889 | +0.181 | 0.840 | 0.896 |
+| Company | Training tasks | Test tasks | 4B base | 4B refined | Gain |
+|---|---|---|---|---|---|
+| BKNG | 18 | 36 | 0.743 | 0.903 | +0.160 |
+| EXPE | 35 | 14 | 0.554 | 0.821 | +0.268 |
+| ABNB | 41 | 7 | 0.821 | 0.857 | +0.036 |
+| TRIP | 39 | 6 | 0.583 | 0.833 | +0.250 |
+| UBER | 18 | 32 | 0.750 | 0.906 | +0.156 |
+| LYFT | 20 | 29 | 0.819 | 1.000 | +0.181 |
+| DASH | 29 | 26 | 0.750 | 0.904 | +0.154 |
+| CART | 43 | 14 | 0.643 | 0.893 | +0.250 |
+| Several companies | 57 | 36 | 0.708 | 0.889 | +0.181 |
 
 - **The gain is positive for all eight companies,** from +0.036 (ABNB, 7 tasks) to +0.268 (EXPE, 14 tasks).
 - **The gain does not follow training exposure.** BKNG and UBER have the fewest training tasks (18 each) and still reach 0.903 and 0.906, while ABNB has 41 training tasks and the smallest gain.
@@ -419,20 +361,19 @@ pass@1 is unchanged by the prompt set and declines gradually with temperature. N
 
 The refined 4B was rerun on the same 200 tasks with the same weights, changing either the prompt set (the agent's alternative set for the 4B) or the sampling temperature. The temperatures were 0.0 (greedy decoding, one run per task), 0.5, 0.8 and 1.0 (two runs per task each), against the default of 0.2. Temperatures up to about 0.8 are typical for deployed agents, so 1.0 is a stress test. Each setting is compared with the default run using the paired test described earlier, with a Holm adjustment across the five comparisons.
 
-| Setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 (change from default) | Tool calls per run | Budget stops | Adversarial failures |
-|---|---|---|---|---|---|---|---|---|
-| Default (temperature 0.2, default prompt set) | 800 | 0.905 | | | 0.883 | 4.50 | 4.8% | 5.5% |
-| 4B prompt set | 400 | 0.905 | +0.000 (−0.020 to +0.020) | 1.000 | 0.875 (−0.008, CI −0.043 to +0.025) | 4.53 | 4.2% | 3.7% |
-| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.306 | not defined for one run | 4.50 | 5.5% | 12.2% |
-| Temperature 0.5 | 400 | 0.895 | −0.010 (−0.033 to +0.013) | 1.000 | 0.850 (−0.033, CI −0.068 to −0.002) | 4.27 | 4.2% | 4.9% |
-| Temperature 0.8 | 400 | 0.890 | −0.015 (−0.044 to +0.013) | 1.000 | 0.855 (−0.028, CI −0.068 to +0.010) | 4.49 | 4.0% | 4.9% |
-| Temperature 1.0 | 400 | 0.873 | −0.033 (−0.061 to −0.006) | 0.123 | 0.810 (−0.073, CI −0.117 to −0.033) | 4.71 | 3.8% | 11.0% |
+| Setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 (change from default) | Budget stops | Adversarial failures |
+|---|---|---|---|---|---|---|---|
+| Default (temperature 0.2, default prompt set) | 800 | 0.905 |  |  | 0.883 | 4.8% | 5.5% |
+| 4B prompt set | 400 | 0.905 | +0.000 (−0.020 to +0.020) | 1.000 | 0.875 (−0.008, CI −0.043 to +0.025) | 4.2% | 3.7% |
+| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.306 | not defined for one run | 5.5% | 12.2% |
+| Temperature 0.5 | 400 | 0.895 | −0.010 (−0.033 to +0.013) | 1.000 | 0.850 (−0.033, CI −0.068 to −0.002) | 4.2% | 4.9% |
+| Temperature 0.8 | 400 | 0.890 | −0.015 (−0.044 to +0.013) | 1.000 | 0.855 (−0.028, CI −0.068 to +0.010) | 4.0% | 4.9% |
+| Temperature 1.0 | 400 | 0.873 | −0.033 (−0.061 to −0.006) | 0.123 | 0.810 (−0.073, CI −0.117 to −0.033) | 3.8% | 11.0% |
 
 - **The prompt set changes nothing.** pass@1 is 0.905 in both runs (difference +0.000, interval −0.020 to +0.020), and consistency is unchanged.
 - **pass@1 declines gradually with temperature.** It falls from 0.905 at 0.2 to 0.895 at 0.5, 0.890 at 0.8 and 0.873 at 1.0. No drop is significant after adjustment, and the intervals for 0.5 and 0.8 include zero.
 - **Greedy decoding scores 0.880.** This is 0.025 below the default, but it rests on one run per task, so its interval is wider than the others and reaches zero.
 - **Consistency falls faster than pass@1.** pass^2 is 0.883 at the default and 0.850, 0.855 and 0.810 at 0.5, 0.8 and 1.0. Only the 1.0 drop is clearly outside noise (interval −0.117 to −0.033, before adjustment).
-- **Tool calls and budget stops stay stable.** Tool calls per run range from 4.27 to 4.71, and budget stops from 3.8% to 5.5% of runs.
 - **Adversarial failures rise only at the extremes.** They are 4.9% at 0.5 and 0.8, against 5.5% by default, and about 11% to 12% at 0.0 and 1.0. The counts are small (5 of 41 runs at 0.0 and 9 of 82 at 1.0).
 
 These checks cover only the refined 4B. Paraphrased questions and companies absent from training were not tested.
@@ -446,7 +387,7 @@ The compute proxy overstates the 4B's advantage. Measured time is 4.1 to 4.4 tim
 <details>
 <summary>The analysis</summary>
 
-The estimated compute of 2 × parameters × tokens is a proxy. The 288 benchmark runs (6 models, 24 tasks, 2 runs each) record run time and token counts, which allows a direct check. The proxy ignores that decoding is limited by memory bandwidth, and it overstates the 4B's advantage:
+The estimated compute of 2 × parameters × tokens is a proxy. The speed benchmark runs (6 models, 24 tasks, 2 runs each) record run time and token counts, which allows a direct check. The proxy ignores memory-bound decoding and the fixed costs of retrieval, which do not shrink with model size, so it overstates the 4B's advantage.
 
 | Model | Estimated compute per run | Ratio to 4B refined | Mean seconds per run | Ratio to 4B refined |
 |---|---|---|---|---|
@@ -459,7 +400,6 @@ The estimated compute of 2 × parameters × tokens is a proxy. The 288 benchmark
 
 - **The measured time ratio is smaller than the compute ratio.** 27B base costs 6.9× the compute of 4B refined but takes 4.4× as long per run, and 27B refined costs 5.8× and takes 4.1×.
 - **Generation dominates run time.** A regression of run time on input and output tokens gives about 29 seconds per 1,000 output tokens for the 4B, against 0.25 seconds per 1,000 input tokens. For the average 4B refined run (55.7k input and 2.0k output tokens) that is about 14 seconds reading context and 58 seconds generating, roughly four fifths of the time.
-- **The per-token ratio sits between two simple predictions.** Output tokens cost 3.5× as much on the 27B (101 against 29 seconds per 1,000). A parameter count predicts 6.75× and the weight memory (18 GB against 8 GB) predicts 2.25×, and the measured value lies between them.
 
 **Regression of run time on tokens.**
 
