@@ -120,6 +120,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README Efficiency and reliability: one merged table with mean labels, glossary links for budget stops and adversarial fails, DPO+NLL adversarial rise stated (preference-pair training data had no adversarial cases), glossary adversarial entry extended (no results changed) |
 | 2026-12-16 | README cost fold rewritten as three labelled paragraphs (measured end to end, calculated compute, where the time goes), energy and monetary-cost sentences, the subset note and the overstated-advantage clause removed (no results changed) |
 | 2026-12-16 | README Cost and latency: DPO+NLL bullet explains the missing speed gain (more output tokens per run on the 24 benchmark tasks, difference within noise). Paired bootstrap on the 24 tasks, 4B refined vs DPO+NLL: seconds +2.9 (−3.5 to +9.0), output tokens +109 (−127 to +315), tool calls −0.19 (−0.92 to +0.50). Not in the README |
 | 2026-12-16 | README Cost and latency: obvious model-size bullet removed, per-token rates moved into the fold (no results changed) |
@@ -129,6 +130,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
 | 2026-12-16 | README: "Show" dropped from all fold summaries (no results changed) |
 | 2026-12-16 | README Results subsections after Overall quality rewritten so each answers its own question (By task type, Efficiency and reliability) and duplicate SFT and token statements removed from Cost and latency (no results changed) |
+| 2026-12-16 | README Efficiency and reliability: one merged table with mean labels, glossary links for budget stops and adversarial fails, DPO+NLL adversarial rise stated (preference-pair training data had no adversarial cases), glossary adversarial entry extended (no results changed) |
 | 2026-12-16 | README cost fold rewritten as three labelled paragraphs (measured end to end, calculated compute, where the time goes), energy and monetary-cost sentences, the subset note and the overstated-advantage clause removed (no results changed) |
 | 2026-12-16 | README Cost and latency: DPO+NLL bullet explains the missing speed gain (more output tokens per run on the 24 benchmark tasks, difference within noise). Paired bootstrap on the 24 tasks, 4B refined vs DPO+NLL: seconds +2.9 (−3.5 to +9.0), output tokens +109 (−127 to +315), tool calls −0.19 (−0.92 to +0.50). Not in the README |
 | 2026-12-16 | README Cost and latency: obvious model-size bullet removed, per-token rates moved into the fold (no results changed) |

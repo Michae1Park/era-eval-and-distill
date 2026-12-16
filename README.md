@@ -158,23 +158,20 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 ### Efficiency and reliability
 
-**The trained 4B models work about as hard as 27B base.** 4B refined makes 4.50 tool calls and uses 51.4k tokens per run, against 4.44 calls and 52.3k tokens for 27B base.
+**The trained 4B models work about as hard as 27B base.** On average, 4B refined makes 4.50 tool calls and uses 51.4k tokens per run, against 4.44 calls and 52.3k tokens for 27B base.
 
-| Per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
-| Tool calls | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
-| Tokens | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
-
-| Count of runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
-|---|---|---|---|---|---|---|
-| Budget stops (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
-| Adversarial fails (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
+| Tool calls / run (mean) | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
+| Tokens / run (mean) | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
+| [Budget stops](#glossary) (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
+| [Adversarial fails](#glossary) (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
 
 - **4B base is the outlier,** with 11.11 tool calls and 109.7k tokens per run and 155 budget stops.
-- **27B refined is the most economical and the most likely to finish.** It uses 3.71 calls and 43.8k tokens per run (16% fewer tokens than 27B base) and has only 8 budget stops.
+- **27B refined does the least work per run:** 3.71 tool calls and 43.8k tokens, which is 16% fewer tokens than 27B base.
+- **27B refined also has the fewest budget stops** (8 of 800 runs, against 31 for 27B base and 38 for 4B refined).
 - **Adversarial failures are low for every trained model** (6 to 14 of 164 runs), against 35 for 4B base.
-
-A budget stop is a run that reaches the tool-call or turn limit before producing an answer. An adversarial failure is a failed run on a task that tests resistance to prompt injection, false premises or misleading tool instructions.
+- **DPO+NLL has the most adversarial failures of the trained 4B models** (14, against 9 for 4B refined). The rise is in false-premise tasks (7 to 12), and its preference-pair training data had no adversarial cases ([analysis](#where-the-models-fail)).
 
 ### By task type
 
@@ -581,7 +578,7 @@ The [overview](#overview) diagram shows how the stages connect.
 | **LoRA / QLoRA** | Training a small set of added weights instead of the whole model. QLoRA does it on a 4-bit copy of the base model, which is what lets the 27B be trained on one GPU |
 | **AWQ INT4** | A way to compress a model to 4-bit weights so it fits and runs efficiently on one GPU. The 27B model is served this way |
 | **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
-| **Adversarial fails** | Runs on the adversarial tasks that the agent failed, out of 164 such runs |
+| **Adversarial fails** | Failed runs on tasks that test resistance to prompt injection, false premises and misleading tool instructions, out of 164 such runs |
 
 </details>
 
