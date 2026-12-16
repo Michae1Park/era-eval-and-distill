@@ -25,7 +25,6 @@
   - [Which differences are real](#which-differences-are-real)
   - [Where the models fail](#where-the-models-fail)
   - [Do the conclusions depend on the scoring rule, the company or the sampling settings](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)
-- [Findings](#findings)
 - [Limitations](#limitations)
 - [Setup and method](#setup-and-method)
   - [The tasks and data](#the-tasks-and-data)
@@ -337,30 +336,19 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 
 </details>
 
-## Findings
-
-1. **SFT accounts for most of the improvement.** pass@1 goes from 0.728 to 0.876 and tool calls per run from 11.1 to 4.5. It is the only difference that remains significant after adjusting for multiple comparisons. Most of the gain is consistency: pass^4 rises from 0.575 to 0.815, while pass@4 rises from 0.870 to 0.925.
-2. **Teacher corrections add about three points.** The student reaches 0.905 (+0.029, adjusted p = 0.40), comparable to 27B base. A [non-inferiority test](#which-differences-are-real) supports a margin of 0.03.
-3. **Efficiency preference training (DPO+NLL) may improve efficiency, not accuracy.** It makes 8% fewer tool calls at equal pass@1 (0.900 vs 0.905), with an [adjusted p-value](#which-differences-are-real) of 0.09 for the two variants tried. Adversarial failures rise from 9 to 14, because its preference pairs had no adversarial cases.
-4. **The recipe probably improves the 27B model as well.** pass@1 rises from 0.904 to 0.925 and budget stops fall from 31 to 8, but the gain is borderline (interval +0.001 to +0.043, adjusted p = 0.31). 27B refined stays ahead of 4B refined by 0.02, but the interval includes zero.
-5. **The 4B matches the 27B only under the [reported pass rule](#overall-quality).** Requiring claims to be [grounded in tool results](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings) leaves 4B refined 0.041 behind 27B base. The remaining 4B failures lie mostly in retrieval and tool use rather than reasoning, and the gain over the base model holds under every rule and for every company.
-6. **The refined 4B is robust to a prompt change and declines gradually with temperature.** pass@1 is unchanged under the alternative prompt set. It moves from 0.905 to 0.895, 0.890 and 0.873 as the temperature rises from 0.2 to 0.5, 0.8 and 1.0, and no drop is significant after adjustment.
-7. **Three other preference variants did not help and were discarded.** DPO on the teacher's corrections raised budget stops from 15 to 50 on a partial 324-run evaluation. The other two had too little signal to change the model, with final reward margins of 0.03 and 0.05.
-
 ## Limitations
 
-- **One held-out set of 200 tasks.** The smallest gain it can detect is about 3.7 points, and only SFT over base remains significant after adjusting for multiple comparisons ([analysis](#which-differences-are-real)).
-- **Robustness was tested on the refined 4B only,** for one prompt change and four temperatures. Paraphrased questions were not tested ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)).
-- **Same companies and question templates in training and test,** so the results do not show generalization to new companies or question styles ([overlap checks](#the-tasks-and-data)).
-- **5.5% to 6% of tasks are never solved in any run.** They were not audited, so the data cannot say whether they are genuinely hard or affected by label or rule issues (pass@4 in [overall quality](#overall-quality)).
+**What the evidence covers**
+
+- **One held-out set of 200 tasks.** It detects gains of about 3.7 points, and only SFT over base stays significant after adjustment ([analysis](#which-differences-are-real)).
+- **Generalization is untested.** Training and test share companies and question templates ([overlap checks](#the-tasks-and-data)), and the robustness checks cover only the refined 4B, with no paraphrased questions ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)).
+
+**How results were measured**
+
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
 - **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#do-the-conclusions-depend-on-the-scoring-rule-the-company-or-the-sampling-settings)).
-- **Preference training reduces adversarial robustness.** The efficiency DPO+NLL model fails more adversarial runs than the model it started from. Adding adversarial pairs is the likely remedy and is left as future work.
-- **Speed measured on one GPU** ([cost and latency](#cost-and-latency)).
-- **27B refined is quantized with 128 calibration samples,** not the 384 of 27B base's recipe, so its results may differ slightly from those of the original recipe ([pipeline](#pipeline)).
-- **Forecast evaluation is in the agent repo,** not here.
-
-The tasks, evaluation setup and training stages these findings rest on are described next.
+- **5.5% to 6% of tasks are never solved in any run.** They were not audited for label or rule issues (pass@4 in [overall quality](#overall-quality)).
+- **Preference training reduces adversarial robustness.** The DPO+NLL model fails more adversarial runs than 4B refined. Adding adversarial pairs is the likely remedy and is left as future work.
 
 ## Setup and method
 
@@ -418,6 +406,7 @@ The [overview](#overview) diagram shows how the stages connect.
 | **Teacher fixes** | The SFT student runs 8 times per task. At each incorrect step, the teacher writes the step it would have taken (1,440 fixes built) |
 | **Refinement** | SFT from the SFT model on 988 teacher-fix steps plus the 436 conversations as replay. Loss on the fix step only |
 | **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on 117 pairs from the refined model's own runs: a passing branch against a slower, not more accurate one. lr 5e-6, 12 epochs. A stronger variant (lr 5e-5, 3 epochs) was also trained and discarded: it gave no efficiency gain |
+| **Discarded preference variants** | DPO on the teacher's corrections raised budget stops from 15 to 50 on a partial 324-run evaluation. The other two had too little signal to change the model, with final reward margins of 0.03 and 0.05 |
 | **27B refined** | The same data and recipe on the 27B with [QLoRA](#glossary), merged and quantized to AWQ int4 with 27B base's recipe, on 128 calibration samples because the recipe's 384 did not fit on one GPU |
 
 </details>
