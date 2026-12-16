@@ -73,11 +73,10 @@ flowchart LR
 
 **Key findings**
 
-- **SFT gives most of the gain.** pass@1 rises from 0.728 to 0.876 (4B base to 4B SFT). It is the only difference that stays significant after multiple-comparison adjustment.
-- **Teacher corrections add about three points.** 4B refined reaches 0.905, up 0.029 from 4B SFT (95% CI −0.001 to +0.060).
-- **4B refined is level with 27B base and 0.020 behind 27B refined.** Its pass@1 is 0.905, against 0.904 and 0.925. It is non-inferior to 27B base at a margin of 0.03 and to 27B refined at 0.05.
-- **The gap depends on the scoring rule.** If claims must also be grounded in tool results, 4B refined falls 0.087 behind 27B refined.
-- **Efficiency training (4B DPO+NLL) cuts tool calls by 8% at equal pass@1** (0.900 against 0.905). The reduction is suggestive, with an adjusted p-value of 0.09.
+- **SFT mainly buys reliability, not a higher ceiling.** It is the only difference that stays significant after multiple-comparison adjustment (pass@1 0.728 to 0.876). pass^4 rises from 0.575 to 0.815 while pass@4 moves only from 0.870 to 0.925, because the 4B stops exhausting its tool budget (budget stops fall from 155 to 43 runs).
+- **Teacher corrections add about three points, suggestive and not established** (+0.029, 95% CI −0.001 to +0.060). The same recipe adds a similar +0.021 on the 27B, so the gain after SFT is modest at both sizes.
+- **4B refined is level with 27B base and 0.020 behind 27B refined, but its remaining failures differ.** 56 of its 76 failed runs are retrieval or tool-use failures, whereas 27B base fails mostly in reasoning (38 of 77). The difference shows when claims must be grounded in tool results, where 4B refined falls 0.087 behind 27B refined.
+- **Efficiency training (4B DPO+NLL) may trade robustness for fewer tool calls.** It makes 8% fewer calls at equal pass@1 (suggestive, adjusted p = 0.09), but adversarial failures rise from 9 to 14 because its preference pairs held no adversarial cases.
 
 ## Results
 
