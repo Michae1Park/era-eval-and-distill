@@ -120,6 +120,10 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README: sentence under the overlap table removed (it said the 5 matching and 3 near-identical core tasks were dropped from SFT but remain in the teacher-fix and refinement data). The README no longer mentions that the 8 tasks stay in the fix and refinement data (no results changed) |
+| 2026-12-16 | README: overlap block reframed (test shows generalization to unseen tasks, not new companies or question styles) with measured overlap and a sentence on what was acted on (8 core tasks dropped from SFT only, still in teacher-fix and refinement data). Pipeline table Data cells simplified to counts and tasks (436 conversations from 137 tasks, 1,439 fixes from 170 tasks, 988 fix steps from 159 tasks). Fixed my earlier "436 runs" error (436 are conversations from 220 runs) (no results changed) |
+| 2026-12-16 | README tasks and data revised: lead claim, splits table with "Selected from" column, task facts as bullets, mode counts in the mode table, overlap as a table. Corrected the earlier "219 in total" to 227 (union of 137 SFT tasks and 170 fix tasks, 80 in both). The 219 was the refinement file task count (no results changed) |
+| 2026-12-16 | README tasks and data: line under the splits table says 137 core tasks gave passing teacher runs, 170 gave teacher fixes, 219 in total (no results changed) |
 | 2026-12-16 | README pipeline: Teacher fixes data cell says 8 student runs on each of the 300 core tasks, giving 1,440 fixes on 170 tasks (checked: 2,400 runs over 300 tasks, 1,439 filtered fixes over 170 tasks) (no results changed) |
 | 2026-12-16 | README pipeline: Refinement data cell says "436 SFT runs" for consistency, Teacher fixes settings cell set to None (it repeated the data cell) (no results changed) |
 | 2026-12-16 | README pipeline: SFT data cell now says 436 cleaned passing teacher runs from 137 of the 300 core tasks (no results changed) |
@@ -150,6 +154,8 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
 | 2026-12-16 | README: "Show" dropped from all fold summaries (no results changed) |
 | 2026-12-16 | README Results subsections after Overall quality rewritten so each answers its own question (By task type, Efficiency and reliability) and duplicate SFT and token statements removed from Cost and latency (no results changed) |
+| 2026-12-16 | README tasks and data revised: lead claim, splits table with "Selected from" column, task facts as bullets, mode counts in the mode table, overlap as a table. Corrected the earlier "219 in total" to 227 (union of 137 SFT tasks and 170 fix tasks, 80 in both). The 219 was the refinement file task count (no results changed) |
+| 2026-12-16 | README tasks and data: line under the splits table says 137 core tasks gave passing teacher runs, 170 gave teacher fixes, 219 in total (no results changed) |
 | 2026-12-16 | README pipeline: Teacher fixes data cell says 8 student runs on each of the 300 core tasks, giving 1,440 fixes on 170 tasks (checked: 2,400 runs over 300 tasks, 1,439 filtered fixes over 170 tasks) (no results changed) |
 | 2026-12-16 | README pipeline: Refinement data cell says "436 SFT runs" for consistency, Teacher fixes settings cell set to None (it repeated the data cell) (no results changed) |
 | 2026-12-16 | README pipeline: SFT data cell now says 436 cleaned passing teacher runs from 137 of the 300 core tasks (no results changed) |

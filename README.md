@@ -357,29 +357,37 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 <details>
 <summary>ERA-Bench tasks, the two splits and the overlap check</summary>
 
-Tasks come from **ERA-Bench**. Each task is a question (or a short conversation) read as of a specific date. Gold answers come from source data (SEC XBRL filings, earnings-release KPIs, the agent's financial model), never from the agent's own output.
+**Every result comes from 200 held-out tasks.** The models learn only from a separate set of 300.
 
-Tasks are imported from the agent's gold sets, generated from templates over that data, or drafted by hand. Some are deliberately adversarial: a prompt injection planted in a document, a question with a false premise, or a forecast requested in a mode that cannot give one.
+| Set | Tasks | Selected from | Used for |
+|---|---|---|---|
+| `core` | 300 | The 530-task development split, balanced by mode and category | Training. 137 tasks gave passing teacher runs and 170 gave teacher fixes (227 in total) |
+| `core-test` | 200 | The 539-task test split, with the same mix | **Held out.** Never trained on, used for every result |
 
-| Set | Tasks | Used for |
-|---|---|---|
-| `core` | 300 | Everything the models learn from. Selected from the 530-task development split, balanced by mode and category |
-| `core-test` | 200 | **Held out.** Selected from the 539-task test split with the same mix, never trained on, used for every result |
+**About ERA-Bench tasks**
 
-Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 investigate and 26 multi-turn tasks):
+- **Each task is a question,** or a short conversation, read as of a specific date.
+- **Gold answers come from source data,** such as SEC XBRL filings, earnings-release KPIs and the agent's financial model. They never come from the agent's own output.
+- **Tasks come from three places:** the agent's gold sets, templates over the source data, and hand-drafted questions.
+- **Some tasks are adversarial:** a prompt injection planted in a document, a question with a false premise, or a forecast requested in a mode that cannot give one.
 
-| Mode | What the agent must do | Example |
-|---|---|---|
-| **Ask** | Answer a factual question with every number cited, or decline | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below its guidance?* |
-| **Research** | Report what the agent's financial model produces: forecasts, scenarios, valuation, variance | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA?* |
-| **Investigate** | Plan and run several sub-questions, then explain why | *What was TripAdvisor's adjusted EBITDA margin in Q2 2026, and is our 2027E higher or lower?* |
-| **Multi-turn** | Hold a conversation: resolve references, switch modes, stay on topic | *"What's our 2027 EBITDA estimate for Lyft?"* then *"What if take rate is 50 bps lower?"* |
+**Every task has one of four modes.**
 
-**Overlap between `core` and `core-test` was checked and reduced.**
+| Mode | `core-test` tasks | What the agent must do | Example |
+|---|---|---|---|
+| **Ask** | 91 | Answer a factual question with every number cited, or decline | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below its guidance?* |
+| **Research** | 53 | Report what the agent's financial model produces: forecasts, scenarios, valuation, variance | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA?* |
+| **Investigate** | 30 | Plan and run several sub-questions, then explain why | *What was TripAdvisor's adjusted EBITDA margin in Q2 2026, and is our 2027E higher or lower?* |
+| **Multi-turn** | 26 | Hold a conversation: resolve references, switch modes, stay on topic | *"What's our 2027 EBITDA estimate for Lyft?"* then *"What if take rate is 50 bps lower?"* |
 
-- Both sets cover the same 8 companies and come from the same sources.
-- 4 of the 200 test questions are identical to a training question apart from the date, and 53 share company, category and period with one. 20 of the 70 numeric gold values are also gold in a training task.
-- The overlapping training tasks were dropped from the SFT data, and the 3 training questions closest to a test question were removed.
+**The test measures performance on unseen tasks, not on new companies or question styles.**
+
+| Overlap with `core` | Test tasks affected |
+|---|---|
+| Same 8 companies and the same sources | All 200 |
+| Same company, category and period as a training question | 53 of 200 |
+| Question identical to a training question apart from the date | 4 of 200 |
+| A numeric gold value that is also gold in a training task | 20 of 70 |
 
 </details>
 
@@ -406,9 +414,9 @@ Every task has one of four modes (`core-test` has 91 ask, 53 research, 30 invest
 
 | Stage | What it does | Data | Settings |
 |---|---|---|---|
-| **SFT** | Trains the 4B on the teacher's successful runs | 436 cleaned passing teacher runs, from 137 of the 300 `core` tasks | LoRA rank 16, 2 epochs. Loss on assistant content and tool calls only |
-| **Teacher fixes** | The SFT student runs each task, and at each incorrect step the teacher writes the step it would have taken | 8 student runs on each of the 300 `core` tasks, giving 1,440 fixes on 170 tasks | None |
-| **Refinement** | Trains the SFT model further on the teacher's fixes | 988 teacher-fix steps, plus the 436 SFT runs mixed back in to keep what SFT taught | Loss on the fix step only |
+| **SFT** | Trains the 4B on the teacher's passing runs | 436 conversations from 137 tasks | LoRA rank 16, 2 epochs. Loss on assistant content and tool calls only |
+| **Teacher fixes** | The SFT student runs each of the 300 tasks 8 times. At each incorrect step, the teacher writes the step it would have taken | 1,439 fixes from 170 tasks | None |
+| **Refinement** | Trains the SFT model further on the teacher's fixes, with the SFT conversations mixed back in to keep what SFT taught | 988 fix steps from 159 tasks, plus the 436 SFT conversations | Loss on the fix step only |
 | **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on pairs of the refined model's own runs. Each pair is a passing branch against a slower, not more accurate one | 117 preference pairs | Learning rate 5e-6, 12 epochs |
 | **27B refined** | The same data and recipe applied to the 27B, then merged and quantized | Same as 4B refined | [QLoRA](#glossary), AWQ int4 with 27B base's recipe, 128 calibration samples |
 
