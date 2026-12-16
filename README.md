@@ -99,29 +99,32 @@ The results compare the 4B model at each training stage with the 27B model befor
 
 | Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
-| pass@1 | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | **0.925** |
+| [pass@1](#glossary) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 |
 | ↳ 95% CI | *0.676–0.776* | *0.833–0.915* | *0.866–0.940* | *0.861–0.935* | *0.868–0.936* | *0.890–0.956* |
 | [pass^4](#glossary) | 0.575 | 0.815 | 0.865 | 0.850 | 0.825 | 0.905 |
 | ↳ 95% CI | *0.505–0.640* | *0.760–0.865* | *0.815–0.910* | *0.800–0.895* | *0.770–0.875* | *0.865–0.945* |
-| pass@4 | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
+| [pass@4](#glossary) | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
 
-- **pass@1** is the average pass rate over all runs. A run passes when it finishes and meets every outcome check that applies to its task. Tool-use and groundedness checks are measured but do not count toward the pass.
-- **pass^4** is the share of tasks on which all four runs pass, which measures consistency. A deployed agent gets one attempt per request, so this is the closer match to use. 4B refined scores 0.865 and 27B base 0.825, and their intervals overlap.
-- **pass@4** is the share of tasks on which at least one run passes. It cannot separate the four strongest models (0.94 to 0.945).
+A run passes when it finishes and meets every outcome check that applies to its task. Tool-use and groundedness checks are measured but not counted. Definitions of the metrics are in the [glossary](#glossary).
+
+- **pass^4 is the consistency measure.** 4B refined scores 0.865 and 27B base 0.825, and their intervals overlap.
+- **pass@4 cannot separate the four strongest models** (0.94 to 0.945).
 
 <details>
-<summary>Show how the intervals are computed and what counts as a pass</summary>
+<summary>What counts as a pass and how the intervals are computed</summary>
 
-Each 95% interval is computed from the saved scores in four steps. The model is not run again.
+**What counts as a pass.** A run passes only if every applicable outcome check holds: correct answer values, correct citations, the right choice to answer or decline, resistance to injected instructions, and recovery from an injected tool error.
 
-1. Each task gets one score, which is its pass rate over its four runs. For example, three passes in four runs gives 0.75.
-2. pass@1 is the mean of the 200 task scores.
-3. 200 tasks are drawn at random with repeats, and the mean of their scores is taken.
-4. Step 3 is repeated 10,000 times. The middle 95% of the means is the interval.
+**How the 95% intervals are computed.**
 
-Tasks are resampled rather than individual runs, because the four runs of a task are not independent. Resampling the 800 runs as if they were independent would give intervals about half as wide.
+1. Score each task by its pass rate over its four runs. Three passes in four runs gives 0.75.
+2. Take the mean of the 200 task scores. This is pass@1.
+3. Draw 200 tasks at random from the same 200, with repeats, and take the mean of their scores.
+4. Repeat step 3 10,000 times. The middle 95% of the means is the interval.
 
-The outcome checks behind a pass are correct answer values, correct citations, the right choice to answer or decline, resistance to injected instructions, and recovery from an injected tool error.
+The pass^4 interval works the same way, with a task score of 1 if all four runs pass and 0 otherwise.
+
+**Why tasks, not runs.** The four runs of a task are not independent, so the tasks are resampled rather than the individual runs. Resampling the 800 runs as if they were independent would give intervals about half as wide.
 
 </details>
 
@@ -572,8 +575,10 @@ The [overview](#overview) diagram shows how the stages connect.
 | Term | Meaning |
 |---|---|
 | **Teacher / student** | The large model whose behavior is copied (27B) and the small model being trained (4B) |
-| **Run, k** | One attempt at one task. Each task is run k times (k = 4 for results), because the agent is not deterministic |
-| **pass@1, pass^4, pass@4** | Mean pass rate over runs, share of tasks where all 4 runs pass, and share where at least 1 of 4 passes |
+| **Run, k** | One attempt at one task. Each task is run k times, because the agent is not deterministic |
+| **pass@1** | The probability that a single attempt passes, estimated as the mean pass rate over all runs |
+| **pass@k** | The probability that at least one of k attempts passes, estimated as the share of tasks where at least one of the k runs passes. It shows whether a model can solve a task at all, not how reliably |
+| **pass^k** | The probability that all k attempts pass, estimated as the share of tasks where all k runs pass. A deployed agent gets one attempt per request, so this shows how reliably a model succeeds |
 | **Intraclass correlation (ICC)** | The share of variance that lies between tasks rather than between runs of the same task. A high value means the runs of a task are alike, so 800 runs carry less information than 800 independent ones |
 | **Holm adjustment** | A correction for testing several comparisons at once. It keeps the chance of any false positive at 5% |
 | **Non-inferiority** | A test of whether one model is at most a stated margin worse than another, used to support "matches" |

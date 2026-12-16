@@ -120,6 +120,13 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README: "Show" dropped from the Overall quality fold summary (no results changed) |
+| 2026-12-16 | README Overall quality fold: pass definition first, interval steps labelled, pass^4 interval noted, resampling reason labelled, redundant sentence removed (no results changed) |
+| 2026-12-16 | README glossary: "This README uses k = 4" removed from the pass@k and pass^k rows (no results changed) |
+| 2026-12-16 | README glossary: pass@1, pass@k and pass^k defined as probabilities with the estimator named second (no results changed) |
+| 2026-12-16 | README glossary: separate rows for pass@1, pass@k and pass^k, run/k row shortened (no results changed) |
+| 2026-12-16 | README: metric definitions removed from Overall quality (glossary holds them), pass@1 and pass@4 table labels linked to the glossary, pass^4 glossary entry notes why consistency matters (no results changed) |
+| 2026-12-16 | README: Overall quality metric bullets and interval fold polished (no results changed) |
 | 2026-12-16 | README folded content tightened: noise section leads with claims before method, paired-test, scoring-rule and robustness set-up paragraphs shortened, overlap paragraph leads with its conclusion (no results changed) |
 | 2026-12-16 | README presentation pass on everything after the Overview: claim-first lead lines for Overall quality, By task type, Efficiency and Cost sections, interval method and cost-measurement detail folded, Analysis intro shortened, findings 1, 4 and 6 trimmed (no results changed) |
 | 2026-12-16 | README: links added from the key findings and findings to the non-inferiority, DPO+NLL adjusted p-value, reported pass rule and grounded-claims analysis; non-inferiority sentence reworded (no results changed) |
