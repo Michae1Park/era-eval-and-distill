@@ -394,16 +394,19 @@ These checks cover only the refined 4B. Paraphrased questions and companies abse
 ### Evaluation setup
 
 <details>
-<summary>Agent version, run settings and scoring</summary>
+<summary>Agent, run settings and scoring</summary>
 
-| | |
+**Every model is evaluated with the same agent, settings and scoring, on the same 200 tasks.**
+
+| Setting | Value |
 |---|---|
 | **Agent** | One pinned version of `equity-research-agent` for every run: same loop, tools, SQL database and retrieval |
-| **Runs** | 4 per task, temperature 0.2, thinking off, max 20 tool calls, max 4,000 output tokens per call |
-| **Scoring** | Rule-based pass/fail on the outcome checks described under [Overall quality](#overall-quality). Frozen: every run records the eval hash and agent commit, and the harness refuses to run with uncommitted changes |
-| **Answer quality** | Not measured, because the judge is not calibrated. The only indirect signal is that median answer length is stable after DPO+NLL (1,497 characters for refined, 1,446 after) |
-| **Run times** | Not comparable across models in the evaluation runs, because the load on the GPU differed. Use the speed table in [Cost and latency](#cost-and-latency) |
-| **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for everything reported here |
+| **Runs** | 4 per task |
+| **Sampling** | Temperature 0.2, thinking off |
+| **Limits** | Max 20 tool calls per run, max 4,000 output tokens per call |
+| **Scoring** | Rule-based pass/fail on the outcome checks described under [Overall quality](#overall-quality) |
+| **Reproducibility** | Every run records the eval hash and agent commit. The harness refuses to run with uncommitted changes |
+| **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for every result |
 
 </details>
 
