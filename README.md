@@ -103,7 +103,7 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 | Runs / hour (L40S) | 209 | 356 | 425 | 398 | 95 | 105 |
 | Median latency (L40S) | 95 s | 69 s | 54 s | 57 s | 196 s | 212 s |
 
-<p align="center"><img src="docs/images/pass-vs-latency.svg" alt="pass@1 on core-test, with 95% confidence intervals, against median latency per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands next to it) at falling latency, while 27B base and 27B refined take 3.6 to 3.9 times as long as 4B refined" width="720"></p>
+<p align="center"><img src="docs/images/pass-vs-latency.svg" alt="pass@1 on core-test against median latency per run, with 95% confidence intervals on both axes: 4B refined, 4B DPO+NLL and 4B SFT overlap on pass@1 and on latency, 4B base is slower and less accurate, and 27B base and 27B refined take 3.6 to 3.9 times as long as 4B refined, with latency intervals that extend past the axis" width="720"></p>
 
 - **Models of the same size differ in speed only through the work per run.** 4B base makes about twice as many tool calls and uses about twice the tokens of the other 4B models, and takes about twice as long. The two 27B models do about the same work and take about the same time.
 - **DPO+NLL shows no measurable throughput gain.** It makes 8% fewer tool calls than 4B refined ([analysis](#which-differences-are-real)), but on the benchmark tasks each run wrote slightly more output tokens, and generating tokens dominates run time. The gap in runs per hour (398 against 425) is within noise.

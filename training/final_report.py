@@ -1,7 +1,9 @@
 import json
+import random
 import re
 import statistics as st
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 from stats import cluster_ci, per_task
@@ -41,6 +43,17 @@ def mean_tokens(label: str) -> float:
 
 def median_latency(key: str) -> float:
     return st.median(r["seconds"] for r in load(f"cost-{key}-2314fd7"))
+
+
+def latency_ci(key: str, resamples: int = 10_000, seed: int = 0) -> tuple[float, float]:
+    by_task = defaultdict(list)
+    for r in load(f"cost-{key}-2314fd7"):
+        by_task[r["task_id"]].append(r["seconds"])
+    tasks = sorted(by_task)
+    rng = random.Random(seed)
+    medians = sorted(st.median(s for t in rng.choices(tasks, k=len(tasks)) for s in by_task[t])
+                     for _ in range(resamples))
+    return medians[int(0.025 * resamples)], medians[int(0.975 * resamples)]
 
 
 def quality(label: str) -> dict[str, str]:
