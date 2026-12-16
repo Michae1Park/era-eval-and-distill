@@ -121,7 +121,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | Date | What |
 |---|---|
 | 2026-12-16 | README Overall quality: glossary pointer sentence removed from the pass paragraph (table labels already link to the glossary) (no results changed) |
-| 2026-12-16 | Cost chart: horizontal 95% intervals on median latency (bootstrap over the 24 benchmark tasks, 10,000 resamples, `latency_ci` in `training/final_report.py`), labels moved above the points, legend note, 27B intervals clipped at the axis with arrows, README alt text updated. 4B SFT is 15 s slower than 4B refined (paired CI +2 to +31 s), 4B DPO+NLL is within noise (+2 s, CI −9 to +12 s) (no results changed) |
+| 2026-12-16 | Cost chart reverted to the version without horizontal intervals (too busy, 27B bars too wide). Latency intervals moved to the speed fold as a sentence (4B refined 37–76 s, 27B base 118–325 s, 4B models overlap) and `final_report.py --latency` prints the table (bootstrap over the 24 benchmark tasks, 10,000 resamples). 4B SFT is 15 s slower than 4B refined (paired CI +2 to +31 s), 4B DPO+NLL is within noise (+2 s, CI −9 to +12 s) (no results changed) |
 | 2026-12-16 | README Results leads shortened: Overall quality lead drops the numbers and the SFT sentence ("slightly behind 27B refined"), Cost and latency lead drops the parenthetical values, Efficiency and reliability lead drops the means (no results changed) |
 | 2026-12-16 | README Results intro: "200 held-out tasks" links to the tasks and data section (no results changed) |
 | 2026-12-16 | README Contents section removed (GitHub shows its own outline) (no results changed) |

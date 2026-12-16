@@ -109,6 +109,15 @@ def cost_table() -> str:
     return table(["Metric"] + [m[0] for m in chosen], [[k] + [cells[m[0]][k] for m in chosen] for k in metrics])
 
 
+def latency_table() -> str:
+    chosen = [m for m in MODELS if m[2]]
+    rows = []
+    for name, _, key, _ in chosen:
+        low, high = latency_ci(key)
+        rows.append([name, f"{median_latency(key):.0f} s", f"{low:.0f}–{high:.0f} s"])
+    return table(["Model", "Median latency", "95% CI"], rows)
+
+
 def glance_table() -> str:
     chosen = [m for m in MODELS if m[0] in GLANCE]
     cells = {}
@@ -127,7 +136,7 @@ def glance_table() -> str:
 
 if __name__ == "__main__":
     flag = sys.argv[-1]
-    if flag in ("--glance", "--cost"):
-        print({"--glance": glance_table, "--cost": cost_table}[flag]())
+    if flag in ("--glance", "--cost", "--latency"):
+        print({"--glance": glance_table, "--cost": cost_table, "--latency": latency_table}[flag]())
     else:
         print(full_table(flag.lstrip("-") if flag.startswith("--") else ""))
