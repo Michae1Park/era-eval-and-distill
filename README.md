@@ -12,29 +12,6 @@
 
 ---
 
-## Contents
-
-- [Overview](#overview)
-- [Results](#results)
-  - [Models compared](#models-compared)
-  - [Overall quality](#overall-quality)
-  - [Cost and latency](#cost-and-latency)
-  - [Efficiency and reliability](#efficiency-and-reliability)
-  - [By task type](#by-task-type)
-- [Analysis](#analysis)
-  - [Which differences are real](#which-differences-are-real)
-  - [Where the models fail](#where-the-models-fail)
-  - [Robustness checks](#robustness-checks)
-- [Limitations](#limitations)
-- [Setup and method](#setup-and-method)
-  - [The tasks and data](#the-tasks-and-data)
-  - [Evaluation setup](#evaluation-setup)
-  - [Pipeline](#pipeline)
-- [Glossary](#glossary)
-- [Reproducing the results](#reproducing-the-results)
-
----
-
 ## Overview
 
 The [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA) is an AI financial analyst. It researches eight US travel and mobility companies, answers questions with cited evidence from SEC filings and earnings releases, builds forecasts and scenarios from its own financial model, investigates multi-part questions, and holds multi-turn conversations. It reasons only with what was public as of a chosen date, and it declines questions it cannot ground.
