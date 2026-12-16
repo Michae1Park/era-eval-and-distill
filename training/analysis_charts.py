@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from analysis import K, clean, paired_results, success_counts
+from analysis import clean, paired_results
 
 STYLE = (
     "<style>"
@@ -50,34 +50,6 @@ def forest(path: Path) -> None:
     path.write_text("\n".join(parts))
 
 
-def reliability(path: Path) -> None:
-    counts = success_counts()
-    width, row, top, bottom, left, right = 720, 40, 52, 24, 110, 24
-    height = top + row * len(counts) + bottom
-    span = width - left - right
-    parts = header(width, height, "Share of core-test tasks by how many of four runs pass, for each model")
-    x = left
-    parts.append(f'<text class="t" x="{left - 14}" y="22" text-anchor="end">Runs passed</text>')
-    for c in range(K + 1):
-        parts.append(f'<rect class="c{c}" x="{x}" y="10" width="18" height="18" rx="3"/><text class="t" x="{x + 26}" y="24">{c} of 4</text>')
-        x += 96
-    for i, (name, values) in enumerate(counts.items()):
-        y = top + row * i
-        parts.append(f'<text class="t" x="{left - 14}" y="{y + 22}" text-anchor="end">{name}</text>')
-        x = float(left)
-        for c in range(K + 1):
-            share = float((values == c).mean())
-            w = share * span
-            parts.append(f'<rect class="c{c} gap" x="{x:.1f}" y="{y + 6}" width="{max(w, 0):.1f}" height="26"><title>{name}: {share:.1%} of tasks pass {c} of 4 runs</title></rect>')
-            if share >= 0.055:
-                tone = "on-dark" if c in (3, 4) else "on-light"
-                parts.append(f'<text class="{tone}" x="{x + w / 2:.1f}" y="{y + 24}" text-anchor="middle">{share:.0%}</text>')
-            x += w
-    parts.append("</svg>")
-    path.write_text("\n".join(parts))
-
-
 if __name__ == "__main__":
     out = Path("docs/images")
     forest(out / "analysis-paired-differences.svg")
-    reliability(out / "analysis-reliability.svg")

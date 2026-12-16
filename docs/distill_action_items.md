@@ -120,6 +120,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 
 | Date | What |
 |---|---|
+| 2026-12-16 | README Analysis cut to three sections (which differences are real, where the models fail, do the conclusions depend on the scoring rule, the company or the sampling settings). Reliability section and `analysis-reliability.svg` removed (never-solved caveat moved to Limitations), robustness merged into the sensitivity section with a shorter table, company table replaced by its bullets, reliability chart code removed from `training/analysis_charts.py` (no results changed) |
 | 2026-12-16 | README speed fold: R² explained as a comparison of token-based prediction error with average-prediction error, in its own labelled paragraph (no results changed) |
 | 2026-12-16 | README speed fold: regression table shows point estimates only (confidence intervals dropped, output rates rounded to whole seconds), input and output tokens defined in the lead-in. `training/analysis.py` regression_table and proxy_table still print the older versions (no results changed) |
 | 2026-12-16 | README speed fold polished: setup merged into one paragraph, regression table cut to rates and R² (fixed seconds and input-output correlation dropped), generation share stated as roughly four fifths (no results changed) |
@@ -136,6 +137,7 @@ cd training && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 taskset -c 16-31 .venv/bin/pytho
 | 2026-12-16 | README: nested folds removed (variance decomposition and run-time regression now sit inline in their Analysis folds), one fold level only (no results changed) |
 | 2026-12-16 | README: "Show" dropped from all fold summaries (no results changed) |
 | 2026-12-16 | README Results subsections after Overall quality rewritten so each answers its own question (By task type, Efficiency and reliability) and duplicate SFT and token statements removed from Cost and latency (no results changed) |
+| 2026-12-16 | README Analysis cut to three sections (which differences are real, where the models fail, do the conclusions depend on the scoring rule, the company or the sampling settings). Reliability section and `analysis-reliability.svg` removed (never-solved caveat moved to Limitations), robustness merged into the sensitivity section with a shorter table, company table replaced by its bullets, reliability chart code removed from `training/analysis_charts.py` (no results changed) |
 | 2026-12-16 | README speed fold: R² explained as a comparison of token-based prediction error with average-prediction error, in its own labelled paragraph (no results changed) |
 | 2026-12-16 | README speed fold: regression table shows point estimates only (confidence intervals dropped, output rates rounded to whole seconds), input and output tokens defined in the lead-in. `training/analysis.py` regression_table and proxy_table still print the older versions (no results changed) |
 | 2026-12-16 | README speed fold polished: setup merged into one paragraph, regression table cut to rates and R² (fixed seconds and input-output correlation dropped), generation share stated as roughly four fifths (no results changed) |
