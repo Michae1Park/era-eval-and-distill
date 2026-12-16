@@ -66,16 +66,16 @@ flowchart LR
 | Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
 | **Quality** | | | | | |
-| pass@1 | 0.728 | 0.905 | 0.904 | **0.925** | 0.98× |
+| pass@1 | 0.728 | **0.905** | 0.904 | **0.925** | 0.98× |
 | **Serving efficiency** | | | | | |
-| Runs per hour (one L40S) | 209 | 425 | 95 | 105 | 4.0× |
+| Runs per hour (one L40S) | 209 | **425** | 95 | **105** | 4.0× |
 | Estimated compute per run | 0.88 PFLOP | 0.41 PFLOP | 2.83 PFLOP | 2.36 PFLOP | 0.17× |
 
 **Key findings**
 
 - **SFT gives most of the gain.** pass@1 rises from 0.728 to 0.876 (4B base to 4B SFT). It is the only difference that stays significant after multiple-comparison adjustment.
 - **Teacher corrections add about three points.** 4B refined reaches 0.905, up 0.029 from 4B SFT (95% CI −0.001 to +0.060).
-- **27B refined is the fairest baseline, and 4B refined is 0.020 behind it** (0.905 against 0.925, 95% CI of the gap +0.000 to +0.043). The 4B is non-inferior at a margin of 0.05 and level with 27B base.
+- **4B refined is level with 27B base and 0.020 behind 27B refined.** Its pass@1 is 0.905, against 0.904 and 0.925. It is non-inferior to 27B base at a margin of 0.03 and to 27B refined at 0.05.
 - **The gap depends on the scoring rule.** If claims must also be grounded in tool results, 4B refined falls 0.087 behind 27B refined.
 - **Efficiency training (4B DPO+NLL) cuts tool calls by 8% at equal pass@1** (0.900 against 0.905). The reduction is suggestive, with an adjusted p-value of 0.09.
 
