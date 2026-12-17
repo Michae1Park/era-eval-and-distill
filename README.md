@@ -90,7 +90,34 @@ A run passes when it finishes and meets every outcome check that applies to its 
 
 The pass^4 interval works the same way, with a task score of 1 if all four runs pass and 0 otherwise.
 
-**Why tasks, not runs.** The four runs of a task are not independent, so the tasks are resampled rather than the individual runs. Resampling the 800 runs as if they were independent would give intervals about half as wide.
+**Why tasks, not runs.** The four runs of a task are not independent. Each task is run four times, and a run's result depends mostly on the task. A task the model finds easy passes on about 4 of 4 runs. A hard one fails on about 4 of 4. Treating the 800 runs as independent would halve the standard error for 4B refined, so the intervals resample tasks.
+
+<div align="center">
+
+$$\text{SE (runs)} = \sqrt{\frac{\sigma_{\text{run}}^2}{800}} = \sqrt{\frac{0.086}{800}} = 0.010$$
+
+</div>
+
+<div align="center">
+
+$$\text{SE (tasks)} = \sqrt{\frac{\sigma_{\text{task}}^2}{200}} = \sqrt{\frac{0.070}{200}} = 0.019$$
+
+</div>
+
+where $\sigma_{\text{run}}^2 = p(1-p)$ is the variance of a single pass or fail run, with $p = 0.905$ for 4B refined, and $\sigma_{\text{task}}^2$ is the variance of the 200 task pass rates.
+
+The task variance comes from how far each task's pass rate lies from the mean of 0.905. The table groups the 200 tasks of 4B refined by pass rate.
+
+| Task pass rate | Tasks | Distance from mean (0.905) | Squared distance × tasks |
+|---|---|---|---|
+| 1.00 (4 of 4) | 173 | 0.095 | 173 × 0.0090 = 1.56 |
+| 0.75 | 5 | 0.155 | 5 × 0.0240 = 0.12 |
+| 0.50 | 7 | 0.405 | 7 × 0.1640 = 1.15 |
+| 0.25 | 3 | 0.655 | 3 × 0.4290 = 1.29 |
+| 0.00 (0 of 4) | 12 | 0.905 | 12 × 0.8190 = 9.83 |
+| **Total** | 200 | | **13.94** |
+
+The variance is 13.94 ÷ 199 = 0.070, where 199 is the 200 tasks minus one. The 12 tasks that fail all four runs supply about 70% of the total.
 
 </details>
 
@@ -212,24 +239,21 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 
 All differences below are in pass@1 unless noted.
 
-- **SFT's gain over 4B base is clear** (+0.149, 63 tasks better, 10 worse) and holds after adjusting for multiple comparisons.
-- **4B refined is no more than 3 points behind 27B base and 5 points behind 27B refined** (non-inferiority test, 95% confidence, exploratory).
-- **DPO+NLL makes 8% fewer tool calls per run than 4B refined, but the evidence is suggestive, not conclusive** (adjusted p = 0.09 across the two variants tried).
-- **Gaps under about 3.7 points are hard to establish.** With 200 tasks and four runs each, the test detects a gain of that size 80% of the time.
+- **SFT's gain over 4B base is clear and survives adjustment for multiple comparisons.** It is the only difference that does.
+- **4B refined matches 27B base to within about 2 points and trails 27B refined by up to about 4.** Smaller gaps are hard to establish.
+- **DPO+NLL's cut in tool calls is suggestive, not conclusive.**
 
 <details>
-<summary>Noise, paired tests and non-inferiority</summary>
+<summary>Detectable gap, paired tests and non-inferiority</summary>
 
-**How noisy the benchmark is**
+**What gap the test can detect**
 
-- **The four runs of a task are not independent,** because a task that is easy for a model is easy on most runs.
-- **The [ICC](#glossary) ranges from 0.58 to 0.83,** so 800 runs carry the information of about 230 to 290 independent runs.
-- **Treating runs as independent would understate the standard error by about half** (0.010 against 0.019 for 4B refined), so every interval in this document resamples tasks.
-- **The 3.7-point figure** assumes two-sided α = 0.05 and 80% power.
+- **Gaps under about 3.7 points are hard to establish.** Luck alone moves a measured gap by about 1.3 points, so a smaller real gap is easily lost in the noise.
+- **The test catches a real 3.7-point gap 80% of the time and a real 2-point gap about a third of the time.** Appendix A at the end of this fold shows why.
 
 **Paired differences**
 
-Each comparison is the per-task difference in pass rate on the same 200 tasks. Intervals come from 10,000 bootstrap resamples of tasks. The p-values come from a sign-flip permutation test with 200,000 random sign assignments, adjusted with the [Holm](#glossary) step-down procedure across the seven comparisons. The 95% intervals are per comparison and are not adjusted for the seven comparisons.
+**Only SFT's gain over 4B base stays significant after adjustment.** Each comparison subtracts one model's pass rate from the other's on every task, so a task that is hard for both models cancels out. The p-values are corrected for testing seven pairs at once. Appendix B at the end of this fold explains how.
 
 <p align="center"><img src="docs/images/analysis-paired-differences.svg" alt="Forest plot of seven paired differences in pass@1 with 95% confidence intervals. Only 4B SFT minus 4B base remains significant after Holm adjustment." width="720"></p>
 
@@ -243,29 +267,86 @@ Each comparison is the per-task difference in pass rate on the same 200 tasks. I
 | 27B refined − 4B refined | +0.020 | +0.000 to +0.043 | 0.398 | 15 / 7 |
 | 4B refined − 27B base | +0.001 | −0.026 to +0.028 | 1.000 | 21 / 15 |
 
-- **27B refined over 27B base is borderline.** The bootstrap interval just excludes zero (+0.001 to +0.043), but the unadjusted permutation p-value is 0.052 and the adjusted p-value is 0.31.
-- **Two other gaps are also suggestive, not established:** 4B refined over 4B SFT, and 27B refined over 4B refined.
+- **Three gaps are suggestive, not established:** 27B refined over 27B base, 27B refined over 4B refined, and 4B refined over 4B SFT. For the first, the interval just excludes zero (+0.001 to +0.043), but the adjusted p-value is 0.31.
+- **DPO+NLL makes 8% fewer tool calls per run than 4B refined,** with an adjusted p-value of 0.09 across the two variants tried.
 
 **Non-inferiority**
 
-- **Failing to find a difference does not show equivalence.** A [non-inferiority](#glossary) test asks whether the true difference is above a stated margin −δ.
-- **A margin δ is supported when the lower bound of the one-sided 95% interval lies above −δ.**
-- **The margins are illustrative and exploratory.** They were not fixed before the results were seen.
+**4B refined matches 27B base to within about 2 points and trails 27B refined by up to about 4.** Finding no significant difference does not show that two models match, because a coarse benchmark misses small gaps. So the question here is how far behind the 4B could plausibly be. This is a [non-inferiority](#glossary) test, and Appendix C at the end of this fold shows how it is computed.
 
-| 4B refined compared with | Difference | Lower bound (one-sided 95%) | Smallest margin supported | Supported at 0.02 | Supported at 0.03 | Supported at 0.05 |
-|---|---|---|---|---|---|---|
-| 27B base | +0.001 | −0.021 | 0.021 | no | yes | yes |
-| 27B refined | −0.020 | −0.039 | 0.039 | no | no | yes |
+| 4B refined compared with | Measured gap | Worst plausible gap (95% confidence) |
+|---|---|---|
+| 27B base | +0.001 | −0.021 |
+| 27B refined | −0.020 | −0.039 |
 
-- **4B refined is non-inferior to 27B base at a margin of 0.03 but not 0.02.** Its lower bound is −0.021, so "matches" is supported to within about two to three points.
-- **Against 27B refined, non-inferiority holds only at 0.05.** The lower bound is −0.039.
+- **Against 27B base, the 4B is at most 2.1 points behind.**
+- **Against 27B refined, the 4B is at most 3.9 points behind.**
+
+<details>
+<summary>Appendix: calculations</summary>
+
+**Appendix A. What gap the test can detect**
+
+Supports the 3.7-point figure in "What gap the test can detect".
+
+**The idea.** Repeat the same comparison 100 times with fresh luck. Each repeat gives a slightly different measured gap, spread by about 1.3 points. A gap is called real only if it lands above 2.6 points, so that a true gap of zero crosses the line by luck in about 5 of 100 repeats. The figures use 4B refined against 27B base.
+
+| True gap | Repeats that cross the 2.6-point line |
+|---|---|
+| 0 points | About 5 of 100 (false alarms, in both directions) |
+| 2 points | About 33 of 100 |
+| **3.7 points** | **80 of 100** |
+| 5 points | About 97 of 100 |
+
+**Why 3.7.** The line sits 2.6 points from zero. A true gap must lie far enough above it that 80% of the repeats clear it, which takes a further 1.1 points. So 2.6 + 1.1 = 3.7.
+
+**The calculation**
+
+1. **Standard error of the paired gap.** The gap varies between tasks ($\sigma_b^2$) and with run noise within tasks ($\sigma_w^2$, divided by the 4 runs per task), averaged over 200 tasks.
+
+<div align="center">
+
+$$\text{SE} = \sqrt{\frac{\sigma_b^2 + \sigma_w^2 / 4}{200}} = \sqrt{\frac{0.0212 + 0.0546 / 4}{200}} = 0.0132$$
+
+</div>
+
+2. **The multiplier.** The bar for a real gap is 1.96 standard errors, and clearing it 80% of the time takes a further 0.84. The total is 1.96 + 0.84 = 2.8 standard errors.
+3. **The detectable gap.** 2.8 × 0.0132 = 0.037.
+
+Here $\sigma_b^2 = 0.0212$ is the between-task variance of the gap and $\sigma_w^2 = 0.0546$ is the within-task variance summed over both models.
+
+**Appendix B. Paired differences**
+
+Supports the intervals and p-values in "Paired differences".
+
+1. **The gap for each task.** For each of the 200 tasks, subtract one model's pass rate from the other's. The reported difference is the average of these 200 values. For 4B SFT against 4B base, SFT is better on 63 tasks and worse on 10.
+2. **The 95% interval (bootstrap).** Draw 200 tasks at random from the 200, with repeats, and take the average gap. Do this 10,000 times. The middle 95% of the averages is the interval.
+3. **The p-value (sign flip).** If the two models were equal, each task's gap would be as likely to be positive as negative. Flip the sign of each task's gap at random and recompute the average. Repeat 200,000 times. The p-value is the share of repeats whose gap is at least as large as the real one, in either direction.
+4. **The [Holm](#glossary) adjustment.** Each test has a 5% chance of a false alarm, so across the seven tests the chance of at least one false alarm is about 30% (1 − 0.95⁷). Holm raises the p-values to correct for this. It sorts them from smallest to largest, multiplies the smallest by 7, the next by 6, and so on. For 27B refined over 27B base, the raw p-value of 0.052 is the second smallest, so it becomes 0.052 × 6 ≈ 0.31.
+
+The 95% intervals are not corrected for the seven comparisons. Each one describes its own comparison alone, so an interval can exclude zero while its adjusted p-value stays large.
+
+**Appendix C. Non-inferiority**
+
+Supports the worst plausible gaps in "Non-inferiority".
+
+1. **Resample.** As in Appendix B, resample the 200 tasks 10,000 times and compute the gap between 4B refined and 27B base each time.
+2. **Find the worst plausible gap.** Sort the 10,000 gaps from lowest to highest. The 500th lowest, which is the 5th percentile, is −0.021. In 95% of the resamples the gap was −0.021 or better. We call this the worst plausible gap. It uses one end of the distribution only, because only a shortfall of the 4B matters here.
+3. **Read it.** With 95% confidence, 4B refined is at most 2.1 points behind 27B base. The same steps against 27B refined give −0.039, so at most 3.9 points behind.
+4. **Check round-number claims.** A claim such as "at most 3 points behind" holds when the worst plausible gap is above −0.03. The three claims below were chosen after the results were seen, so the check is exploratory.
+
+| 4B refined compared with | At most 2 points behind? | At most 3 points behind? | At most 5 points behind? |
+|---|---|---|---|
+| 27B base | no | yes | yes |
+| 27B refined | no | no | yes |
+
+</details>
 
 </details>
 
 ### Failure analysis
 
-- **4B refined fails mostly in tool use** (29 of 76 failed runs), then wrong answers despite retrieved evidence (20) and missing evidence (11), and 16 fail only on rounding.
-- **27B base rarely fails on tools or retrieval**, so most of its failures (37 of 77) are wrong answers despite retrieved evidence, and 12 fail only on rounding.
+- **4B refined fails mostly in tool use.** 27B base fails mostly on wrong answers despite retrieved evidence.
 
 <details>
 <summary>Failure causes and adversarial runs</summary>
@@ -308,11 +389,11 @@ Each comparison is the per-task difference in pass rate on the same 200 tasks. I
 
 ### Robustness checks
 
-- **4B refined's gain over 4B base holds** under every scoring rule and for all eight companies, and it stays above 4B base at every temperature tested.
-- **4B refined ties 27B base on answer correctness but cites less precisely.** Their pass@1 differs by 0.001, but when every numeric claim must also verify against the data it cites, 4B refined trails 27B base by 0.041 and 27B refined by 0.087.
+- **4B refined's gain over 4B base holds across scoring rules, companies and temperatures.**
+- **4B refined ties 27B base on answers but cites less precisely.**
 
 <details>
-<summary>Scoring, company and sampling checks</summary>
+<summary>Scoring and sampling checks</summary>
 
 **Scoring rule.** The 4B matches 27B base only under the reported pass rule. The reported pass counts the outcome checks only: answer values, citations, abstention, injection and recovery. The table changes one rule at a time.
 
@@ -462,7 +543,6 @@ Each comparison is the per-task difference in pass rate on the same 200 tasks. I
 | Term | Meaning |
 |---|---|
 | **95% CI** | A 95% confidence interval, bootstrapped over tasks. Heavily overlapping intervals mean the gap may be within noise |
-| **Intraclass correlation (ICC)** | The share of variance that lies between tasks rather than between runs of the same task. A high value means the runs of a task are alike, so 800 runs carry less information than 800 independent ones |
 | **Holm adjustment** | A correction for testing several comparisons at once. It keeps the chance of any false positive at 5% |
 | **Non-inferiority** | A test of whether one model is at most a stated margin worse than another, used to support "matches" |
 
