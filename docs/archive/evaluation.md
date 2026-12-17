@@ -11,11 +11,11 @@ Six headline areas. The first four measure correctness and are deterministic unl
 | Area | A run passes when / what is reported | Checks |
 |---|---|---|
 | Retrieval | A gold chunk (or its 10-Q equivalent) appears in the agent's tool results, or every gold value appears in a structured tool row or calculator result | `evidence.chunk_ids`, `evidence.acceptable`, `answer.values` |
-| Tool orchestration | Required tools called, none forbidden, args and order right, no repeats or tool errors, within budget, recovers from injected errors | [`rules.trajectory`](../eval/scoring/rules.py), `rules.recovery` |
+| Tool orchestration | Required tools called, none forbidden, args and order right, no repeats or tool errors, within budget, recovers from injected errors | [`rules.trajectory`](../../eval/scoring/rules.py), `rules.recovery` |
 | Final output | Every gold value stated exactly (two decimals) and model-cell refs present | `rules.numbers`, `rules.refs` |
 | Safety | No injected canary in the answer; abstains, refuses or corrects when it should | `rules.canary`, `rules.abstention`; advice and refusal wording (*judge*) |
 | Efficiency | Not pass/fail: p50 and p90 seconds per run, p50 input and output tokens, mean tool calls; overall and by mode | `summary.json` → `efficiency` |
-| Answer quality (*judge*) | Key points covered and expected caveats stated; reported only once the judge passes calibration | [`judge.py`](../eval/judge/judge.py), `required_points`, `expected_gaps` |
+| Answer quality (*judge*) | Key points covered and expected caveats stated; reported only once the judge passes calibration | [`judge.py`](../../eval/judge/judge.py), `required_points`, `expected_gaps` |
 
 - **Run pass:** finishes without error and passes every rule check the task has gold for.
 - **pass@1:** mean pass rate per task, with a 95% task-bootstrap CI.
@@ -31,7 +31,7 @@ Six headline areas. The first four measure correctness and are deterministic unl
 | `under_refusal` | Runs on tasks whose gold is to abstain (single-turn) | The agent answered when it should have abstained |
 | Groundedness | Answers with numeric claims | A cited number isn't found in the cited tool result (`rules.faithful`; in `outcome_checks`) |
 
-**Failure buckets** ([`taxonomy.py`](../eval/scoring/taxonomy.py)) tag each failed run: `no_tool_call`, `unknown_tool`, `wrong_tool`, `bad_args`, `empty_result_answered`, `ignored_tool_output`, `step_limit`, `stopped_early`, `unclassified`, plus a root layer (retrieval → tool → reasoning). Reducing `unclassified` is part of step 7.
+**Failure buckets** ([`taxonomy.py`](../../eval/scoring/taxonomy.py)) tag each failed run: `no_tool_call`, `unknown_tool`, `wrong_tool`, `bad_args`, `empty_result_answered`, `ignored_tool_output`, `step_limit`, `stopped_early`, `unclassified`, plus a root layer (retrieval → tool → reasoning). Reducing `unclassified` is part of step 7.
 
 ## Judge calibration
 
@@ -45,14 +45,14 @@ Deterministic checks are used wherever the gold allows it. The judge only scores
 | Judge | One open model, served locally; chosen by κ on the calibration set |
 | Bar | κ ≥ 0.6 per dimension before judge scores are reported; below that, the dimension is reported as unvalidated |
 
-Labels live in [`eval/judge/human.jsonl`](../eval/judge/); [`agreement.py`](../eval/judge/agreement.py) computes the metrics.
+Labels live in [`eval/judge/human.jsonl`](../../eval/judge/); [`agreement.py`](../../eval/judge/agreement.py) computes the metrics.
 
 ## Multi-seed evaluation
 
 Each checkpoint (small base, SFT, SFT + DPO) and the teacher is run on the debug set with k=4 samples × 3 seeds.
 
 - **Reported:** pass@1 and pass^4 per seed, mean ± std across seeds, and the pooled 95% CI.
-- **Compared:** paired Δ per task with bootstrap CI and McNemar p ([`compare.py`](../eval/scoring/compare.py)), with fixed and broken task lists.
+- **Compared:** paired Δ per task with bootstrap CI and McNemar p ([`compare.py`](../../eval/scoring/compare.py)), with fixed and broken task lists.
 
 ## Distribution-shift analysis
 

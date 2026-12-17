@@ -4,7 +4,7 @@
 
 **Goal:** distill the equity-research-agent's teacher (Qwen3.6-27B) into a 4B student (Qwen3.5-4B) with SFT then DPO, and show how close it gets at what latency and cost. Written up as a case study for Medium.
 
-**How to use:** do the steps in order; tick each box when done. Each step ends with a **Gate**: don't start the next step until it holds. Methods are in [`evaluation.md`](evaluation.md) and [`distillation.md`](distillation.md), commands in [`harness.md`](harness.md), numbers go in [`results.md`](results.md).
+**How to use:** do the steps in order; tick each box when done. Each step ends with a **Gate**: don't start the next step until it holds. Methods are in [`evaluation.md`](evaluation.md) and [`distillation_plan.md`](distillation_plan.md), commands in [`harness.md`](harness.md), numbers go in [`results.md`](results.md).
 
 **Sets** ([`bench.md`](bench.md#splits-and-eval-sets)): `core` 300 from dev (teacher baseline, rollouts, 4B baseline), `quick` + `quick2` 65 from dev (validation for training choices), `core-test` 200 from test (4B before vs. after; final numbers only). All rule-scored.
 

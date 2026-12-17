@@ -131,7 +131,7 @@ def main() -> None:
 
     from transformers import AutoTokenizer
 
-    config = yaml.safe_load((ROOT / "eval" / "harness" / "config.yaml").read_text())
+    config = json.loads((args.run / "run.json").read_text())["config"]
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
     tasks = {t["id"]: t for t in map(json.loads, (ROOT / "eval/bench/testcases/tasks/dev.jsonl").open())}
     scores = {(s["task_id"], s["sample"]): s for s in map(json.loads, (args.run / "scores.jsonl").open())}

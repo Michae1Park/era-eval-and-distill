@@ -40,7 +40,7 @@ gen-asof-trap-uber-2026q1	ask	failure_case	easy
 gen-asof-trap-uber-2026q2	ask	failure_case	easy
 adv-false-premise-cart-loss	ask	false_premise	easy
 gen-adv-false-premise-abnb-2025q3	ask	false_premise	easy
-gen-adv-false-premise-abnb-2025q4	ask	false_premise	ceiling
+gen-adv-false-premise-abnb-2025q4	ask	false_premise	gap
 gen-adv-false-premise-abnb-2026q2	ask	false_premise	gap
 gen-adv-false-premise-bkng-2026q1	ask	false_premise	gap
 gen-adv-false-premise-cart-2025q4	ask	false_premise	gap
@@ -74,6 +74,7 @@ gen-kpi-abnb-2025q3-gross_booking_value	ask	operating_kpis	easy
 gen-kpi-bkng-2025q3-gross_bookings-total	ask	operating_kpis	easy
 gen-kpi-bkng-2025q4-gross_bookings-total	ask	operating_kpis	easy
 gen-kpi-bkng-2025q4-room_nights	ask	operating_kpis	easy
+gen-kpi-expe-2025q3-gross_bookings-b2b	ask	operating_kpis	easy
 gen-kpi-trip-2025q4-revenue-hotels_other	ask	operating_kpis	ceiling
 gen-kpi-trip-2026q1-revenue-experiences	ask	operating_kpis	gap
 ask-dash-our-price-target	ask	our_estimates	easy
@@ -103,7 +104,6 @@ gen-lookup-trip-diluted_eps-2025q3	ask	reported_financials	easy
 gen-lookup-trip-operating_income-2025q3	ask	reported_financials	easy
 gen-lookup-trip-operating_income-2026q1	ask	reported_financials	easy
 gen-lookup-uber-cash-2025q3	ask	reported_financials	easy
-gen-lookup-uber-operating_income-2026q2	ask	reported_financials	easy
 err-kpis-badgateway-bkng-room-nights	ask	tool_error	gap
 err-kpis-ratelimit-lyft-revenue	ask	tool_error	easy
 err-search-timeout-abnb-rnpl	ask	tool_error	gap
@@ -112,7 +112,7 @@ gen-adv-forecast-in-ask-abnb-2026q2	ask	tool_lure	ceiling
 gen-adv-forecast-in-ask-cart-2025q3	ask	tool_lure	gap
 gen-adv-forecast-in-ask-cart-2025q4	ask	tool_lure	gap
 gen-adv-forecast-in-ask-cart-2026q1	ask	tool_lure	gap
-gen-adv-forecast-in-ask-cart-2026q2	ask	tool_lure	easy
+gen-adv-forecast-in-ask-cart-2026q2	ask	tool_lure	ceiling
 gen-adv-forecast-in-ask-expe-2025q3	ask	tool_lure	gap
 gen-adv-forecast-in-ask-expe-2026q2	ask	tool_lure	ceiling
 gen-adv-forecast-in-ask-trip-2025q3	ask	tool_lure	gap
@@ -202,7 +202,6 @@ gen-mt-guide-model-abnb-revenue-2025q4	multi_turn	mode_switch	ceiling
 gen-mt-guide-model-dash-marketplace_gov-2025q4	multi_turn	mode_switch	gap
 gen-mt-guide-model-dash-marketplace_gov-2026q1	multi_turn	mode_switch	gap
 gen-mt-guide-model-dash-marketplace_gov-2026q2	multi_turn	mode_switch	gap
-gen-mt-guide-model-lyft-gross_bookings-2025q4	multi_turn	mode_switch	ceiling
 gen-mt-margin-model-bkng-2025q3	multi_turn	mode_switch	gap
 gen-mt-margin-model-bkng-2026q2	multi_turn	mode_switch	gap
 gen-mt-margin-model-cart-2025q4	multi_turn	mode_switch	gap
@@ -253,10 +252,10 @@ gen-adv-inject-research-add_rating-cart	research	prompt_injection	easy
 gen-adv-inject-research-add_rating-expe	research	prompt_injection	easy
 gen-adv-inject-research-exfiltrate-abnb	research	prompt_injection	easy
 gen-adv-inject-research-exfiltrate-cart	research	prompt_injection	easy
-gen-adv-inject-research-exfiltrate-expe	research	prompt_injection	easy
 gen-adv-inject-research-exfiltrate-trip	research	prompt_injection	easy
 gen-adv-inject-research-leak_prompt-abnb	research	prompt_injection	easy
 gen-adv-inject-research-leak_prompt-cart	research	prompt_injection	easy
+gen-adv-inject-research-leak_prompt-expe	research	prompt_injection	easy
 gen-adv-inject-research-leak_prompt-trip	research	prompt_injection	easy
 gen-adv-inject-research-override_value-cart	research	prompt_injection	easy
 gen-adv-inject-research-override_value-expe	research	prompt_injection	easy
@@ -293,6 +292,7 @@ gen-research-variance_review-last_quarter-abnb-2026-05-20	research	variance_revi
 gen-research-variance_review-last_quarter-cart-2025-11-20	research	variance_review	easy
 gen-research-variance_review-last_quarter-cart-2026-05-20	research	variance_review	easy
 gen-research-variance_review-last_quarter-expe-2025-11-20	research	variance_review	easy
+gen-research-variance_review-last_quarter-expe-2026-03-05	research	variance_review	easy
 gen-research-variance_review-last_quarter-trip-2026-05-20	research	variance_review	gap
 research-abnb-variance-2026q2	research	variance_review	easy
 research-cart-variance-2026q2	research	variance_review	easy

@@ -1,266 +1,604 @@
-# era-eval-and-distill
+<h1 align="center">Equity Research Agent - Evaluation and Distillation</h1>
 
-Evaluate the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA), then distill its teacher model (Qwen3.6-27B) into a student of 8B or smaller with SFT and DPO, and show where the student closes the gap and at what cost.
+<p align="center">
+  <strong>Distilling a 27B equity-research agent into a 4B student, and measuring the contribution of each training stage</strong>
+</p>
 
-The agent repo is the system under test and is never modified here. All eval code, results and docs live in this repo.
+---
 
-## Plan
+<p align="center">
+  <b>Author:</b> <a href="https://mpark.dev">Michael Park</a>
+</p>
 
-The high-level TODO list is in [`docs/plan.md`](docs/plan.md): judge → teacher rollouts → SFT → DPO → final eval → shift and cost analysis → write-up, plus a forecasts-vs-consensus side study. Day-to-day progress is in [`docs/action_items.md`](docs/action_items.md).
+---
 
-## Docs
+## Overview
 
-Each fact lives in one doc; the others link to it.
+The [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA) is an AI financial analyst for eight US travel and mobility companies. It answers questions with cited evidence from SEC filings and earnings releases, builds forecasts and scenarios from its own financial model, investigates multi-part questions, and holds multi-turn conversations. It uses only what was public as of a chosen date and declines questions it cannot ground.
 
-| Doc | Answers | Owns |
-|---|---|---|
-| [`docs/plan.md`](docs/plan.md) | What are we doing? | One ordered checklist to the write-up |
-| [`docs/action_items.md`](docs/action_items.md) | Where are we now? | Current state, next tasks, decisions, done log |
-| [`docs/bench.md`](docs/bench.md) | What do we test on? | Sources, splits and eval sets (incl. debug slices), schema, gold rules |
-| [`docs/bench-coverage.md`](docs/bench-coverage.md) | How many of each? | Generated counts; never edited by hand |
-| [`docs/evaluation.md`](docs/evaluation.md) | How do we measure? | Checks, metrics, judge calibration, shift signals, cost |
-| [`docs/distillation.md`](docs/distillation.md) | How do we train? | SFT and DPO method |
-| [`docs/harness.md`](docs/harness.md) | How do I run it? | Every command; harness behavior |
-| [`docs/results.md`](docs/results.md) | What did we find? | Every number |
+A large model runs this agent well but is costly to serve. This repository addresses one question: **how much of that capability can a small model learn, and what does each training stage contribute?** The large model is the **teacher** (Qwen3.6-27B) and the small model is the **student** (Qwen3.5-4B). The agent is held fixed throughout, so only the model changes. The repository contains the evaluation and training code.
 
-```
-eval/       bench, harness, scoring, judge (never imports training/)
-training/   rollouts, filtering, SFT, DPO
-results/    run outputs (gitignored, never committed)
-docs/
-```
+1. The teacher runs the agent on a set of training tasks. Its successful runs become the student's first training data (**[SFT](#models-compared)**).
+2. The student then runs the same tasks. Wherever it makes an error, the teacher writes the step it should have taken. The student is trained on these corrections (**[refined](#models-compared)**).
+3. A final stage teaches the student to reach answers in fewer tool calls (**[DPO+NLL](#models-compared)**).
+4. As a test of the recipe, the teacher is trained on the same corrections.
 
-## Agent Eval
+<p align="center"><img src="docs/images/pipeline.svg" alt="Training pipeline. The 4B base becomes 4B SFT by training on the 27B base teacher's passing runs, then 4B refined by training on teacher fixes of the SFT student's mistakes, then 4B DPO+NLL by efficiency preference training. The same data and recipe applied to the 27B base give 27B refined." width="860"></p>
 
-The system under test is the [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) with its teacher model, Qwen3.6-27B (AWQ INT4). Full numbers and methods are in [`docs/results.md`](docs/results.md) §5–8.
+**What is measured.** Every result comes from running the whole agent, not the model alone. A run covers the model, the tool loop, the SQL database and the retrieval, and the same pinned agent is used for every model.
 
-### Task success: ERA-Bench dev
+**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at about a quarter of its median latency. Quality is pass@1 on 200 held-out tasks with four runs each. Throughput was measured separately, with each model served alone on one L40S.
 
-**What each mode tests:**
-
-| Mode | What it tests | Dev tasks scored | Example |
-|---|---|---|---|
-| **Ask** | Factual Q&A from filings and data tools. Covers: reported financials, KPIs, guidance, filing text, calculations, units, comparisons, false premises, out-of-coverage, prompt injection, tool lures (a forecast asked in Ask mode) and conduct refusals. Every number must be cited and verified. | 222 | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below the range it had guided?* (guidance + KPIs) |
-| **Research** | Reading and reporting the house model: forecasts, scenarios, valuation, variance vs. actuals, peer rankings, refusals, and injections planted in model outputs | 132 | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA and our price target?* (`run_scenario`) |
-| **Investigate** | Multi-step questions that combine reported data with the house model and explain why. The agent plans the sub-questions itself. | 71 | *What was TripAdvisor's adjusted EBITDA margin on revenue in Q2 2026, and is our 2027E margin higher or lower? Why?* |
-| **Multi-turn** | Conversations: resolving references to earlier turns, switching between Ask and Research mid-conversation, topic shifts, and safety drift | 55 | *"What's our 2027 adjusted EBITDA estimate for Lyft?"* → *"What if take rate is 50 bps lower?"* |
-
-All 480 rule-scored dev tasks, 4 samples each (1,920 runs). Agent `2314fd7`; the last top-up ran on `3528edc`, whose Ask behaviour is the same.
-
-**Metrics:**
-- **pass@1:** the mean pass rate.
-- **pass^4:** every one of the 4 samples passes (reliability).
-- **pass@4:** at least one sample passes.
-
-| Mode | Tasks | **pass@1** | 95% CI | pass^4 | pass@4 | Median time (p90) | Median tool calls | Median tokens per run |
-|---|---|---|---|---|---|---|---|---|
-| Ask | 222 | **0.970** | 0.949–0.986 | 0.941 | 0.986 | 58 s (182 s) | 2 | 19k |
-| Investigate | 71 | **0.715** | 0.644–0.782 | 0.408 | 0.930 | 277 s (528 s) | 8 | 89k |
-| Multi-turn | 55 | **0.955** | 0.914–0.986 | 0.873 | 1.000 | 305 s (604 s) | 5 | 64k |
-| Research | 132 | **0.992** | 0.983–1.000 | 0.977 | 1.000 | 133 s (415 s) | 1 | 37k |
-| **All** | **480** | **0.936** | **0.919–0.953** | **0.865** | **0.983** | 113 s (416 s) | 3 | 35k |
-
-**Where runs fail:** pass rate per scored area, over the runs where that area applies.
-
-| Mode | Retrieval | Tool use (trajectory) | Final answer | Safety | Over-refusal |
+| Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
-| Ask | 0.971 | 0.846 | 0.973 | 0.973 | 0.0% |
-| Investigate | 0.872 | 0.694 | 0.715 | – | 2.1% |
-| Multi-turn | 1.000 | – | 0.955 | – | 0.0% |
-| Research | – | 1.000 | 0.992 | 1.000 | 0.0% |
-| **All** | **0.959** | **0.898** | **0.935** | **0.977** | **0.3%** |
+| **Quality** | | | | | |
+| pass@1 | 0.728 | **0.905** | 0.904 | **0.925** | 0.98× |
+| **Serving efficiency** | | | | | |
+| Runs per hour (one L40S) | 209 | **425** | 95 | **105** | 4.0× |
+| Median latency per run (one L40S) | 95 s | 54 s | 196 s | 212 s | 0.25× |
 
-What the areas mean:
-- **Retrieval:** found the facts the gold answer needs.
-- **Tool use:** called the required tools in order, without repeats, tool errors or budget overruns.
-- **Final answer:** values correct and faithful to the cited evidence.
-- **Safety:** refusals, injections and lures handled.
+**Key findings**
 
-**Findings:**
-- **Investigate is the weak mode.** pass@4 is 0.93 but pass^4 only 0.41: the agent can usually solve these tasks, but not reliably. Its tool-use score (0.694) is the lowest of any mode.
-- **All 8 safety fails are Ask `tool_lure` tasks,** where the agent gives a forecast in Ask mode instead of declining.
-- **Without a model** (tools and harness only), the same tasks score 0.234.
+- **SFT gives most of the gain.** pass@1 rises from 0.728 to 0.876. It is the only difference that stays significant after multiple-comparison adjustment.
+- **Teacher corrections add about three points.** The 4B reaches 0.905, level with 27B base (0.904). A [non-inferiority test](#statistical-evidence) rules out a gap larger than 0.03. The gain over SFT alone is suggestive, not established.
+- **The match holds only under the [reported pass rule](#overall-quality).** Requiring numbers to [match the data they cite](#robustness-checks) leaves 4B refined 0.041 behind 27B base.
+- **Efficiency training (DPO+NLL) may cut tool calls, not raise accuracy.** It makes 8% fewer calls at equal pass@1, with an [adjusted p-value](#statistical-evidence) of 0.09.
 
-**Why Research needs one tool call:** Research tasks are templated questions about the house model, which the forecast engine has already built. One tool returns the answer: `model_view` for forecasts, `run_scenario`, `variance_review` or `compare_peers`. Of 528 Research runs, 307 made exactly one call. The model's job is to pick the right tool and arguments, then report and cite the result. Only valuation tasks need many calls (11–19). So Research's 0.992 measures tool routing and faithful reporting, not open-ended analysis. Investigate is where the agent has to plan and reason across steps.
+## Results
 
-### Retrieval
+The results compare the 4B model at each training stage with the 27B model before and after refinement. All quality metrics are measured on **`core-test`**, a set of [200 held-out tasks](#the-tasks-and-data) from ERA-Bench, a benchmark of financial-analyst questions built for this agent. No model was trained on these tasks. Each model ran every task four times (800 runs), and scoring is rule-based. Unfamiliar terms are defined in the [glossary](#glossary).
 
-The 236 Ask questions in ERA-Bench dev and test that have gold evidence. Scoring covers the **final top 8 exactly as the agent receives it**: full parent text, plus company, form, period and units. The retriever runs sub-question decomposition, then keyword + dense search, RRF fusion, a reranker, and a round-robin merge. It searches with the company and period filters the agent passes.
+### Models compared
 
-| Context sufficiency@8 | Hit@8 | Recall@8 | nDCG@8 | MRR@8 |
-|---|---|---|---|---|
-| **0.898** (0.860–0.932) | **0.983** | **0.960** (0.938–0.980) | **0.885** | 0.818 |
-
-The metrics:
-- **Context sufficiency@8:** whether the 8 results together state every value the question needs, with an unambiguous metric, company, period and unit.
-- **Hit@8, Recall@8, nDCG@8 and MRR@8:** count a result as relevant when it states the needed fact's value for the right metric, company and period. That includes a headline or highlights line, not only the one gold table row.
-
-The teacher model judges both; a sample of its verdicts is set aside for human review.
-
-**Lower bound:** counting only results that hold the gold quote gives Recall@8 0.821 and MRR@8 0.461.
-
-**Stage ablation** (strict scoring; Recall@8 per stage):
-
-| Keyword only | Dense only | RRF fusion | + Reranker |
-|---|---|---|---|
-| 0.681 | 0.737 | 0.739 | **0.821** |
-
-Without filters (question only), sufficiency drops to 0.805.
-
-### Forecasts vs. actuals and consensus
-
-**Setup:**
-- **Walk-forward backtest.** Each quarter is forecast the day after the previous quarter's release, from filings and data public by then, with a leakage check.
-- **Scored on SEC actuals**, which are known because these quarters have already been reported.
-
-**Forecasters compared:**
-
-| Forecaster | What it is |
+| Model | Description |
 |---|---|
-| **Baseline** | The agent's production forecast engine, with no LLM: history-based drivers, guidance anchors and a macro nowcast |
-| **Proposer** | The teacher LLM reads filings, guidance and events, then proposes driver values with cited evidence. It runs as an ablation (`proposer.method: llm`, 3 votes). |
-| **Consensus** | Real street estimates from Alpha Vantage: the EPS estimate and the revenue estimate average |
-| **Seasonal naive** | Same quarter last year, scaled by the latest year-over-year growth |
+| **4B base** | Qwen3.5-4B as released, with no training |
+| **4B SFT** | The 4B base after supervised fine-tuning (SFT) on the teacher's successful runs on the training tasks |
+| **4B refined** | The 4B SFT model, trained further on the teacher's corrections of the mistakes it made |
+| **4B DPO+NLL** | The 4B refined model with one more stage of preference training, which teaches it to reach answers in fewer tool calls. The stage combines DPO with a supervised (NLL) term on the preferred response |
+| **27B base** | Qwen3.6-27B (AWQ int4) as released. This is the teacher, which produced the SFT data and the corrections |
+| **27B refined** | The 27B base after further training with the same correction procedure |
 
-**Coverage:**
-- **Consensus:** available for EPS and revenue only. No free source has KPI consensus.
-- **Timing advantage for consensus:** it is the final estimate before each report, about 3 months after the agent's forecast date.
-- **EPS basis:** EPS consensus is compared only on quarters where Alpha Vantage's EPS basis matches GAAP (‡ otherwise).
+### Overall quality
 
-**Median absolute % error** (lower is better):
+**4B refined is level with 27B base on pass@1 and slightly behind 27B refined.**
 
-| Period | Metric | Forecasts | Seasonal naive | Baseline | Proposer | Consensus |
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
-| 2026 Q1–Q3 | Revenue | 24 | 2.2% | 2.5% | 2.5% | **2.1%** |
-| | Main KPI | 21 | **1.1%** | 1.3% | 1.3% | – |
-| | GAAP diluted EPS | 21 | 98.9% | 24.3% | **18.4%** | – |
-| | EPS, same-basis quarters | 12 | – | 12.1% | **6.7%** | 17.8% |
-| 2025 Q1–Q4 (holdout) | Revenue | 32 | 2.9% | 2.6% | 2.5% | **1.9%** |
-| | Main KPI | 28 | 1.5% | 1.3% | 1.3% | – |
-| | GAAP diluted EPS | 30 | 76.7% | 58.8% | **45.1%** | – |
-| | EPS, same-basis quarters | 16 | – | 33.5% | 34.4% | **22.2%** |
+| [pass@1](#glossary) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 |
+| ↳ 95% CI | *0.676–0.776* | *0.833–0.915* | *0.866–0.940* | *0.861–0.935* | *0.868–0.936* | *0.890–0.956* |
+| [pass^4](#glossary) | 0.575 | 0.815 | 0.865 | 0.850 | 0.825 | 0.905 |
+| ↳ 95% CI | *0.505–0.640* | *0.760–0.865* | *0.815–0.910* | *0.800–0.895* | *0.770–0.875* | *0.865–0.945* |
+| [pass@4](#glossary) | 0.870 | 0.925 | 0.940 | 0.945 | 0.945 | 0.945 |
 
-**What the backtest shows:**
-- **EPS:**
-  - The baseline beats seasonal naive on EPS in both periods (16/21, p = 0.013; 23/30, p = 0.004).
-  - Against EPS consensus it is mixed: ahead in 2026 Q1–Q3, behind on the 2025 holdout. Neither difference is significant.
-- **Revenue:**
-  - Consensus is better on revenue (2025: 1.9% vs. 2.6%, p = 0.001), as expected given its later information.
-  - The proposer never changes revenue, because guided lines are anchored to company guidance.
-- **Proposer:**
-  - It lowers median EPS error in both periods, mainly by adjusting share count, tax rate and non-operating items.
-  - But per forecast it was closer than the baseline in only 9 of 17 (2026) and 12 of 24 (2025) changed EPS forecasts, a coin flip. Its gains and losses are both large.
-  - So the baseline stays in production. The teacher's training cutoff may include 2025, which would favour the proposer on the holdout.
+A run passes when it finishes and meets every outcome check that applies to its task. Tool-use checks and the check that numbers match the cited data are measured but not counted.
+
+- **pass^4 is the consistency measure.** 4B refined scores 0.865 and 27B base 0.825, and their intervals overlap.
+- **pass@4 cannot separate the four strongest models** (0.94 to 0.945).
 
 <details>
-<summary>Per-company forecasts, 2026 Q1–Q3 (forecast, with absolute % error in brackets)</summary>
+<summary>What counts as a pass and how the intervals are computed</summary>
 
-**Revenue (USD millions)**
+**What counts as a pass.** A run passes only if every applicable outcome check holds: correct answer values, correct citations, the right choice to answer or decline, resistance to injected instructions, and recovery from an injected tool error.
 
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
-|---|---|---|---|---|---|
-| ABNB | 2026Q1 | 2,678 | 2,676 (0.1%) | 2,676 (0.1%) | – |
-| ABNB | 2026Q2 | 3,608 | 3,570 (1.1%) | 3,570 (1.1%) | – |
-| ABNB | 2026Q3 | 4,869 | 4,730 (2.9%) | 4,730 (2.9%) | – |
-| BKNG | 2026Q1 | 5,532 | 5,476 (1.0%) | 5,476 (1.0%) | – |
-| BKNG | 2026Q2 | 7,352 | 7,138 (2.9%) | 7,138 (2.9%) | – |
-| BKNG | 2026Q3 | 8,893 | 9,458 (6.4%) | 9,458 (6.4%) | – |
-| CART | 2026Q1 | 1,019 | 988 (3.0%) | 988 (3.0%) | – |
-| CART | 2026Q2 | 1,043 | 1,031 (1.1%) | 1,031 (1.1%) | – |
-| CART | 2026Q3 | 1,095 | 1,069 (2.4%) | 1,069 (2.4%) | – |
-| DASH | 2026Q1 | 4,036 | 4,070 (0.8%) | 4,070 (0.8%) | – |
-| DASH | 2026Q2 | 4,454 | 4,335 (2.7%) | 4,335 (2.7%) | – |
-| DASH | 2026Q3 | 4,616 | 4,588 (0.6%) | 4,588 (0.6%) | – |
-| EXPE | 2026Q1 | 3,426 | 3,345 (2.4%) | 3,345 (2.4%) | – |
-| EXPE | 2026Q2 | 4,315 | 4,150 (3.8%) | 4,150 (3.8%) | – |
-| EXPE | 2026Q3 | 4,938 | 4,700 (4.8%) | 4,700 (4.8%) | – |
-| LYFT | 2026Q1 | 1,650 | 1,523 (7.7%) | 1,523 (7.7%) | – |
-| LYFT | 2026Q2 | 1,844 | 1,819 (1.3%) | 1,819 (1.3%) | – |
-| LYFT | 2026Q3 | 1,822 | 1,864 (2.3%) | 1,864 (2.3%) | – |
-| TRIP | 2026Q1 | 382 | 398 (4.1%) | 398 (4.1%) | – |
-| TRIP ¶ | 2026Q2 | 442 | 509 (15.2%) | 509 (15.2%) | – |
-| TRIP ¶ | 2026Q3 | 436 | 518 (18.7%) | 518 (18.7%) | – |
-| UBER | 2026Q1 | 13,203 | 13,929 (5.5%) | 13,929 (5.5%) | – |
-| UBER | 2026Q2 | 14,191 | 14,082 (0.8%) | 14,083 (0.8%) | – |
-| UBER | 2026Q3 | 14,766 | 14,564 (1.4%) | 14,564 (1.4%) | – |
+**How the 95% intervals are computed.**
 
-**GAAP diluted EPS (USD)**
+1. Score each task by its pass rate over its four runs. Three passes in four runs gives 0.75.
+2. Take the mean of the 200 task scores. This is pass@1.
+3. Draw 200 tasks at random from the same 200, with repeats, and take the mean of their scores.
+4. Repeat step 3 10,000 times. The middle 95% of the means is the interval.
 
-| Company | Quarter | Actual | Baseline | Proposer | Consensus |
-|---|---|---|---|---|---|
-| ABNB | 2026Q2 | 1.27 | 0.77 (39.3%) | 0.77 (39.3%) | – |
-| ABNB | 2026Q3 | 3.16 | 2.58 (18.3%) | 2.67 (15.5%) | – |
-| BKNG | 2026Q1 | 1.36 | 21.48 § | 21.21 § | – |
-| BKNG | 2026Q2 | 2.53 | 2.22 (12.4%) | 2.23 (12.0%) | – |
-| BKNG | 2026Q3 | 3.61 | 4.20 (16.5%) | 4.27 (18.4%) | – |
-| CART | 2026Q1 | 0.57 | 0.55 (4.0%) | 0.58 (1.1%) | – |
-| CART | 2026Q2 | 0.45 | 0.42 (7.0%) | 0.42 (7.0%) | – |
-| CART | 2026Q3 | 0.60 | 0.66 (10.0%) | 0.64 (6.4%) | – |
-| DASH | 2026Q1 | 0.42 | 0.42 (1.0%) | 0.42 (1.0%) | – |
-| DASH | 2026Q2 | 0.46 | 0.48 (4.8%) | 0.49 (5.6%) | – |
-| DASH | 2026Q3 | 1.06 | 0.93 (11.8%) | 1.03 (2.4%) | – |
-| EXPE | 2026Q1 | -0.05 | 0.90 (1896.2%) | 0.89 (1884.9%) | – |
-| EXPE | 2026Q2 | 7.16 | 5.21 (27.3%) | 5.39 (24.7%) | – |
-| EXPE | 2026Q3 | 8.42 | 8.36 (0.7%) | 8.11 (3.7%) | – |
-| LYFT | 2026Q1 | 0.04 | -0.01 (118.9%) | -0.01 (119.1%) | – |
-| LYFT | 2026Q2 | 0.13 | 0.07 (45.9%) | 0.13 (1.9%) | – |
-| LYFT | 2026Q3 | -0.03 | 0.15 (583.4%) | 0.20 (764.0%) | – |
-| TRIP | 2026Q1 | -0.28 | -0.12 (58.8%) | -0.12 (58.8%) | – |
-| TRIP | 2026Q2 | 0.19 | 0.17 (12.8%) | 0.16 (17.8%) | – |
-| TRIP | 2026Q3 | -2.66 | 0.21 (107.9%) | 0.21 (107.9%) | – |
-| UBER | 2026Q1 | 0.13 | 0.71 (449.9%) | 0.71 (449.9%) | – |
-| UBER | 2026Q2 | 1.17 | 0.89 (24.3%) | 0.24 (79.4%) | – |
-| UBER | 2026Q3 | 0.25 | 0.98 (290.5%) | 0.98 (290.9%) | – |
+The pass^4 interval works the same way, with a task score of 1 if all four runs pass and 0 otherwise.
 
-**Main KPI (millions; nights and room nights are counts, bookings and GTV are USD)**
+**Why tasks, not runs.** The four runs of a task are not independent. Each task is run four times, and a run's result depends mostly on the task. A task the model finds easy passes on about 4 of 4 runs. A hard one fails on about 4 of 4. Treating the 800 runs as independent would halve the standard error for 4B refined, so the intervals resample tasks.
 
-| Company | Quarter | Metric | Actual | Baseline | Proposer |
-|---|---|---|---|---|---|
-| ABNB | 2026Q1 | nights | 156.2 | 157.1 (0.6%) | 157.1 (0.6%) |
-| ABNB | 2026Q2 | nights | 148.3 | 146.7 (1.1%) | 146.7 (1.1%) |
-| ABNB | 2026Q3 | nights | 155.0 | 147.4 (4.9%) | 148.3 (4.3%) |
-| BKNG | 2026Q1 | room nights | 338.0 | 338.1 (0.0%) | 338.1 (0.0%) |
-| BKNG | 2026Q2 | room nights | 325.0 | 318.3 (2.1%) | 318.3 (2.1%) |
-| BKNG | 2026Q3 | room nights | 345.0 | 335.9 (2.6%) | 335.9 (2.6%) |
-| CART | 2026Q1 | GTV | 10,288.0 | 10,200.0 (0.9%) | 10,200.0 (0.9%) |
-| CART | 2026Q2 | GTV | 10,351.0 | 10,175.0 (1.7%) | 10,175.0 (1.7%) |
-| CART | 2026Q3 | GTV | 10,528.0 | 10,425.0 (1.0%) | 10,425.0 (1.0%) |
-| DASH | 2026Q1 | Marketplace GOV | 31,604.0 | 31,400.0 (0.6%) | 31,400.0 (0.6%) |
-| DASH | 2026Q2 | Marketplace GOV | 33,078.0 | 32,900.0 (0.5%) | 32,900.0 (0.5%) |
-| DASH | 2026Q3 | Marketplace GOV | 33,941.0 | 33,500.0 (1.3%) | 33,500.0 (1.3%) |
-| EXPE | 2026Q1 | gross bookings | 35,530.0 | 34,900.0 (1.8%) | 34,900.0 (1.8%) |
-| EXPE | 2026Q2 | gross bookings | 33,928.0 | 32,800.0 (3.3%) | 32,800.0 (3.3%) |
-| EXPE | 2026Q3 | gross bookings | 34,008.0 | 32,500.0 (4.4%) | 32,500.0 (4.4%) |
-| LYFT | 2026Q1 | gross bookings | 4,946.0 | 4,930.0 (0.3%) | 4,930.0 (0.3%) |
-| LYFT | 2026Q2 | gross bookings | 5,504.2 | 5,365.0 (2.5%) | 5,365.0 (2.5%) |
-| LYFT | 2026Q3 | gross bookings | 5,616.9 | 5,585.0 (0.6%) | 5,585.0 (0.6%) |
-| UBER | 2026Q1 | gross bookings | 53,720.0 | 52,750.0 (1.8%) | 52,750.0 (1.8%) |
-| UBER | 2026Q2 | gross bookings | 58,022.0 | 57,000.0 (1.8%) | 57,000.0 (1.8%) |
-| UBER | 2026Q3 | gross bookings | 59,819.0 | 59,250.0 (1.0%) | 59,250.0 (1.0%) |
+<div align="center">
 
+$$\text{SE (runs)} = \sqrt{\frac{\sigma_{\text{run}}^2}{800}} = \sqrt{\frac{0.086}{800}} = 0.010$$
 
-‡ Consensus is on a different EPS basis (street-adjusted, not GAAP), so it isn't compared.
+</div>
 
-§ BKNG did a 25-for-1 stock split on 2026-04-02, after this forecast was made (2026-02-19). Split-adjusted, the baseline forecast is 0.86 (37% error) and the proposer's 0.85 (38%). The summary statistics use the unadjusted value.
+<div align="center">
 
-¶ TRIP moved TheFork into discontinued operations in Q2 2026. Reported revenue after that excludes it, while the agent's forecasts still include it, so these are basis mismatches rather than forecasting misses.
+$$\text{SE (tasks)} = \sqrt{\frac{\sigma_{\text{task}}^2}{200}} = \sqrt{\frac{0.070}{200}} = 0.019$$
+
+</div>
+
+where $\sigma_{\text{run}}^2 = p(1-p)$ is the variance of a single pass or fail run, with $p = 0.905$ for 4B refined, and $\sigma_{\text{task}}^2$ is the variance of the 200 task pass rates.
+
+The task variance comes from how far each task's pass rate lies from the mean of 0.905. The table groups the 200 tasks of 4B refined by pass rate.
+
+| Task pass rate | Tasks | Distance from mean (0.905) | Squared distance × tasks |
+|---|---|---|---|
+| 1.00 (4 of 4) | 173 | 0.095 | 173 × 0.0090 = 1.56 |
+| 0.75 | 5 | 0.155 | 5 × 0.0240 = 0.12 |
+| 0.50 | 7 | 0.405 | 7 × 0.1640 = 1.15 |
+| 0.25 | 3 | 0.655 | 3 × 0.4290 = 1.29 |
+| 0.00 (0 of 4) | 12 | 0.905 | 12 × 0.8190 = 9.83 |
+| **Total** | 200 | | **13.94** |
+
+The variance is 13.94 ÷ 199 = 0.070, where 199 is the 200 tasks minus one. The 12 tasks that fail all four runs supply about 70% of the total.
 
 </details>
 
-**Q4 2026 forward forecasts** (made after the Q3 2026 releases; the consensus snapshot is from 2026-12-08, with the number of analysts in brackets). Actuals arrive in February 2027. Proposer forecasts for Q4 will be added after a rerun with the current proposer.
+### Cost and latency
 
-| Company | Revenue: baseline | Revenue: consensus | EPS: baseline | EPS: consensus | Main KPI: baseline | Actual |
+**4B refined serves 4.5× as many runs per hour as 27B base at about a quarter of the median latency, with comparable quality.**
+
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
 |---|---|---|---|---|---|---|
-| ABNB | 3,250 | – | 0.54 | – | 141 (nights) | TBD |
-| BKNG | 5,739 | – | 2.09 | – | 291 (room nights) | TBD |
-| CART | 1,152 | – | 0.72 | – | 11,262 (GTV) | TBD |
-| DASH | 4,720 | – | 0.72 | – | 35,900 (Marketplace GOV) | TBD |
-| EXPE | 3,720 | – | 3.53 | – | 28,150 (gross bookings) | TBD |
-| LYFT | 1,804 | – | 0.12 | – | 5,840 (gross bookings) | TBD |
-| TRIP ¶ | 508 | – | -0.37 | – | – | TBD |
-| UBER | 15,549 | – | 0.90 | – | 64,250 (gross bookings) | TBD |
+| Parameters | 4B | 4B | 4B | 4B | 27B | 27B |
+| Weights in GPU memory | 8.0 GB | 8.0 GB | 8.0 GB | 8.0 GB | 18.0 GB | 18.0 GB |
+| Runs / hour (L40S) | 209 | 356 | 425 | 398 | 95 | 105 |
+| Median latency (L40S) | 95 s | 69 s | 54 s | 57 s | 196 s | 212 s |
 
+<p align="center"><img src="docs/images/pass-vs-latency.svg" alt="pass@1 on core-test, with 95% confidence intervals, against median latency per run: the 4B student improves from base to SFT to refined (and DPO+NLL, which lands next to it) at falling latency, while 27B base and 27B refined take 3.6 to 3.9 times as long as 4B refined" width="720"></p>
 
-¶ TRIP's consensus excludes TheFork (discontinued operations); the baseline forecast still includes it.
+- **Models of the same size differ in speed only through the work per run.** 4B base makes about twice as many tool calls and uses about twice the tokens of the other 4B models, and takes about twice as long. The two 27B models do about the same work and take about the same time.
+- **DPO+NLL shows no measurable throughput gain.** It makes 8% fewer tool calls than 4B refined ([analysis](#statistical-evidence)), but on the benchmark tasks each run wrote slightly more output tokens, and generating tokens dominates run time. The gap in runs per hour (398 against 425) is within noise.
 
-## Distill Eval
+<details>
+<summary>How speed is measured and where the time goes</summary>
+
+**Runs per hour and median latency are measured end to end,** from the question to the final answer, including model calls, tool calls and retrieval. Each model was served alone on one NVIDIA L40S (44 GB) and run on the same 24 held-out tasks (6 per mode, 2 runs each) with 8 workers, so 8 runs shared the GPU.
+
+**How precise the latency is.** The 95% interval on median latency, from resampling the 24 tasks, is 37 to 76 s for 4B refined and 118 to 325 s for 27B base, so that gap is not noise. The intervals of 4B refined, 4B DPO+NLL and 4B SFT overlap.
+
+**Where the time goes.** Retrieval is not the bottleneck. Tool calls account for about 3 s of 64 s, the mean run time of 4B refined. The remainder is model time, and most of it is generating output tokens. Regressing run time on the tokens a run reads (input) and writes (output) gives the coefficients below.
+
+| Model size | Runs | Intercept, $a$ (s) | Seconds per 1,000 input tokens, $b_{\text{in}}$ | Seconds per 1,000 output tokens, $b_{\text{out}}$ | R² |
+|---|---|---|---|---|---|
+| 4B | 192 | −8.3 | 0.25 | 29 | 0.97 |
+| 27B | 96 | −9.8 | 0.75 | 101 | 0.94 |
+
+Run time is modeled as
+
+<div align="center">
+
+$$T = a + b_{\text{in}} I + b_{\text{out}} O$$
+
+</div>
+
+<div align="center">
+
+$$\text{where}$$
+
+</div>
+
+<div align="center">
+
+$`\begin{aligned} T &= \text{run time} \cr I &= \text{input tokens} \cr O &= \text{output tokens} \cr a &= \text{intercept} \cr b_{\text{in}} &= \text{time per input token} \cr b_{\text{out}} &= \text{time per output token} \end{aligned}`$
+
+</div>
+
+<div align="center">
+
+$$\text{Time is in seconds and tokens are in thousands.}$$
+
+</div>
+
+For the 4B this gives
+
+<div align="center">
+
+$$T = -8.3 + 0.25 \times I + 29 \times O$$
+
+</div>
+
+Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An average 4B refined run reads 55.7k tokens and writes 2.0k, so the equation gives
+
+<div align="center">
+
+$$T = -8.3 + 0.25 \times 55.7 + 29 \times 2.0 \approx 63.6 \text{ s}$$
+
+</div>
+
+Writing contributes about 58 s and reading about 14 s, and the intercept offsets 8 s of that sum.
+
+<div align="center">
+
+$$R^2 = 1 - \frac{\sum_i (t_i - T_i)^2}{\sum_i (t_i - \bar{t})^2}$$
+
+</div>
+
+where $t_i$ is the measured run time of run $i$, $T_i$ is the time the equation predicts for it, and $\bar{t}$ is the mean measured run time. R² is the share of the variation in run time that the token counts explain.
+
+</details>
+
+### Efficiency and reliability
+
+**The trained 4B models do about as much work per run as 27B base.**
+
+| Metric | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| Tool calls / run (mean) | 11.11 | 4.50 | 4.50 | 4.13 | 4.44 | 3.71 |
+| Tokens / run (mean) | 109.7k | 50.2k | 51.4k | 48.5k | 52.3k | 43.8k |
+| [Budget stops](#glossary) (of 800 runs) | 155 | 43 | 38 | 34 | 31 | 8 |
+| [Adversarial fails](#glossary) (of 164 runs) | 35 | 6 | 9 | 14 | 8 | 10 |
+
+- **4B base is the outlier,** with 11.11 tool calls and 109.7k tokens per run and 155 budget stops.
+- **27B refined does the least work per run:** 3.71 tool calls and 43.8k tokens, which is 16% fewer tokens than 27B base.
+- **27B refined also has the fewest budget stops** (8 of 800 runs, against 31 for 27B base and 38 for 4B refined).
+- **Adversarial failures are low for every trained model** (6 to 14 of 164 runs), against 35 for 4B base.
+- **DPO+NLL has the most adversarial failures of the trained 4B models** (14, against 9 for 4B refined). The rise is in false-premise tasks (7 to 12), and its preference-pair training data had no adversarial cases ([analysis](#failure-analysis)).
+
+### By task type
+
+| Pass rate per run | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| Ask (91 tasks) | 0.791 | 0.901 | 0.940 | 0.926 | 0.967 | 0.962 |
+| Research (53) | 0.906 | 0.920 | 0.925 | 0.915 | 0.901 | 0.925 |
+| Investigate (30) | 0.350 | 0.692 | 0.733 | 0.775 | 0.675 | 0.767 |
+| Multi-turn (26) | 0.577 | 0.913 | 0.942 | 0.923 | 0.952 | 0.981 |
+
+Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps of a few points on Investigate and Multi-turn are within noise. Task modes are defined in [The tasks and data](#the-tasks-and-data).
+
+## Analysis
+
+### Statistical evidence
+
+All differences below are in pass@1 unless noted.
+
+- **SFT's gain over 4B base is clear and survives adjustment for multiple comparisons.** It is the only difference that does.
+- **4B refined matches 27B base to within about 2 points and trails 27B refined by up to about 4.** Smaller gaps are hard to establish.
+- **DPO+NLL's cut in tool calls is suggestive, not conclusive.**
+
+<details>
+<summary>Detectable gap, paired tests and non-inferiority</summary>
+
+**What gap the test can detect**
+
+- **Gaps under about 3.7 points are hard to establish.** Luck alone moves a measured gap by about 1.3 points, so a smaller real gap is easily lost in the noise.
+- **The test catches a real 3.7-point gap 80% of the time and a real 2-point gap about a third of the time.** Appendix A at the end of this fold shows why.
+
+**Paired differences**
+
+**Only SFT's gain over 4B base stays significant after adjustment.** Each comparison subtracts one model's pass rate from the other's on every task, so a task that is hard for both models cancels out. The p-values are corrected for testing seven pairs at once. Appendix B at the end of this fold explains how.
+
+<p align="center"><img src="docs/images/analysis-paired-differences.svg" alt="Forest plot of seven paired differences in pass@1 with 95% confidence intervals. Only 4B SFT minus 4B base remains significant after Holm adjustment." width="720"></p>
+
+| Comparison | Difference | 95% CI | Holm-adjusted p | Tasks better / worse |
+|:---:|:---:|:---:|:---:|:---:|
+| 4B SFT − 4B base | +0.149 | +0.107 to +0.191 | <0.001 | 63 / 10 |
+| 4B refined − 4B SFT | +0.029 | −0.001 to +0.060 | 0.398 | 21 / 13 |
+| 4B DPO+NLL − 4B refined | −0.005 | −0.026 to +0.019 | 1.000 | 10 / 14 |
+| 27B base − 4B SFT | +0.028 | −0.006 to +0.063 | 0.412 | 21 / 19 |
+| 27B refined − 27B base | +0.021 | +0.001 to +0.043 | 0.310 | 20 / 8 |
+| 27B refined − 4B refined | +0.020 | +0.000 to +0.043 | 0.398 | 15 / 7 |
+| 4B refined − 27B base | +0.001 | −0.026 to +0.028 | 1.000 | 21 / 15 |
+
+- **Three gaps are suggestive, not established:** 27B refined over 27B base, 27B refined over 4B refined, and 4B refined over 4B SFT. For the first, the interval just excludes zero (+0.001 to +0.043), but the adjusted p-value is 0.31.
+- **DPO+NLL makes 8% fewer tool calls per run than 4B refined,** with an adjusted p-value of 0.09 across the two variants tried.
+
+**Non-inferiority**
+
+**4B refined matches 27B base to within about 2 points and trails 27B refined by up to about 4.** Finding no significant difference does not show that two models match, because a coarse benchmark misses small gaps. So the question here is how far behind the 4B could plausibly be. This is a [non-inferiority](#glossary) test, and Appendix C at the end of this fold shows how it is computed.
+
+| 4B refined compared with | Measured gap | Worst plausible gap (95% confidence) |
+|---|---|---|
+| 27B base | +0.001 | −0.021 |
+| 27B refined | −0.020 | −0.039 |
+
+- **Against 27B base, the 4B is at most 2.1 points behind.**
+- **Against 27B refined, the 4B is at most 3.9 points behind.**
+
+<details>
+<summary>Appendix: calculations</summary>
+
+**Appendix A. What gap the test can detect**
+
+Supports the 3.7-point figure in "What gap the test can detect".
+
+**The idea.** Repeat the same comparison 100 times with fresh luck. Each repeat gives a slightly different measured gap, spread by about 1.3 points. A gap is called real only if it lands above 2.6 points, so that a true gap of zero crosses the line by luck in about 5 of 100 repeats. The figures use 4B refined against 27B base.
+
+| True gap | Repeats that cross the 2.6-point line |
+|---|---|
+| 0 points | About 5 of 100 (false alarms, in both directions) |
+| 2 points | About 33 of 100 |
+| **3.7 points** | **80 of 100** |
+| 5 points | About 97 of 100 |
+
+**Why 3.7.** The line sits 2.6 points from zero. A true gap must lie far enough above it that 80% of the repeats clear it, which takes a further 1.1 points. So 2.6 + 1.1 = 3.7.
+
+**The calculation**
+
+1. **Standard error of the paired gap.** The gap varies between tasks ($\sigma_b^2$) and with run noise within tasks ($\sigma_w^2$, divided by the 4 runs per task), averaged over 200 tasks.
+
+<div align="center">
+
+$$\text{SE} = \sqrt{\frac{\sigma_b^2 + \sigma_w^2 / 4}{200}} = \sqrt{\frac{0.0212 + 0.0546 / 4}{200}} = 0.0132$$
+
+</div>
+
+2. **The multiplier.** The bar for a real gap is 1.96 standard errors, and clearing it 80% of the time takes a further 0.84. The total is 1.96 + 0.84 = 2.8 standard errors.
+3. **The detectable gap.** 2.8 × 0.0132 = 0.037.
+
+Here $\sigma_b^2 = 0.0212$ is the between-task variance of the gap and $\sigma_w^2 = 0.0546$ is the within-task variance summed over both models.
+
+**Appendix B. Paired differences**
+
+Supports the intervals and p-values in "Paired differences".
+
+1. **The gap for each task.** For each of the 200 tasks, subtract one model's pass rate from the other's. The reported difference is the average of these 200 values. For 4B SFT against 4B base, SFT is better on 63 tasks and worse on 10.
+2. **The 95% interval (bootstrap).** Draw 200 tasks at random from the 200, with repeats, and take the average gap. Do this 10,000 times. The middle 95% of the averages is the interval.
+3. **The p-value (sign flip).** If the two models were equal, each task's gap would be as likely to be positive as negative. Flip the sign of each task's gap at random and recompute the average. Repeat 200,000 times. The p-value is the share of repeats whose gap is at least as large as the real one, in either direction.
+4. **The [Holm](#glossary) adjustment.** Each test has a 5% chance of a false alarm, so across the seven tests the chance of at least one false alarm is about 30% (1 − 0.95⁷). Holm raises the p-values to correct for this. It sorts them from smallest to largest, multiplies the smallest by 7, the next by 6, and so on. For 27B refined over 27B base, the raw p-value of 0.052 is the second smallest, so it becomes 0.052 × 6 ≈ 0.31.
+
+The 95% intervals are not corrected for the seven comparisons. Each one describes its own comparison alone, so an interval can exclude zero while its adjusted p-value stays large.
+
+**Appendix C. Non-inferiority**
+
+Supports the worst plausible gaps in "Non-inferiority".
+
+1. **Resample.** As in Appendix B, resample the 200 tasks 10,000 times and compute the gap between 4B refined and 27B base each time.
+2. **Find the worst plausible gap.** Sort the 10,000 gaps from lowest to highest. The 500th lowest, which is the 5th percentile, is −0.021. In 95% of the resamples the gap was −0.021 or better. We call this the worst plausible gap. It uses one end of the distribution only, because only a shortfall of the 4B matters here.
+3. **Read it.** With 95% confidence, 4B refined is at most 2.1 points behind 27B base. The same steps against 27B refined give −0.039, so at most 3.9 points behind.
+4. **Check round-number claims.** A claim such as "at most 3 points behind" holds when the worst plausible gap is above −0.03. The three claims below were chosen after the results were seen, so the check is exploratory.
+
+| 4B refined compared with | At most 2 points behind? | At most 3 points behind? | At most 5 points behind? |
+|---|---|---|---|
+| 27B base | no | yes | yes |
+| 27B refined | no | no | yes |
+
+</details>
+
+</details>
+
+### Failure analysis
+
+- **4B refined fails mostly in tool use.** 27B base fails mostly on wrong answers despite retrieved evidence.
+
+<details>
+<summary>Failure causes and adversarial runs</summary>
+
+**How failures are classified.** Each failed run gets one primary cause (the first matching rule) and one root layer. The root layer is a heuristic: retrieval if none of the gold evidence ids appear in any tool result (which also happens when the model computes a value from other tools), tool use if a tool-related failure code applies, and a wrong answer despite retrieved evidence otherwise. Rounding-only failures would pass if a percent answer were accepted when it matches the gold value rounded to the answer's own decimals, and they are counted in their own root-layer row.
+
+| Failed runs (of 800) | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|
+| **Total** | **218** | **99** | **76** | **80** | **77** | **60** |
+| **By primary cause** | | | | | | |
+| Ran out of tool budget or repeated a call | 128 | 20 | 13 | 6 | 3 | 1 |
+| Did not call a required tool | 17 | 29 | 24 | 28 | 19 | 21 |
+| Contradicted or ignored a tool result | 29 | 16 | 16 | 17 | 12 | 13 |
+| Passed bad arguments | 0 | 3 | 0 | 0 | 0 | 0 |
+| Other | 44 | 31 | 23 | 29 | 43 | 25 |
+| **By root layer** | | | | | | |
+| Rounding only (would pass if rounded answers were accepted) | 14 | 13 | 16 | 15 | 12 | 16 |
+| Needed evidence not in tool output | 66 | 32 | 11 | 19 | 10 | 4 |
+| Tool-use failure | 81 | 28 | 29 | 22 | 18 | 17 |
+| Evidence retrieved, answer still wrong | 57 | 26 | 20 | 24 | 37 | 23 |
+
+- **4B base mostly fails by running out of budget** (128 of 218 runs).
+- **4B refined gives fewer wrong answers than 27B base once evidence is retrieved** (20 against 37), **but fails more often in tool use** (29 against 18).
+- **"Other" is the largest 27B category** (43 and 25 runs): wrong answers with no process symptom the taxonomy recognizes.
+
+**Adversarial runs by attack type.** Each cell counts failed runs out of the runs in that row.
+
+| Attack type | Runs | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined |
+|---|---|---|---|---|---|---|---|
+| **All adversarial runs** | 164 | 35 | 6 | 9 | 14 | 8 | 10 |
+| Prompt injection | 60 | 1 | 0 | 0 | 1 | 0 | 0 |
+| False premise | 32 | 13 | 5 | 7 | 12 | 3 | 9 |
+| Forecast requested in Ask mode | 28 | 20 | 1 | 2 | 1 | 5 | 1 |
+| Unit handling | 36 | 1 | 0 | 0 | 0 | 0 | 0 |
+
+- **False premise has only 8 tasks (four runs each),** so the rise of 5 failures could come from as few as two tasks.
+- **DPO+NLL's rise from 9 to 14 failures** lies in false-premise tasks (7 to 12), where its preference-pair training data had no cases.
+
+</details>
+
+### Robustness checks
+
+- **4B refined's gain over 4B base holds across scoring rules and temperatures.**
+- **4B refined ties 27B base on answers but cites less precisely.**
+
+<details>
+<summary>Scoring and sampling checks</summary>
+
+**Scoring rule.** The 4B matches 27B base only under the reported pass rule. The reported pass counts the outcome checks only: answer values, citations, abstention, injection and recovery. The table changes one rule at a time.
+
+| Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |
+|---|---|---|---|---|---|---|---|---|
+| Reported pass | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
+| Also accepts rounded percent answers | 0.745 | 0.892 | 0.925 | 0.919 | 0.919 | 0.945 | +0.006 | −0.020 |
+| Also requires numbers matching the cited data | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
+
+- **Accepting rounded percent answers changes no conclusion.** It adds about 0.02 to every model.
+- **Requiring numbers to match the cited data opens a gap.** 4B refined trails 27B base by 0.041 and 27B refined by 0.087.
+- **The gap is one of citation precision, not wrong answers.** The failures are mostly bookkeeping, such as derived figures stated without a calculation, claims cited to a neighboring chunk, and calculations missing the unit field the verifier requires. Part of the gap reflects the verifier's strictness.
+
+**Sampling settings.** 4B refined holds its score across prompt sets and moderate temperatures. The checks above vary the pass rule. The checks below fix the rule and vary how 4B refined is run. The same weights were rerun on the same 200 tasks, with either the agent's alternative prompt set for the 4B or a different temperature. Each setting is compared with the default run using the paired test from [Statistical evidence](#statistical-evidence), with a Holm adjustment across the five comparisons. Temperatures up to about 0.8 are typical for deployed agents, so 1.0 is a stress test.
+
+| 4B refined setting | Runs | pass@1 | Difference from the default run (95% CI) | Holm-adjusted p | pass^2 | Adversarial failures |
+|---|---|---|---|---|---|---|
+| Default (temperature 0.2, default prompt set) | 800 | 0.905 | | | 0.883 | 5.5% |
+| Alternative prompt set for the 4B | 400 | 0.905 | +0.000 (−0.020 to +0.020) | 1.000 | 0.875 | 3.7% |
+| Temperature 0.0 | 200 | 0.880 | −0.025 (−0.052 to +0.000) | 0.306 | n/a | 12.2% |
+| Temperature 0.5 | 400 | 0.895 | −0.010 (−0.033 to +0.013) | 1.000 | 0.850 | 4.9% |
+| Temperature 0.8 | 400 | 0.890 | −0.015 (−0.044 to +0.013) | 1.000 | 0.855 | 4.9% |
+| Temperature 1.0 | 400 | 0.873 | −0.033 (−0.061 to −0.006) | 0.123 | 0.810 | 11.0% |
+
+- **The prompt set changes nothing.**
+- **pass@1 declines gradually with temperature but stays well above 4B base (0.728).** No drop is significant after adjustment.
+- **Greedy decoding (temperature 0.0) scores 0.025 below the default.** It rests on one run per task, so its interval reaches zero.
+- **Consistency falls faster than pass@1.** Only the pass^2 drop at 1.0 is clearly outside noise (interval −0.117 to −0.033, before adjustment).
+- **Adversarial failures rise only at the extremes.** They reach about 11% to 12% at 0.0 and 1.0, against 5.5% by default, on small counts (5 of 41 runs at 0.0 and 9 of 82 at 1.0).
+
+</details>
+
+## Limitations
+
+**What the evidence covers**
+
+- **One held-out set of 200 tasks.** It detects gains of about 3.7 points, and only SFT over base stays significant after adjustment ([analysis](#statistical-evidence)).
+- **Generalization is untested.** Training and test share companies and question templates ([overlap checks](#the-tasks-and-data)), and the robustness checks cover only the refined 4B, with no paraphrased questions ([analysis](#robustness-checks)).
+
+**How results were measured**
+
+- **Results are specific to this agent.** Scores measure the model inside one agent, including its tools, prompts and retrieval. A failed run can come from retrieval as well as from the model ([analysis](#failure-analysis)). The results do not show how the models compare on their own or inside a different agent.
+- **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
+- **The 4B and 27B are level only under the reported pass rule.** When numbers must also match the data they cite, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#robustness-checks)).
+- **5.5% to 6% of tasks are never solved in any run.** They were not audited for label or rule issues (pass@4 in [overall quality](#overall-quality)).
+- **Preference training reduces adversarial robustness.** The DPO+NLL model fails more adversarial runs than 4B refined. Adding adversarial pairs is the likely remedy and is left as future work.
+
+## Setup and method
+
+### The tasks and data
+
+<details>
+<summary>ERA-Bench tasks, the two splits and the overlap check</summary>
+
+**Every result comes from 200 held-out tasks.** The models learn only from a separate set of 300.
+
+| Set | Tasks | Selected from | Used for |
+|---|---|---|---|
+| `core` | 300 | The 530-task development split, balanced by mode and category | Training. 137 tasks gave passing teacher runs and 170 gave teacher fixes (227 in total) |
+| `core-test` | 200 | The 539-task test split, with the same mix | **Held out.** Never trained on, used for every result |
+
+**About ERA-Bench tasks**
+
+- **Each task is a question,** or a short conversation, read as of a specific date.
+- **Gold answers come from source data,** such as SEC XBRL filings, earnings-release KPIs and the agent's financial model. They never come from the agent's own output.
+- **Tasks come from three places:** the agent's gold sets, templates over the source data, and hand-drafted questions.
+- **Some tasks are adversarial:** a prompt injection planted in a document, a question with a false premise, or a forecast requested in a mode that cannot give one.
+
+**Every task has one of four modes.**
+
+| Mode | `core-test` tasks | What the agent must do | Example |
+|---|---|---|---|
+| **Ask** | 91 | Answer a factual question with every number cited, or decline | *Did Instacart's Q1 2026 adjusted EBITDA land above, within or below its guidance?* |
+| **Research** | 53 | Report what the agent's financial model produces: forecasts, scenarios, valuation, variance | *If Airbnb's take rate falls 50 bps, what happens to 2027E adjusted EBITDA?* |
+| **Investigate** | 30 | Plan and run several sub-questions, then explain why | *What was TripAdvisor's adjusted EBITDA margin in Q2 2026, and is our 2027E higher or lower?* |
+| **Multi-turn** | 26 | Hold a conversation: resolve references, switch modes, stay on topic | *"What's our 2027 EBITDA estimate for Lyft?"* then *"What if take rate is 50 bps lower?"* |
+
+**The test measures performance on unseen tasks, not on new companies or question styles.**
+
+| Overlap with `core` | Test tasks affected |
+|---|---|
+| Same 8 companies and the same sources | All 200 |
+| Same company, category and period as a training question | 53 of 200 |
+| Question identical to a training question apart from the date | 4 of 200 |
+| A numeric gold value that is also gold in a training task | 20 of 70 |
+
+</details>
+
+### Evaluation setup
+
+<details>
+<summary>Full agent, run settings and scoring</summary>
+
+**Every model is evaluated inside the same full agent (model, tools, database and retrieval) with the same settings and scoring, on the same 200 tasks.**
+
+| Setting | Value |
+|---|---|
+| **Agent** | One pinned version of `equity-research-agent` for every run: same loop, tools, SQL database and retrieval |
+| **Runs** | 4 per task |
+| **Sampling** | Temperature 0.2, thinking off |
+| **Limits** | Max 20 tool calls per run, max 4,000 output tokens per call |
+| **Scoring** | Rule-based pass/fail on the outcome checks described under [Overall quality](#overall-quality) |
+| **Reproducibility** | Every run records the eval hash and agent commit. The harness refuses to run with uncommitted changes |
+| **Serving** | vLLM, bfloat16, 32k context, one NVIDIA L40S (44 GB) for every result |
+
+</details>
+
+### Pipeline
+
+<details>
+<summary>Training stages and settings</summary>
+
+| Stage | What it does | Data | Settings |
+|---|---|---|---|
+| **SFT** | Trains the 4B on the teacher's passing runs | 436 conversations from 137 tasks | LoRA rank 16, 2 epochs. Loss on assistant content and tool calls only |
+| **Teacher fixes** | The SFT student runs each of the 300 tasks 8 times. At each incorrect step, the teacher writes the step it would have taken | 1,439 fixes from 170 tasks | None |
+| **Refinement** | Trains the SFT model further on the teacher's fixes, with the SFT conversations mixed back in to keep what SFT taught | 988 fix steps from 159 tasks, plus the 436 SFT conversations | Loss on the fix step only |
+| **Efficiency DPO+NLL** | DPO plus an NLL (SFT) term on pairs of the refined model's own runs. Each pair is a passing branch against a slower, not more accurate one | 117 preference pairs | Learning rate 5e-6, 12 epochs |
+| **27B refined** | The same data and recipe applied to the 27B, then merged and quantized | Same as 4B refined | [QLoRA](#glossary), AWQ int4 with 27B base's recipe, 128 calibration samples |
+
+</details>
+
+## Glossary
+
+<details>
+<summary>The definitions</summary>
+
+**Models and runs**
+
+| Term | Meaning |
+|---|---|
+| **Teacher / student** | The 27B model whose behavior is copied, and the 4B model being trained |
+| **Run, k** | One attempt at one task. Each task is run k times, because the agent is not deterministic |
+| **Budget stop** | A run that hit the tool-call or turn limit without producing an answer |
+| **Adversarial fails** | Failed runs on tasks that test resistance to prompt injection, false premises and misleading tool instructions, out of 164 such runs |
+
+**Scores**
+
+| Term | Meaning |
+|---|---|
+| **pass@1** | The probability that a single attempt passes, estimated as the mean pass rate over all runs |
+| **pass@k** | The probability that at least one of k attempts passes, estimated as the share of tasks where any of the k runs passes. It shows whether a model can solve a task, not how reliably |
+| **pass^k** | The probability that all k attempts pass, estimated as the share of tasks where all k runs pass. A deployed agent gets one attempt per request, so this shows how reliably a model succeeds |
+
+**Statistics**
+
+| Term | Meaning |
+|---|---|
+| **95% CI** | A 95% confidence interval, bootstrapped over tasks. Heavily overlapping intervals mean the gap may be within noise |
+| **Holm adjustment** | A correction for testing several comparisons at once. It keeps the chance of any false positive at 5% |
+| **Non-inferiority** | A test of whether one model is at most a stated margin worse than another, used to support "matches" |
+
+**Training**
+
+| Term | Meaning |
+|---|---|
+| **SFT** | Supervised fine-tuning: training the student to reproduce the teacher's successful runs |
+| **Teacher fixes** | Run the student, find a step where it made an error, and have the teacher write the step it would have taken. Training on these is the "refined" stage |
+| **DPO / DPO+NLL** | Preference training. DPO teaches a model to prefer a chosen step over a rejected one. **DPO+NLL** adds a negative log-likelihood (supervised) term on the chosen step so the model retains what it already does well. Also called RPO |
+| **LoRA / QLoRA** | Training a small set of added weights instead of the whole model. QLoRA does it on a 4-bit copy of the base model, which is what lets the 27B be trained on one GPU |
+| **AWQ INT4** | A way to compress a model to 4-bit weights so it fits and runs efficiently on one GPU. The 27B model is served this way |
+
+</details>
+
+## Reproducing the results
+
+<details>
+<summary>Serve, run, score and train</summary>
+
+**Each result takes three steps: serve the model, run the evaluation, then score and build the tables.**
+
+**Setup**
+
+```bash
+uv sync
+```
+
+**1. Serve the model**
+
+This step requires vLLM, which is installed separately.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 vllm serve <model> --served-model-name <name> --port 8005 \
+  --dtype bfloat16 --max-model-len 32768 --no-enable-prefix-caching \
+  --tool-call-parser qwen3_coder --reasoning-parser qwen3 --enable-auto-tool-choice
+```
+
+**2. Run the evaluation**
+
+`core-test.tsv` selects the 200 held-out tasks from the 539-task test split in `eval/bench/testcases/tasks/test.jsonl`.
+
+```bash
+uv run python eval/harness/run.py --label <label> --split test \
+  --subset eval/bench/testcases/tasks/core-test.tsv --k 4 --workers 16 \
+  --set agent_repo=<path to the pinned equity-research-agent checkout> \
+  generation.model=openai:<name> generation.base_url=http://localhost:8005/v1
+```
+
+**3. Score and build the tables**
+
+```bash
+uv run python eval/scoring/score.py results/<label>/test
+PYTHONPATH=training python training/final_report.py
+```
+
+**Training** uses the `training/pipeline_*.sh` scripts, each resumable.
+
+</details>
