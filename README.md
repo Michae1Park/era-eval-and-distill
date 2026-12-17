@@ -126,11 +126,15 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 Run time is modeled as
 
-$$T = a + b_{\text{in}} I + b_{\text{out}} O$$
+```math
+T = a + b_{\text{in}} I + b_{\text{out}} O
+```
 
-$$\text{where}$$
+```math
+\text{where}
+```
 
-$$
+```math
 \begin{aligned}
 T &= \text{run time} \\
 I &= \text{input tokens} \\
@@ -139,21 +143,29 @@ a &= \text{intercept} \\
 b_{\text{in}} &= \text{time per input token} \\
 b_{\text{out}} &= \text{time per output token}
 \end{aligned}
-$$
+```
 
-$$\text{Time is in seconds and tokens are in thousands.}$$
+```math
+\text{Time is in seconds and tokens are in thousands.}
+```
 
 For the 4B this gives
 
-$$T = -8.3 + 0.25\,I + 29\,O$$
+```math
+T = -8.3 + 0.25\,I + 29\,O
+```
 
 Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An average 4B refined run reads 55.7k tokens and writes 2.0k, so the equation gives
 
-$$T = -8.3 + 0.25 \times 55.7 + 29 \times 2.0 \approx 63.6 \text{ s}$$
+```math
+T = -8.3 + 0.25 \times 55.7 + 29 \times 2.0 \approx 63.6 \text{ s}
+```
 
 Writing contributes about 58 s and reading about 14 s, and the intercept offsets 8 s of that sum.
 
-$$R^2 = 1 - \frac{\sum_i (t_i - T_i)^2}{\sum_i (t_i - \bar{t})^2}$$
+```math
+R^2 = 1 - \frac{\sum_i (t_i - T_i)^2}{\sum_i (t_i - \bar{t})^2}
+```
 
 where $t_i$ is the measured run time of run $i$, $T_i$ is the time the equation predicts for it, and $\bar{t}$ is the mean measured run time. R² is the share of the variation in run time that the token counts explain.
 
