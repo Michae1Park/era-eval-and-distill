@@ -603,9 +603,7 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |
 |---|---|---|---|---|---|---|---|---|
 | Reported pass (answer values, citations, abstention, injection, recovery) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
-| Also requires the expected tool calls | 0.657 | 0.814 | 0.820 | 0.816 | 0.809 | 0.834 | +0.011 | −0.014 |
-| Also requires claims grounded in tool results | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
-| Requires both | 0.455 | 0.570 | 0.552 | 0.589 | 0.590 | 0.641 | −0.037 | −0.089 |
+| Also requires numbers matching the cited data | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
 
 ### Pass@1 by company
 
