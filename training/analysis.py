@@ -2,11 +2,13 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from math import comb
 from pathlib import Path
 
 import numpy as np
 
+from rounding import rounding_only_failures, tolerant_pass_rate
 from stats import per_task
 
 RESULTS = Path("results")
@@ -247,7 +249,7 @@ PRIMARY_NAMES = {
     "stopped_early": "Stopped before calling all required tools",
     "unclassified": "Other",
 }
-ROOT_NAMES = {"retrieval": "Needed evidence never retrieved", "tool": "Tool-use failure", "reasoning": "Evidence retrieved, answer still wrong"}
+ROOT_NAMES = {"retrieval": "Needed evidence not in tool output", "tool": "Tool-use failure", "reasoning": "Evidence retrieved, answer still wrong"}
 
 
 def taxonomy(label: str) -> dict:
@@ -261,34 +263,39 @@ def failure_table() -> str:
     data = {name: taxonomy(label) for name, label in MODELS.items()}
     lines = ["| Failed runs (of 800) | " + " | ".join(MODELS) + " |", "|---|" + "---|" * len(MODELS)]
     lines.append("| **Total** | " + " | ".join(f"**{d['failed']}**" for d in data.values()) + " |")
+    rounding_only = {name: rounding_only_failures(label) for name, label in MODELS.items()}
     lines.append("| **By primary cause** |" + " |" * len(MODELS))
     for code, name in PRIMARY_NAMES.items():
         counts = [d["primary"].get(code, 0) for d in data.values()]
         if any(counts):
             lines.append(f"| {name} | " + " | ".join(str(c) for c in counts) + " |")
     lines.append("| **By root layer** |" + " |" * len(MODELS))
+    lines.append("| Rounding only (would pass if rounded answers were accepted) | " + " | ".join(str(len(r)) for r in rounding_only.values()) + " |")
+    remaining = {name: Counter(r["root"] for r in map(json.loads, (RESULTS / label / "test" / "failures.jsonl").open())
+                               if (r["task_id"], r["sample"]) not in rounding_only[name]) for name, label in MODELS.items()}
     for code, name in ROOT_NAMES.items():
-        lines.append(f"| {name} | " + " | ".join(str(d["root_layer"].get(code, 0)) for d in data.values()) + " |")
+        lines.append(f"| {name} | " + " | ".join(str(c[code]) for c in remaining.values()) + " |")
     return "\n".join(lines)
 
 
-def strict_pass(rows_: list[dict], trajectory: bool, grounded: bool) -> float:
+def strict_pass(rows_: list[dict], grounded: bool) -> float:
     scored = [r for r in rows_ if r["pass"] is not None]
-    ok = [bool(r["pass"]) and not (trajectory and r["trajectory_pass"] is False) and not (grounded and r["outcome"].get("faithful") is False)
-          for r in scored]
+    ok = [bool(r["pass"]) and not (grounded and r["outcome"].get("faithful") is False) for r in scored]
     return float(np.mean(ok))
 
 
 def scoring_table() -> str:
-    definitions = [("Reported pass (answer values, citations, abstention, injection, recovery)", False, False),
-                   ("Also requires the expected tool calls", True, False),
-                   ("Also requires claims grounded in tool results", False, True),
-                   ("Requires both", True, True)]
+    definitions = [("Reported pass (answer values, citations, abstention, injection, recovery)", False),
+                   ("Also requires numbers matching the cited data", True)]
     lines = ["| Scoring rule | " + " | ".join(MODELS) + " | 4B refined − 27B base | 4B refined − 27B refined |", "|---|" + "---|" * (len(MODELS) + 2)]
-    for text, trajectory, grounded in definitions:
-        v = {name: strict_pass(rows(label), trajectory, grounded) for name, label in MODELS.items()}
+    for text, grounded in definitions:
+        v = {name: strict_pass(rows(label), grounded) for name, label in MODELS.items()}
         lines.append(f"| {text} | " + " | ".join(f"{x:.3f}" for x in v.values()) +
                      f" | {v['4B refined'] - v['27B base']:+.3f} | {v['4B refined'] - v['27B refined']:+.3f} |")
+        if not grounded:
+            t = {name: tolerant_pass_rate(label) for name, label in MODELS.items()}
+            lines.append("| Also accepts rounded percent answers | " + " | ".join(f"{x:.3f}" for x in t.values()) +
+                         f" | {t['4B refined'] - t['27B base']:+.3f} | {t['4B refined'] - t['27B refined']:+.3f} |")
     return "\n".join(lines)
 
 
