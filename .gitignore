@@ -247,3 +247,6 @@ eval/subsets/quick-research.tsv
 eval/subsets/quick-research-10.tsv
 training/data/*quick-k4*
 training/runs/quick-k4*/
+training/runs/
+training/archive/
+training/data/*.jsonl
