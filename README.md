@@ -14,9 +14,9 @@
 
 ## Overview
 
-The [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA) is an AI financial analyst. It researches eight US travel and mobility companies, answers questions with cited evidence from SEC filings and earnings releases, builds forecasts and scenarios from its own financial model, investigates multi-part questions, and holds multi-turn conversations. It reasons only with what was public as of a chosen date, and it declines questions it cannot ground.
+The [equity-research-agent](https://github.com/Michae1Park/equity-research-agent) (ERA) is an AI financial analyst for eight US travel and mobility companies. It answers questions with cited evidence from SEC filings and earnings releases, builds forecasts and scenarios from its own financial model, investigates multi-part questions, and holds multi-turn conversations. It uses only what was public as of a chosen date and declines questions it cannot ground.
 
-A large model runs this agent well but is costly to serve. This repository addresses one question: **how much of that capability can a small model learn, and what does each training stage contribute?** The large model is the **teacher** (Qwen3.6-27B) and the small model is the **student** (Qwen3.5-4B). The repository contains the evaluation and training code. The agent repository is not modified.
+A large model runs this agent well but is costly to serve. This repository addresses one question: **how much of that capability can a small model learn, and what does each training stage contribute?** The large model is the **teacher** (Qwen3.6-27B) and the small model is the **student** (Qwen3.5-4B). The agent is held fixed throughout, so only the model changes. The repository contains the evaluation and training code.
 
 1. The teacher runs the agent on a set of training tasks. Its successful runs become the student's first training data (**[SFT](#models-compared)**).
 2. The student then runs the same tasks. Wherever it makes an error, the teacher writes the step it should have taken. The student is trained on these corrections (**[refined](#models-compared)**).
@@ -25,7 +25,9 @@ A large model runs this agent well but is costly to serve. This repository addre
 
 <p align="center"><img src="docs/images/pipeline.svg" alt="Training pipeline. The 4B base becomes 4B SFT by training on the 27B base teacher's passing runs, then 4B refined by training on teacher fixes of the SFT student's mistakes, then 4B DPO+NLL by efficiency preference training. The same data and recipe applied to the 27B base give 27B refined." width="860"></p>
 
-**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at about a quarter of its median latency. Every model was scored on the same 200 held-out tasks, none of which it was trained on. Each task was run four times, and pass@1 is the average pass rate over the 800 runs. Throughput was measured separately, with each model served alone on one L40S.
+**What is measured.** Every result comes from running the whole agent, not the model alone. A run covers the model, the tool loop, the SQL database and the retrieval, and the same pinned agent is used for every model.
+
+**Main result.** The 4B student keeps 98% of the pass@1 of the refined 27B model and matches the 27B base. It serves about 4× as many runs per hour as the refined 27B model, at about a quarter of its median latency. Quality is pass@1 on 200 held-out tasks with four runs each. Throughput was measured separately, with each model served alone on one L40S.
 
 | Metric | 4B base | 4B refined | 27B base | 27B refined | 4B refined ÷ 27B refined |
 |---|---|---|---|---|---|
@@ -344,6 +346,7 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 
 **How results were measured**
 
+- **Results are specific to this agent.** Scores measure the model inside one agent, including its tools, prompts and retrieval. A failed run can come from retrieval as well as from the model ([analysis](#where-the-models-fail)). The results do not show how the models compare on their own or inside a different agent.
 - **Rule-based scoring only,** with no calibrated judge of answer quality ([evaluation setup](#evaluation-setup)).
 - **The 4B and 27B are level only under the reported pass rule.** When claims must also be grounded in tool results, 4B refined trails 27B base by 0.041 and 27B refined by 0.087 ([analysis](#robustness-checks)).
 - **5.5% to 6% of tasks are never solved in any run.** They were not audited for label or rule issues (pass@4 in [overall quality](#overall-quality)).
@@ -393,9 +396,9 @@ Investigate holds 15% of the tasks but contributes a third of SFT's gain. Gaps o
 ### Evaluation setup
 
 <details>
-<summary>Agent, run settings and scoring</summary>
+<summary>Full agent, run settings and scoring</summary>
 
-**Every model is evaluated with the same agent, settings and scoring, on the same 200 tasks.**
+**Every model is evaluated inside the same full agent (model, tools, database and retrieval) with the same settings and scoring, on the same 200 tasks.**
 
 | Setting | Value |
 |---|---|
