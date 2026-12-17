@@ -389,7 +389,7 @@ Supports the worst plausible gaps in "Non-inferiority".
 
 ### Robustness checks
 
-- **4B refined's gain over 4B base holds across scoring rules, companies and temperatures.**
+- **4B refined's gain over 4B base holds across scoring rules and temperatures.**
 - **4B refined ties 27B base on answers but cites less precisely.**
 
 <details>

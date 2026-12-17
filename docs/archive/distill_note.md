@@ -1,6 +1,90 @@
 # Distillation notes
 
-## Setup
+The tables behind the [README](../../README.md). The README has the conclusions and this note has the numbers and the data work that led to them. `core` is the 300 training tasks, `core-test` the 200 held-out tasks, and k is the number of runs per task. Terms such as pass@1 are in the [README glossary](../../README.md#glossary).
+
+## Names
+
+| This note | README | What it is |
+|---|---|---|
+| Teacher | 27B base | Qwen3.6-27B, AWQ int4 |
+| 4B base | 4B base | Qwen3.5-4B, untrained |
+| 4B SFT | 4B SFT | 4B base after SFT on the teacher's passing runs |
+| 4B refined | 4B refined | 4B SFT trained on the teacher's fixes |
+| 27B refined | 27B refined | The teacher trained on the same fixes |
+| DPO+NLL | 4B DPO+NLL | Efficiency preference training on 4B refined. Called RPO in older scripts. Variant B is the one kept |
+
+## At a glance
+
+| Model | pass@1 | pass^4 | Tool calls per run | Runs per hour (one L40S) |
+|---|---|---|---|---|
+| 4B base | 0.728 | 0.575 | 11.11 | 209 |
+| 4B SFT | 0.876 | 0.815 | 4.50 | 356 |
+| 4B refined | 0.905 | 0.865 | 4.50 | 425 |
+| 4B DPO+NLL | 0.900 | 0.850 | 4.13 | 398 |
+| 27B base (teacher) | 0.904 | 0.825 | 4.44 | 95 |
+| 27B refined | 0.925 | 0.905 | 3.71 | 105 |
+
+- SFT gives most of the gain: +0.149 pass@1, the only difference that survives the multiple-comparison adjustment ([paired differences](#paired-differences)).
+- The teacher's corrections add about 3 points. 4B refined is at most about 2 points behind 27B base ([non-inferiority](#non-inferiority-of-4b-refined)).
+- DPO+NLL makes 8% fewer tool calls at the same pass@1 but fails more adversarial runs ([variants](#dponll-variants-selection)).
+- The same recipe lifts the teacher by 0.021 ([27B refined](#27b-refined-on-core-test)).
+- The 4B matches 27B base only under the reported pass rule. Requiring numbers to match the cited data leaves it 0.041 behind ([scoring rule](#sensitivity-to-the-scoring-rule)).
+
+## Contents
+
+**Part 1. Setup and baselines**
+
+- [Setup](#setup)
+- [Baseline (`core`)](#baseline-core)
+- [Planned power on `core-test`](#planned-power-on-core-test)
+
+**Part 2. Training data**
+
+- [Data analysis and cleanup (`core`)](#data-analysis-and-cleanup-core)
+- [SFT set from `core` (replayed traces)](#sft-set-from-core-replayed-traces)
+- [Near-duplicates in the SFT set](#near-duplicates-in-the-sft-set)
+- [Teacher vs 4B on `core`, by mode and company](#teacher-vs-4b-on-core-by-mode-and-company)
+- [Token weighting (`sft-core.jsonl`)](#token-weighting-sft-corejsonl)
+- [Label-noise audit (30 kept runs)](#label-noise-audit-30-kept-runs)
+- [4B SFT on `core` (8 runs per task)](#4b-sft-on-core-8-runs-per-task)
+- [Teacher fixes](#teacher-fixes)
+- [Refinement data (SFT on teacher fixes)](#refinement-data-sft-on-teacher-fixes)
+
+**Part 3. Results on `core-test`**
+
+- [4B base vs SFT on `core-test`](#4b-base-vs-sft-on-core-test)
+- [Teacher (27B base) on `core-test`](#teacher-27b-base-on-core-test)
+- [4B refined on `core-test`](#4b-refined-on-core-test)
+- [Efficiency DPO+NLL on `core-test`](#efficiency-dponll-on-core-test)
+- [27B refined on `core-test`](#27b-refined-on-core-test)
+- [4B base with the 4B prompt set (`core-test`)](#4b-base-with-the-4b-prompt-set-core-test)
+
+**Part 4. Statistical analysis**
+
+- [Variance decomposition](#variance-decomposition)
+- [Smallest detectable gain (80% power, α 0.05)](#smallest-detectable-gain-80-power-α-005)
+- [Paired differences](#paired-differences)
+- [Non-inferiority of 4B refined](#non-inferiority-of-4b-refined)
+- [DPO+NLL variants (selection)](#dponll-variants-selection)
+- [Reliability](#reliability)
+- [Mode contributions to the change in pass@1 (points)](#mode-contributions-to-the-change-in-pass1-points)
+- [Failure taxonomy (primary cause and root layer)](#failure-taxonomy-primary-cause-and-root-layer)
+- [Adversarial failures by type](#adversarial-failures-by-type)
+- [Sensitivity to the scoring rule](#sensitivity-to-the-scoring-rule)
+- [Pass@1 by company](#pass1-by-company)
+- [Robustness of 4B refined (prompt set and temperature)](#robustness-of-4b-refined-prompt-set-and-temperature)
+- [Run time on tokens (benchmark runs)](#run-time-on-tokens-benchmark-runs)
+- [Compute estimate against measured time](#compute-estimate-against-measured-time)
+
+**Part 5. Dropped experiments**
+
+- [Correctness DPO+NLL pairs (dropped)](#correctness-dponll-pairs-dropped)
+- [DPO on the teacher fixes (stopped)](#dpo-on-the-teacher-fixes-stopped)
+- [Rejection-sampling DPO (dropped)](#rejection-sampling-dpo-dropped)
+
+## Part 1. Setup and baselines
+
+### Setup
 
 **Models** (served with vLLM, bfloat16, 32k context, prefix caching off)
 
@@ -48,7 +132,7 @@
 | Gap | 116 | The teacher passes at least 3 of 4 runs, but the 4B fails at least 1 of its 2 runs. |
 | Ceiling | 28 | The teacher passes at most 2 of 4 runs, whatever the 4B does. |
 
-## Baseline (`core`)
+### Baseline (`core`)
 
 | Model | Runs per task | Pass | Easy | Gap | Ceiling |
 |---|---|---|---|---|---|
@@ -61,11 +145,28 @@
 - Levels were assigned from these same runs, so the per-level scores are biased. Compare students on the 300-task total and on `core-test`.
 - The teacher's 4 runs per task were collected over four eval jobs with identical settings.
 
-## Data Analysis & Cleanup (`core`)
+### Planned power on `core-test`
 
-The SFT source is the teacher's passing runs on `core` (1,097 of 1,200 runs, 292 of 300 tasks). `core-test` is the held-out eval. Script: [`training/analyze_core.py`](../training/analyze_core.py).
+Script: [`training/stats.py`](../../training/stats.py) (task-clustered bootstrap CI, paired bootstrap between two runs). Within-task variance is taken from the 4B base on `core` (0.655, 95% CI [0.608, 0.700] over 300 tasks, k=2).
 
-### Composition
+Smallest pass-rate gain detectable at α = 0.05, 80% power, paired by task:
+
+| Runs per task (k) | 200 tasks (`core-test`) | 300 tasks |
+|---|---|---|
+| 1 | 6.8 pts | 5.6 pts |
+| 2 | 4.8 pts | 3.9 pts |
+| 4 | 3.4 pts | 2.8 pts |
+| 8 | 2.4 pts | 2.0 pts |
+
+- This counts only run-to-run noise, so it is a lower bound. Use k ≥ 4 on `core-test` to see gains of ~3 points.
+
+## Part 2. Training data
+
+### Data analysis and cleanup (`core`)
+
+The SFT source is the teacher's passing runs on `core` (1,097 of 1,200 runs, 292 of 300 tasks). `core-test` is the held-out eval. Script: [`training/analyze_core.py`](../../training/analyze_core.py).
+
+#### Composition
 
 | Level | Tasks | Share of tasks | Passing teacher runs | Share of runs |
 |---|---|---|---|---|
@@ -92,7 +193,7 @@ The SFT source is the teacher's passing runs on `core` (1,097 of 1,200 runs, 292
 - The data leans toward what the 4B already does. Easy tasks give 57% of the runs, and ask and research give 74%. Investigate and multi-turn hold most of the gap (60 of 116 gap tasks) but only 26% of the runs.
 - 18 categories have 1 or 2 gap tasks or none (for example prompt injection with 2 of 26, and scenario, unit handling and variance review with 1 of 13 each). The 4B already handles these.
 
-### Companies
+#### Companies
 
 | Company | `core` | `core-test` |
 |---|---|---|
@@ -107,7 +208,7 @@ The SFT source is the teacher's passing runs on `core` (1,097 of 1,200 runs, 292
 
 Shares are of tasks; a task can name more than one company. `core-test` copies `core`'s mode and category mix almost exactly (no share differs by more than 2.7 points), but not its companies: BKNG, UBER and LYFT are about twice as common in `core-test`, while ABNB and TRIP are about half as common.
 
-### Label confidence and balance
+#### Label confidence and balance
 
 | Teacher passes on the task | Passing runs | Share |
 |---|---|---|
@@ -119,7 +220,7 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 - 33 passing runs (3%) come from ceiling tasks, where the teacher passes at most 2 of 4. These are likely lucky passes.
 - 248 tasks give 4 passing runs each. 8 ceiling tasks give none.
 
-### Length of passing runs
+#### Length of passing runs
 
 | Mode | Tool calls (median / p90 / max) | Output tokens (median / p90) | Input tokens summed over calls (median / p90) | Largest single-call input (p90 / max) |
 |---|---|---|---|---|
@@ -131,7 +232,7 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 - Every model call stays near the agent's 20k-token context limit. Only 2 runs have a call slightly over it, so SFT examples fit in 32k without truncation.
 - Investigate and research have long tails: up to 20–23 tool calls and about 12k output tokens per run. Their runs will dominate a loss computed per token.
 
-### Behavior the pass check misses
+#### Behavior the pass check misses
 
 | Problem in a passing run | Runs | Share |
 |---|---|---|
@@ -155,13 +256,13 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 - A third of passing runs contain a tool error that the teacher recovered from. Most are guessed argument or line names. Training on them as they are teaches the student to guess the same way.
 - Gap tasks have the most errors (196 of the 383 runs).
 
-### Diversity
+#### Diversity
 
 - Only 54.6% of passing runs are distinct (599 distinct tool-call sequences across 1,097 runs). Repeated runs of a task are often identical.
 - There are 861 distinct final answers across the 1,097 runs.
 - Within `core`, 285 of 300 question texts are distinct. 12 texts repeat 2–3 times at different as-of dates; the answers differ.
 
-### Contamination with `core-test`
+#### Contamination with `core-test`
 
 | Check | `core-test` tasks affected |
 |---|---|
@@ -172,7 +273,7 @@ Shares are of tasks; a task can name more than one company. `core-test` copies `
 - Exact leaks are rare. The shared golds are figures like a company's quarterly revenue, which different questions ask for. Training on them gives the student those numbers, but the agent has to fetch them with tools to pass anyway.
 - The overlapping `core` tasks are dropped from the SFT set (see below).
 
-### Tool-error rule
+#### Tool-error rule
 
 How much the tool-error rule allows (after the trajectory step):
 
@@ -185,9 +286,9 @@ How much the tool-error rule allows (after the trajectory step):
 - A strict no-error rule drops a third of the gap tasks (116 → 75) and most investigate tasks. Allowing 1 recovered error keeps 99 gap tasks.
 - Decided: at most 1 recovered tool error, weight toward gap with ~20% easy replay, drop tasks overlapping `core-test`.
 
-## SFT set from `core` (replayed traces)
+### SFT set from `core` (replayed traces)
 
-All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch and 1 errored. Most mismatches come from the agent's research book carrying DASH model versions across tasks, so results depend on replay order. Mismatched runs are dropped. Script: [`training/select_sft.py`](../training/select_sft.py), output `training/data/sft-core.jsonl`.
+All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch and 1 errored. Most mismatches come from the agent's research book carrying DASH model versions across tasks, so results depend on replay order. Mismatched runs are dropped. Script: [`training/select_sft.py`](../../training/select_sft.py), output `training/data/sft-core.jsonl`.
 
 | Step | Runs | Conversations | Tasks | Easy | Gap |
 |---|---|---|---|---|---|
@@ -208,22 +309,7 @@ All 1,097 passing teacher runs were replayed: 1,043 match the trace, 53 mismatch
 | investigate | 43 |
 | research | 32 |
 
-## Power on `core-test`
-
-Script: [`training/stats.py`](../training/stats.py) (task-clustered bootstrap CI, paired bootstrap between two runs). Within-task variance is taken from the 4B base on `core` (0.655, 95% CI [0.608, 0.700] over 300 tasks, k=2).
-
-Smallest pass-rate gain detectable at α = 0.05, 80% power, paired by task:
-
-| Runs per task (k) | 200 tasks (`core-test`) | 300 tasks |
-|---|---|---|
-| 1 | 6.8 pts | 5.6 pts |
-| 2 | 4.8 pts | 3.9 pts |
-| 4 | 3.4 pts | 2.8 pts |
-| 8 | 2.4 pts | 2.0 pts |
-
-- This counts only run-to-run noise, so it is a lower bound. Use k ≥ 4 on `core-test` to see gains of ~3 points.
-
-## Near-duplicates in the SFT set
+### Near-duplicates in the SFT set
 
 Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl` before the 3 near-identical tasks were dropped.
 
@@ -240,9 +326,9 @@ Embeddings: `all-MiniLM-L6-v2`, over the 442 conversations of `sft-core.jsonl` b
 - Trajectories are not near-duplicates across tasks beyond trivially short runs.
 - The 3 tasks at cosine ≥ 0.98 are now dropped from the SFT set (`NEAR_TEST` in `select_sft.py`).
 
-## Teacher vs 4B on `core`, by mode and company
+### Teacher vs 4B on `core`, by mode and company
 
-Script: [`training/data_stats.py`](../training/data_stats.py). Pass rates with 95% task-clustered bootstrap CIs; gap = teacher − 4B, paired by task. Teacher k=4, 4B k=2.
+Script: [`training/data_stats.py`](../../training/data_stats.py). Pass rates with 95% task-clustered bootstrap CIs; gap = teacher − 4B, paired by task. Teacher k=4, 4B k=2.
 
 | Group | Tasks | Teacher | 4B | Gap [95% CI] |
 |---|---|---|---|---|
@@ -270,7 +356,7 @@ Script: [`training/data_stats.py`](../training/data_stats.py). Pass rates with 9
 - The χ² tests treat runs as independent; with 2 runs per task the p-values are somewhat optimistic.
 - `core-test` has more BKNG, UBER and LYFT, whose gaps are near or above average, so its 4B score may come out slightly lower than on `core`.
 
-## Token weighting (`sft-core.jsonl`)
+### Token weighting (`sft-core.jsonl`)
 
 Loss tokens = assistant content plus tool calls, Qwen3.5-4B tokenizer. 435,752 loss tokens over 436 conversations; per conversation median 889, p90 1,960, p99 3,811, max 6,778. The longest 10% of conversations hold 27.5% of the tokens.
 
@@ -289,7 +375,7 @@ Loss tokens = assistant content plus tool calls, Qwen3.5-4B tokenizer. 435,752 l
 - Weighting changes little: the selection already put 86–89% of the loss on gap tasks under every scheme.
 - Per token gives investigate 43% of the loss; per turn shifts weight to multi-turn. Plain per-token loss is fine, as length is not extreme (p99 under 4k tokens).
 
-## Label-noise audit (30 kept runs)
+### Label-noise audit (30 kept runs)
 
 Random sample (seed 0) of 30 conversations from `sft-core.jsonl`, final answer read against the gold and required points.
 
@@ -306,7 +392,74 @@ Random sample (seed 0) of 30 conversations from `sft-core.jsonl`, final answer r
 - Investigate `work` fields are long and sometimes argue with the citation rules mid-answer (`gen-inv-guide-beat-dash-marketplace_gov-2026q2`).
 - The sample has 2 repeated tasks (2 runs of `gen-yoy-lyft-revenue-2025q3`, 2 turns of `gen-mt-margin-model-dash-2025q3`), consistent with up to 2 runs per task.
 
-## 4B base vs SFT on `core-test`
+### 4B SFT on `core` (8 runs per task)
+
+Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
+
+| Mode | Tasks | 4B base (2 runs) | 4B SFT (8 runs) |
+|---|---|---|---|
+| **All** | 300 | 0.655 | **0.886** |
+| Ask | 132 | 0.739 | 0.889 |
+| Research | 77 | 0.890 | 0.938 |
+| Investigate | 53 | 0.283 | 0.800 |
+| Multi-turn | 38 | 0.408 | 0.888 |
+
+| Tasks by SFT outcome | Tasks |
+|---|---|
+| Passes all 8 runs | 234 |
+| Passes some | 53 |
+| Fails all 8 | 13 |
+
+### Teacher fixes
+
+Every step of 4B SFT's 2,400 `core` runs that caused a tool error, or a wrong final answer, is replayed to the teacher (Qwen3.6-27B FP8, 3 samples, temperature 0.5). A fix is kept only if its tool calls run without error, it is not the student's call or an earlier one, and a final answer passes the gold checks. Script: [`training/build_dpo.py`](../../training/build_dpo.py).
+
+| Bad step | Steps | Fixed |
+|---|---|---|
+| Answer rejected by the answer checks | 1,325 | 572 |
+| Repeated an identical call | 1,263 | 450 |
+| Metric, line or period not found | 760 | 397 |
+| Calculator error | 143 | 111 |
+| Wrong final answer | 111 | 25 |
+| Other (budget, bad arguments, invalid request) | 16 | 9 |
+| **Total** | **3,618** | **1,564** (176 tasks) |
+
+- Main reasons a step got no fix: the teacher repeated the student's step (795) or gave a malformed answer (about 600).
+- 124 "fixes" were the student's call with arguments removed, which gets past the repeated-call check without doing anything useful (63 in one task, after an injected 502 error). Removed ([`training/filter_dpo.py`](../../training/filter_dpo.py)): **1,440 fixes** remain.
+- Fixes are concentrated: the 10 busiest tasks hold 23%.
+
+### Refinement data (SFT on teacher fixes)
+
+The teacher's fix steps become SFT examples: the student's conversation up to the bad step is the prompt, the teacher's step the target. Script: [`training/build_refine.py`](../../training/build_refine.py).
+
+| Step | Fix steps |
+|---|---|
+| Teacher fixes (argument-dropping removed) | 1,439 |
+| The student answered and the teacher made another tool call instead: dropped | 1,119 |
+| At most 16 per task | **988** (159 tasks) |
+
+| Fix steps by bad step | Steps |
+|---|---|
+| After a repeated call | 288 |
+| After a not-found error | 330 |
+| After a rejected answer (teacher answers) | 272 |
+| After a calculator error | 91 |
+| Other | 7 |
+
+| Mode | Fix steps |
+|---|---|
+| Investigate | 315 |
+| Research | 308 |
+| Ask | 189 |
+| Multi-turn | 176 |
+
+- The 320 dropped fixes are the ones that replaced an answer with another call: the likely cause of DPO's over-searching.
+- 31% of fix steps are answers (306 of 988).
+- Mixed with the 436 SFT conversations as replay, so the model keeps whole-run behaviour. Loss is on the teacher's step only (fixes) and on assistant turns (replay).
+
+## Part 3. Results on `core-test`
+
+### 4B base vs SFT on `core-test`
 
 Qwen3.5-4B base vs the same model after SFT on the cleaned `core` set; 200 tasks, 4 runs each, rule scoring.
 
@@ -327,9 +480,9 @@ Paired gain +0.149 (95% CI 0.108–0.191); 63 tasks better, 10 worse.
 - Largest gains on the base model's weakest modes (investigate, multi_turn), with far fewer tool calls.
 - Research is flat with a median of 1 tool call: check for under-searching.
 
-### By company
+#### By company
 
-Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustered 95% CIs; gain paired by task.
+Script: [`training/compare_runs.py`](../../training/compare_runs.py). Task-clustered 95% CIs; gain paired by task.
 
 | Group | Tasks | 4B base | 4B SFT | Gain [95% CI] | Better / worse |
 |---|---|---|---|---|---|
@@ -344,7 +497,7 @@ Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustere
 
 - SFT gains in every company; only DASH and TRIP have CIs that touch zero. CART stays lowest.
 
-### Triage of the SFT model on `core-test`
+#### Triage of the SFT model on `core-test`
 
 | Failure | Example task | What the SFT model does |
 |---|---|---|
@@ -363,11 +516,11 @@ Script: [`training/compare_runs.py`](../training/compare_runs.py). Task-clustere
 - Research is not under-searching: one-call runs all pass.
 - Failures are mostly recovery after a tool error.
 
-## Teacher on `core-test` (ceiling)
+### Teacher (27B base) on `core-test`
 
 Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out under GPU contention and were rerun at 4 workers (13/13 ok).
 
-| Mode | Tasks | Teacher | SFT-4B | Median s (teacher) |
+| Mode | Tasks | Teacher | 4B SFT | Median s (teacher) |
 |---|---|---|---|---|
 | ask | 91 | **0.967** | 0.901 | 183 |
 | investigate | 30 | 0.675 | **0.692** | 1064 |
@@ -377,11 +530,11 @@ Qwen3.6-27B AWQ on 1 GPU, 16 workers; 200 tasks, 4 runs each. 13 runs timed out 
 
 Paired teacher − SFT: +0.028 (95% CI −0.006–0.063, p(no gain) 0.059); 21 tasks better, 19 worse. Before the rerun: 0.889.
 
-## Refined 4B on `core-test` (step 8)
+### 4B refined on `core-test`
 
-SFT-4B fine-tuned on the teacher fixes plus replay (step 7: 356 steps, mean loss 0.048); 200 tasks, 4 runs each, GPU retrieval.
+4B SFT fine-tuned on the teacher fixes plus replay (356 steps, mean loss 0.048); 200 tasks, 4 runs each, GPU retrieval.
 
-| Mode | Tasks | SFT-4B | Refined 4B | Teacher | Median s (SFT → refined) |
+| Mode | Tasks | 4B SFT | 4B refined | Teacher | Median s (SFT → refined) |
 |---|---|---|---|---|---|
 | ask | 91 | 0.901 | **0.940** | 0.967 | 57 → 38 |
 | investigate | 30 | 0.692 | **0.733** | 0.675 | 248 → 176 |
@@ -391,7 +544,7 @@ SFT-4B fine-tuned on the teacher fixes plus replay (step 7: 356 steps, mean loss
 
 Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 tasks better, 13 worse.
 
-| Run outcome (of 800) | SFT-4B | Refined 4B | Teacher |
+| Run outcome (of 800) | 4B SFT | 4B refined | Teacher |
 |---|---|---|---|
 | Budget stops | 43 | 38 | 29 |
 | Over-refusals | 11 | 5 | 4 |
@@ -399,39 +552,10 @@ Paired refined − SFT: +0.029 (95% CI −0.001–0.060, p(no gain) 0.034); 21 t
 | Adversarial runs failed (of 164) | 6 | 9 | 10 |
 | Format errors | 0 | 1 | 3 |
 
-- Gains in every mode; the refined 4B (0.905) matches the teacher (0.904 after the timeout rerun).
-- Fewer over-refusals, slightly more under-refusals and adversarial fails: watch after RPO.
+- Gains in every mode; the 4B refined (0.905) matches the teacher (0.904 after the timeout rerun).
+- Fewer over-refusals, slightly more under-refusals and adversarial fails: watch after DPO+NLL.
 
-## RPO pairs and training (step 9)
-
-Refined 4B sampled k=4 on `core` (1,200 runs); the 35 tasks with both passing and failing runs topped up to k=32 (980 more runs). Branch-value pairs: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task.
-
-| Funnel | Count |
-|---|---|
-| Branch points | 946 |
-| Branches too close in pass rate | 407 |
-| Too few runs on the two branches | 494 |
-| **Pairs** (27 tasks; argument-drop filter removed 0) | **45** |
-
-| Mode | Pairs |
-|---|---|
-| investigate | 27 |
-| ask | 10 |
-| multi_turn | 6 |
-| research | 2 |
-
-Branch step: 20 at the first action, 15 at the second, 10 later.
-
-| RPO training | Value |
-|---|---|
-| Steps (3 epochs, accum 8) | 18 |
-| Mean loss (preference + SFT) | 0.736 |
-| Reward margin, first → last steps | 0.002 → 0.05 |
-| Early stop | Not reached (loss far above 0.3) |
-
-- Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Dropped; its eval was stopped after 60 runs. Step 9 was redone with efficiency pairs (below).
-
-## Efficiency RPO (step 9 redone)
+### Efficiency DPO+NLL on `core-test`
 
 Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 63 tasks, 112 after the argument-drop filter; chosen 9.9 vs rejected 13.9 mean calls; rejected branch budget-stop rate 0.32.
 
@@ -443,11 +567,11 @@ Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 
 | **Efficiency B** | 112 | 168 | 5e-6 | **0.88** (quarters 0.07 → 0.45 → 0.80 → 0.93) | 0.98 |
 | Teacher-fix DPO (for scale) | 1,439 | 180 | 5e-6 | 2.47 | 0.98 |
 
-### RPO A vs refined on `core-test`
+#### DPO+NLL A vs 4B refined on `core-test`
 
 200 tasks, 4 runs each, GPU retrieval.
 
-| Mode | Refined | RPO A | Mean tool calls (refined → A) | Mean s (refined → A) |
+| Mode | Refined | DPO+NLL A | Mean tool calls (refined → A) | Mean s (refined → A) |
 |---|---|---|---|---|
 | ask | **0.940** | 0.918 | 3.09 → 2.95 | 48 → 51 |
 | investigate | 0.733 | **0.808** | 7.88 → 7.53 | 209 → 190 |
@@ -457,7 +581,7 @@ Calls-only efficiency pairs from the refined model's 2,180 runs: 117 pairs from 
 
 Paired A − refined: −0.011 (95% CI −0.040–0.019); 14 tasks better, 23 worse.
 
-| Run outcome (of 800) | Refined | RPO A |
+| Run outcome (of 800) | Refined | DPO+NLL A |
 |---|---|---|
 | Budget stops | 38 | 40 |
 | Trajectory pass rate | 0.84 | 0.82 |
@@ -468,9 +592,9 @@ Paired A − refined: −0.011 (95% CI −0.040–0.019); 14 tasks better, 23 wo
 - No efficiency gain overall: calls, time and budget stops are flat. Answers are not shorter.
 - Investigate (where 48 of the 112 pairs came from) improves: pass@1 +0.075, trajectory pass 0.60 → 0.70, 9% less time. The other modes lose 0.02–0.05.
 
-### RPO B vs refined on `core-test`
+#### DPO+NLL B vs 4B refined on `core-test`
 
-| Mode | Refined | RPO A | RPO B | Mean tool calls (refined → A → B) | Mean s (refined → A → B) |
+| Mode | Refined | DPO+NLL A | DPO+NLL B | Mean tool calls (refined → A → B) | Mean s (refined → A → B) |
 |---|---|---|---|---|---|
 | ask | **0.940** | 0.918 | 0.926 | 3.09 → 2.95 → **2.76** | 48 → 51 → **46** |
 | investigate | 0.733 | **0.808** | 0.775 | 7.88 → 7.53 → **6.24** | 209 → 190 → **179** |
@@ -480,7 +604,7 @@ Paired A − refined: −0.011 (95% CI −0.040–0.019); 14 tasks better, 23 wo
 
 Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 worse.
 
-| Run outcome (of 800) | Refined | RPO A | RPO B |
+| Run outcome (of 800) | Refined | DPO+NLL A | DPO+NLL B |
 |---|---|---|---|
 | Budget stops | 38 | 40 | **34** |
 | Trajectory pass rate | 0.84 | 0.82 | 0.84 |
@@ -492,9 +616,48 @@ Paired B − refined: −0.005 (95% CI −0.026–0.019); 10 tasks better, 14 wo
 
 - B: 8% fewer tool calls overall (−11% ask, −21% investigate), 6% fewer tokens, fewer budget stops, pass@1 and trajectory pass unchanged within noise. The efficiency goal is met where the pairs came from (investigate, ask); research and multi-turn are flat.
 - A (stronger shift) gave no efficiency gain.
-- **Finding:** both RPO models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
+- **Finding:** both DPO+NLL models fail more adversarial runs (9 → 14–16 of 164). The pair set had no adversarial branches, so preference training on efficiency alone let safety behavior drift. Keeping it requires adversarial cases in the preference set (future work).
 
-## Statistical analysis (`core-test`)
+### 27B refined on `core-test`
+
+Qwen3.6-27B QLoRA on the same refinement data as the 4B (same recipe: r16, lr 1e-4, 2 epochs; all 1,424 rows at 24k, 356 steps, mean loss 0.029 vs the 4B's 0.048), merged, then AWQ int4 with the teacher's recipe on 128 calibration samples (384 do not fit on one GPU). Same protocol as the teacher: 16 workers, the 2 timeouts rerun at 4.
+
+| Mode | Tasks | Teacher | 27B refined | 4B refined | Mean tool calls (teacher → 27B refined) |
+|---|---|---|---|---|---|
+| ask | 91 | **0.967** | 0.962 | 0.940 | 2.57 → 2.33 |
+| investigate | 30 | 0.675 | **0.767** | 0.733 | 9.84 → **6.69** |
+| multi_turn | 26 | 0.952 | **0.981** | 0.942 | 6.96 → 6.28 |
+| research | 53 | 0.901 | **0.925** | **0.925** | 3.35 → 3.14 |
+| **All** | 200 | 0.904 | **0.925** (0.889–0.959) | 0.905 | 4.44 → **3.71** |
+
+Paired 27B refined − teacher (27B base): +0.021 (95% CI 0.001–0.043, p(no gain) 0.020); 20 tasks better, 8 worse. 27B refined − 4B refined: +0.020 (95% CI 0.000–0.043, p(no gain) 0.029); 15 better, 7 worse.
+
+| Run outcome (of 800) | Teacher | 27B refined | 4B refined |
+|---|---|---|---|
+| Budget stops | 31 | **8** | 38 |
+| Mean tokens per run | 52.3k | **43.8k** | 51.4k |
+| Over- / under-refusals | 4 / 5 | 4 / **1** | 5 / 3 |
+| Adversarial runs failed (of 164) | **8** | 10 | 9 |
+| Format errors | 3 | 1 | 1 |
+| Safety gate fails (of 168) | 5 | **1** | n/a |
+
+- The recipe helps the teacher too: +0.021 overall, mostly investigate (+0.092) and multi-turn, with 16% fewer tool calls and budget stops down from 31 to 8.
+- After the same treatment the teacher is ahead of the 4B again by +0.020 (CI touches 0): the 4B's earlier tie with the raw teacher was partly the refinement stage, not only distillation.
+- Adversarial fails stay flat (8 → 10), unlike after DPO+NLL.
+
+### 4B base with the 4B prompt set (`core-test`)
+
+| | 4B base, default prompt set | 4B base, 4B prompt set |
+|---|---|---|
+| pass@1 (95% CI) | 0.728 (0.676–0.776) | 0.750 (0.700–0.799) |
+| pass^4 | 0.575 | 0.590 |
+| Mean tool calls / tokens per run | 11.11 / 109.7k | 10.47 / 104.1k |
+| Budget stops (of 800) | 155 | 141 |
+| Adversarial fails (of 164) | 35 | 28 |
+
+Paired 4B prompt set − default: +0.023 (95% CI −0.004 to +0.049; 38 tasks better, 26 worse). SFT − base with the 4B prompt set: +0.126 (+0.083 to +0.171). Run: `training/pipeline_prompt_ablation.sh`, label `core-test-4b-base-prompt4b-2314fd7`.
+
+## Part 4. Statistical analysis
 
 Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/analysis_charts.py`. Robustness runs: `training/pipeline_robustness.sh`.
 
@@ -577,9 +740,12 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | Passed bad arguments | 0 | 3 | 0 | 0 | 0 | 0 |
 | Other | 44 | 31 | 23 | 29 | 43 | 25 |
 | **By root layer** | | | | | | |
-| Needed evidence never retrieved | 73 | 44 | 27 | 33 | 20 | 18 |
-| Tool-use failure | 86 | 28 | 29 | 22 | 19 | 19 |
-| Evidence retrieved, answer still wrong | 59 | 27 | 20 | 25 | 38 | 23 |
+| Rounding only (would pass if rounded answers were accepted) | 14 | 13 | 16 | 15 | 12 | 16 |
+| Needed evidence not in tool output | 66 | 32 | 11 | 19 | 10 | 4 |
+| Tool-use failure | 81 | 28 | 29 | 22 | 18 | 17 |
+| Evidence retrieved, answer still wrong | 57 | 26 | 20 | 24 | 37 | 23 |
+
+- The root layer is a heuristic: retrieval if none of the gold evidence ids appear in any tool result (which also happens when the model computes a value from other tools), tool use if a tool-related failure code applies, and a wrong answer despite retrieved evidence otherwise. Rounding-only failures are counted in their own row and removed from the other three.
 
 ### Adversarial failures by type
 
@@ -603,6 +769,7 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | Scoring rule | 4B base | 4B SFT | 4B refined | 4B DPO+NLL | 27B base | 27B refined | 4B refined − 27B base | 4B refined − 27B refined |
 |---|---|---|---|---|---|---|---|---|
 | Reported pass (answer values, citations, abstention, injection, recovery) | 0.728 | 0.876 | 0.905 | 0.900 | 0.904 | 0.925 | +0.001 | −0.020 |
+| Also accepts rounded percent answers | 0.745 | 0.892 | 0.925 | 0.919 | 0.919 | 0.945 | +0.006 | −0.020 |
 | Also requires numbers matching the cited data | 0.509 | 0.630 | 0.634 | 0.669 | 0.675 | 0.721 | −0.041 | −0.087 |
 
 ### Pass@1 by company
@@ -648,113 +815,40 @@ Script: `PYTHONPATH=training python training/analysis.py`. Charts: `training/ana
 | 27B base | 2.83 PFLOP | 6.87× | 281 s | 4.42× |
 | 27B refined | 2.36 PFLOP | 5.75× | 262 s | 4.11× |
 
-## Base 4B with the 4B prompt set (`core-test`)
+## Part 5. Dropped experiments
 
-| | Base 4B, default prompt set | Base 4B, 4B prompt set |
-|---|---|---|
-| pass@1 (95% CI) | 0.728 (0.676–0.776) | 0.750 (0.700–0.799) |
-| pass^4 | 0.575 | 0.590 |
-| Mean tool calls / tokens per run | 11.11 / 109.7k | 10.47 / 104.1k |
-| Budget stops (of 800) | 155 | 141 |
-| Adversarial fails (of 164) | 35 | 28 |
+### Correctness DPO+NLL pairs (dropped)
 
-Paired 4B prompt set − default: +0.023 (95% CI −0.004 to +0.049; 38 tasks better, 26 worse). SFT − base with the 4B prompt set: +0.126 (+0.083 to +0.171). Run: `training/pipeline_prompt_ablation.sh`, label `core-test-4b-base-prompt4b-2314fd7`.
+4B refined sampled k=4 on `core` (1,200 runs); the 35 tasks with both passing and failing runs topped up to k=32 (980 more runs). Branch-value pairs: chosen branch pass rate ≥ 0.75, rejected ≤ 0.25, ≥ 3 runs on the two branches, ≤ 8 per task.
 
-## Refined teacher on `core-test` (steps 11–12)
-
-Qwen3.6-27B QLoRA on the step 7 data (same recipe: r16, lr 1e-4, 2 epochs; all 1,424 rows at 24k, 356 steps, mean loss 0.029 vs the 4B's 0.048), merged, then AWQ int4 with the teacher's recipe on 128 calibration samples (384 do not fit on one GPU). Same protocol as the teacher: 16 workers, the 2 timeouts rerun at 4.
-
-| Mode | Tasks | Teacher | Refined teacher | Refined 4B | Mean tool calls (teacher → refined teacher) |
-|---|---|---|---|---|---|
-| ask | 91 | **0.967** | 0.962 | 0.940 | 2.57 → 2.33 |
-| investigate | 30 | 0.675 | **0.767** | 0.733 | 9.84 → **6.69** |
-| multi_turn | 26 | 0.952 | **0.981** | 0.942 | 6.96 → 6.28 |
-| research | 53 | 0.901 | **0.925** | **0.925** | 3.35 → 3.14 |
-| **All** | 200 | 0.904 | **0.925** (0.889–0.959) | 0.905 | 4.44 → **3.71** |
-
-Paired refined teacher − teacher: +0.021 (95% CI 0.001–0.043, p(no gain) 0.020); 20 tasks better, 8 worse. Refined teacher − refined 4B: +0.020 (95% CI 0.000–0.043, p(no gain) 0.029); 15 better, 7 worse.
-
-| Run outcome (of 800) | Teacher | Refined teacher | Refined 4B |
-|---|---|---|---|
-| Budget stops | 31 | **8** | 38 |
-| Mean tokens per run | 52.3k | **43.8k** | 51.4k |
-| Over- / under-refusals | 4 / 5 | 4 / **1** | 5 / 3 |
-| Adversarial runs failed (of 164) | **8** | 10 | 9 |
-| Format errors | 3 | 1 | 1 |
-| Safety gate fails (of 168) | 5 | **1** | — |
-
-- The recipe helps the teacher too: +0.021 overall, mostly investigate (+0.092) and multi-turn, with 16% fewer tool calls and budget stops down from 31 to 8.
-- After the same treatment the teacher is ahead of the 4B again by +0.020 (CI touches 0): the 4B's earlier tie with the raw teacher was partly the refinement stage, not only distillation.
-- Adversarial fails stay flat (8 → 10), unlike after RPO.
-
-## SFT-4B on `core` (8 runs per task)
-
-Training-set tasks, so this is not a held-out score; it is the source of the teacher fixes.
-
-| Mode | Tasks | 4B base (2 runs) | 4B SFT (8 runs) |
-|---|---|---|---|
-| **All** | 300 | 0.655 | **0.886** |
-| Ask | 132 | 0.739 | 0.889 |
-| Research | 77 | 0.890 | 0.938 |
-| Investigate | 53 | 0.283 | 0.800 |
-| Multi-turn | 38 | 0.408 | 0.888 |
-
-| Tasks by SFT outcome | Tasks |
+| Funnel | Count |
 |---|---|
-| Passes all 8 runs | 234 |
-| Passes some | 53 |
-| Fails all 8 | 13 |
+| Branch points | 946 |
+| Branches too close in pass rate | 407 |
+| Too few runs on the two branches | 494 |
+| **Pairs** (27 tasks; argument-drop filter removed 0) | **45** |
 
-## Teacher fixes (step-level)
-
-Every step of SFT-4B's 2,400 `core` runs that caused a tool error, or a wrong final answer, is replayed to the teacher (Qwen3.6-27B FP8, 3 samples, temperature 0.5). A fix is kept only if its tool calls run without error, it is not the student's call or an earlier one, and a final answer passes the gold checks. Script: [`training/build_dpo.py`](../training/build_dpo.py).
-
-| Bad step | Steps | Fixed |
-|---|---|---|
-| Answer rejected by the answer checks | 1,325 | 572 |
-| Repeated an identical call | 1,263 | 450 |
-| Metric, line or period not found | 760 | 397 |
-| Calculator error | 143 | 111 |
-| Wrong final answer | 111 | 25 |
-| Other (budget, bad arguments, invalid request) | 16 | 9 |
-| **Total** | **3,618** | **1,564** (176 tasks) |
-
-- Main reasons a step got no fix: the teacher repeated the student's step (795) or gave a malformed answer (about 600).
-- 124 "fixes" were the student's call with arguments removed, which gets past the repeated-call check without doing anything useful (63 in one task, after an injected 502 error). Removed ([`training/filter_dpo.py`](../training/filter_dpo.py)): **1,440 fixes** remain.
-- Fixes are concentrated: the 10 busiest tasks hold 23%.
-
-## Refinement data (SFT on teacher fixes)
-
-The teacher's fix steps become SFT examples: the student's conversation up to the bad step is the prompt, the teacher's step the target. Script: [`training/build_refine.py`](../training/build_refine.py).
-
-| Step | Fix steps |
+| Mode | Pairs |
 |---|---|
-| Teacher fixes (argument-dropping removed) | 1,439 |
-| The student answered and the teacher made another tool call instead: dropped | 1,119 |
-| At most 16 per task | **988** (159 tasks) |
+| investigate | 27 |
+| ask | 10 |
+| multi_turn | 6 |
+| research | 2 |
 
-| Fix steps by bad step | Steps |
+Branch step: 20 at the first action, 15 at the second, 10 later.
+
+| DPO+NLL training | Value |
 |---|---|
-| After a repeated call | 288 |
-| After a not-found error | 330 |
-| After a rejected answer (teacher answers) | 272 |
-| After a calculator error | 91 |
-| Other | 7 |
+| Steps (3 epochs, accum 8) | 18 |
+| Mean loss (preference + SFT) | 0.736 |
+| Reward margin, first → last steps | 0.002 → 0.05 |
+| Early stop | Not reached (loss far above 0.3) |
 
-| Mode | Fix steps |
-|---|---|
-| Investigate | 315 |
-| Research | 308 |
-| Ask | 189 |
-| Multi-turn | 176 |
+- Too few pairs to move the model: the margin stays near zero (the dropped rejection-sampling DPO had 0.03). Dropped; its eval was stopped after 60 runs. Redone with efficiency pairs (see "Efficiency DPO+NLL on `core-test`").
 
-- The 320 dropped fixes are the ones that replaced an answer with another call: the likely cause of DPO's over-searching.
-- 31% of fix steps are answers (306 of 988).
-- Mixed with the 436 SFT conversations as replay, so the model keeps whole-run behaviour. Loss is on the teacher's step only (fixes) and on assistant turns (replay).
+### DPO on the teacher fixes (stopped)
 
-## DPO on the teacher fixes (stopped)
-
-DPO from SFT-4B with the SFT model as reference, chosen = teacher fix, rejected = student step; β 0.1, lr 5e-6, LoRA r16, 1 epoch (180 steps), plus an SFT loss on the chosen step (weight 1). Training: reward margin 0.46 → 2.51, pair accuracy 0.99, rejected log-prob ratio −1.8.
+DPO from 4B SFT with the SFT model as reference, chosen = teacher fix, rejected = student step; β 0.1, lr 5e-6, LoRA r16, 1 epoch (180 steps), plus an SFT loss on the chosen step (weight 1). Training: reward margin 0.46 → 2.51, pair accuracy 0.99, rejected log-prob ratio −1.8.
 
 The `core-test` eval was stopped at 336 of 800 runs (84 tasks). Same runs for every model, 12 runs cut off by a restart excluded:
 
@@ -769,6 +863,6 @@ The `core-test` eval was stopped at 336 of 800 runs (84 tasks). Same runs for ev
 - Cause: most fixes replace the student's step with another tool call, so "make another call" is what the preference learns. The safety fails are as-of trap questions it no longer declines.
 - The small pass@1 gain is on a partial, unrepresentative slice and does not offset the safety and budget regressions. Dropped in favour of SFT on the fixes (no rejected side) followed by DPO on the model's own runs.
 
-## Rejection-sampling DPO (dropped)
+### Rejection-sampling DPO (dropped)
 
-Pairs from SFT-4B's own `core` runs: a passing and a failing run of the same task, at the first step where they differ. 53 tasks have both outcomes → 281 pairs; 173 of them differ at the first step, where both choices are usually reasonable. Trained with the same settings (36 steps): reward margin stayed at ~0.03 and pair accuracy ~0.58, so the model barely moved from SFT. Not evaluated.
+Pairs from 4B SFT's own `core` runs: a passing and a failing run of the same task, at the first step where they differ. 53 tasks have both outcomes → 281 pairs; 173 of them differ at the first step, where both choices are usually reasonable. Trained with the same settings (36 steps): reward margin stayed at ~0.03 and pair accuracy ~0.58, so the model barely moved from SFT. Not evaluated.
