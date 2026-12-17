@@ -140,7 +140,7 @@ $$\text{where}$$
 
 <div align="center">
 
-$$\begin{aligned} T &= \text{run time} \cr I &= \text{input tokens} \cr O &= \text{output tokens} \cr a &= \text{intercept} \cr b_{\text{in}} &= \text{time per input token} \cr b_{\text{out}} &= \text{time per output token} \end{aligned}$$
+$`\begin{aligned} T &= \text{run time} \cr I &= \text{input tokens} \cr O &= \text{output tokens} \cr a &= \text{intercept} \cr b_{\text{in}} &= \text{time per input token} \cr b_{\text{out}} &= \text{time per output token} \end{aligned}`$
 
 </div>
 
@@ -154,7 +154,7 @@ For the 4B this gives
 
 <div align="center">
 
-$$T = -8.3 + 0.25\,I + 29\,O$$
+$$T = -8.3 + 0.25 \times I + 29 \times O$$
 
 </div>
 
