@@ -117,16 +117,45 @@ The pass^4 interval works the same way, with a task score of 1 if all four runs 
 
 **How precise the latency is.** The 95% interval on median latency, from resampling the 24 tasks, is 37 to 76 s for 4B refined and 118 to 325 s for 27B base, so that gap is not noise. The intervals of 4B refined, 4B DPO+NLL and 4B SFT overlap.
 
-**Where the time goes.** Retrieval is not the bottleneck. Tools take about 3 s of the roughly 64 s an average 4B refined run takes. Most of the rest is generating tokens. A regression of run time on the tokens a run reads (input) and writes (output) gives the rates below, with 8 runs sharing the GPU. They let us predict a run's time from its token counts.
+**Where the time goes.** Retrieval is not the bottleneck. Tool calls account for about 3 s of 64 s, the mean run time of 4B refined. The remainder is model time, and most of it is generating output tokens. Regressing run time on the tokens a run reads (input) and writes (output) gives the coefficients below.
 
-| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | R² |
-|---|---|---|---|---|
-| 4B | 192 | 0.25 | 29 | 0.97 |
-| 27B | 96 | 0.75 | 101 | 0.94 |
+| Model size | Runs | Intercept, $a$ (s) | Seconds per 1,000 input tokens, $b_{\text{in}}$ | Seconds per 1,000 output tokens, $b_{\text{out}}$ | R² |
+|---|---|---|---|---|---|
+| 4B | 192 | −8.3 | 0.25 | 29 | 0.97 |
+| 27B | 96 | −9.8 | 0.75 | 101 | 0.94 |
 
-**R² measures how well that token-based prediction works.** It compares two errors in run time: the error when each run is predicted from its tokens, and the error when every run is predicted to take the average time. R² is the share of the second error that the token-based prediction removes, and 1 would be a perfect prediction.
+Run time is modeled as
 
-Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An average 4B refined run reads 55.7k tokens and writes 2.0k, so generating accounts for roughly four fifths of its run time.
+$$T = a + b_{\text{in}} I + b_{\text{out}} O$$
+
+$$\text{where}$$
+
+$$
+\begin{aligned}
+T &= \text{run time} \\
+I &= \text{input tokens} \\
+O &= \text{output tokens} \\
+a &= \text{intercept} \\
+b_{\text{in}} &= \text{time per input token} \\
+b_{\text{out}} &= \text{time per output token}
+\end{aligned}
+$$
+
+$$\text{Time is in seconds and tokens are in thousands.}$$
+
+For the 4B this gives
+
+$$T = -8.3 + 0.25\,I + 29\,O$$
+
+Writing 1,000 tokens takes far longer than reading 1,000 on both sizes. An average 4B refined run reads 55.7k tokens and writes 2.0k, so the equation gives
+
+$$T = -8.3 + 0.25 \times 55.7 + 29 \times 2.0 \approx 63.6 \text{ s}$$
+
+Writing contributes about 58 s and reading about 14 s, and the intercept offsets 8 s of that sum.
+
+$$R^2 = 1 - \frac{\sum_i (t_i - T_i)^2}{\sum_i (t_i - \bar{t})^2}$$
+
+where $t_i$ is the measured run time of run $i$, $T_i$ is the time the equation predicts for it, and $\bar{t}$ is the mean measured run time. R² is the share of the variation in run time that the token counts explain.
 
 </details>
 

@@ -434,7 +434,7 @@ def regression(size: str) -> dict:
 
 
 def regression_table() -> str:
-    lines = ["| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | Fixed seconds | R² | Correlation of input and output tokens |",
+    lines = ["| Model size | Runs | Seconds per 1,000 input tokens | Seconds per 1,000 output tokens | Intercept (s) | R² | Correlation of input and output tokens |",
              "|---|---|---|---|---|---|---|"]
     for size in ("4B", "27B"):
         r = regression(size)
